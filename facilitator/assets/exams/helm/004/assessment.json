@@ -1,0 +1,76 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Diễn tập rollout lỗi có tự phục hồi**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nXem `helm history checkout -n shop` và broken.yaml. Upgrade checkout bằng web với -f broken.yaml --reuse-values --atomic --wait --timeout 45s. Lệnh dự kiến báo lỗi vì probe trả 404. Xem lại history và helm get values --revision của bản lỗi. Đừng uninstall.\n\n**Verify** — Có revision failed với probe sai, tiếp theo là rollback trong lịch sử.",
+      "concepts": [
+        "Helm",
+        "Helm upgrade",
+        "Rollback"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Có revision failed với probe sai, tiếp theo là rollback trong lịch sử.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "Helm upgrade → readiness 404 → timeout → rollback revision",
+        "explanation": "Kubelet đánh dấu Pod mới chưa Ready. Helm hết thời gian chờ và tạo revision khôi phục cấu hình trước. History giữ lại lần nâng cấp lỗi."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Sửa values và chuẩn bị test hook**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nTạo fixed.yaml với stage prod, probe / và replicas 2. Thêm web/templates/smoke.yaml kiểu Pod tên theo Release.Name hậu tố -smoke, annotation helm.sh/hook test và hook-delete-policy before-hook-creation, restartPolicy Never. Dùng busybox:1.36 và wget tới http://TÊN_RELEASE:80/. Lint và render với tên demo trước khi phát hành.\n\n**Verify** — Render demo có test hook đúng tên đích, image và probe đã sửa.",
+      "concepts": [
+        "Helm",
+        "Helm tests",
+        "Values files"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Render demo có test hook đúng tên đích, image và probe đã sửa.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Chart + fixed.yaml → Helm render → manifest + test hook",
+        "explanation": "Hook test được lưu cùng release. Lúc render chỉ có YAML, chưa có request HTTP. Dùng Release.Name tránh kiểm thử nhầm Service của release khác."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Xác minh bản phát hành bằng request qua Service**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nUpgrade checkout từ chart đã thêm hook với --reset-values -f fixed.yaml --atomic --wait. Chạy helm test có --logs, giữ Pod đã test và xem helm status. Phân biệt Ready với thực sự gọi được HTTP.\n\n**Verify** — Release deployed, 2 Pod Ready, test Helm Succeeded và trả trang nginx.",
+      "concepts": [
+        "Helm",
+        "Helm tests",
+        "Helm upgrade"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Release deployed, 2 Pod Ready, test Helm Succeeded và trả trang nginx.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "helm test → Pod smoke → DNS checkout → Service → Pod nginx",
+        "explanation": "Helm tạo Pod test. wget gọi Service và trả exit code cho Helm. Đây là kiểm tra đường request trong cluster sau khi Deployment đã Ready."
+      }
+    }
+  ]
+}

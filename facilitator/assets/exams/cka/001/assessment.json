@@ -1,0 +1,255 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "app-team1",
+      "machineHostname": "ckad9999",
+      "question": "**Tạo Pod đầu tiên cho team ứng dụng**\n\nTạo namespace `app-team1` nếu chưa có. Trong đó tạo một Pod độc lập tên `nginx-pod`, một container dùng đúng image `nginx:1.19`. Gắn label `run=nginx-pod` ở metadata của Pod. Dùng lệnh mặc định của image.\n\n**Tự kiểm tra** — `kubectl -n app-team1 get pod nginx-pod --show-labels`. Đợi 1/1 Ready, Running, 0 lần restart và thấy đúng label.",
+      "concepts": ["pods", "labels", "namespaces"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Namespace app-team1 tồn tại",
+          "verificationScriptFile": "q1_s1_validate_namespace.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "nginx-pod chạy image nginx:1.19",
+          "verificationScriptFile": "q1_s2_validate_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 1
+        },
+        {
+          "id": "3",
+          "description": "Ready, không restart, label run=nginx-pod",
+          "verificationScriptFile": "q1_s3_validate_pod_status.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Viết manifest Static Pod**\n\nTrên terminal `ckad9999`, lưu một manifest YAML vào `/etc/kubernetes/manifests/static-web.yaml`. Thư mục đã có. Dùng `apiVersion: v1`, `kind: Pod`, tên `static-web`, namespace `default`. Khai báo một container nginx, image `nginx:1.19`, `containerPort: 80`.\n\n**Phạm vi lab** — CK-X chấm file trên jumphost. Không cần chạy kubectl apply hoặc đợi mirror Pod. Trên node thật, kubelet theo dõi thư mục staticPodPath.\n\n**Tự kiểm tra** — `kubectl create --dry-run=client -f /etc/kubernetes/manifests/static-web.yaml -o yaml`.",
+      "concepts": ["static pods", "node configuration"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "File đúng đường dẫn, kind Pod, tên static-web",
+          "verificationScriptFile": "q2_s1_validate_static_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Image nginx:1.19 và containerPort 80",
+          "verificationScriptFile": "q2_s2_validate_static_pod_config.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "storage",
+      "machineHostname": "ckad9999",
+      "question": "**Yêu cầu dung lượng lưu trữ**\n\nTạo hai tài nguyên riêng. Nếu dùng chung một file YAML, ngăn cách chúng bằng `---`.\n\n1. StorageClass `fast-storage` dùng `storage.k8s.io/v1`, không có namespace. Đặt `provisioner` ở cấp gốc bằng `kubernetes.io/no-provisioner`.\n2. PersistentVolumeClaim `data-pvc` dùng `v1` trong namespace `storage` đã có. Trong spec, chọn `storageClassName: fast-storage`, danh sách accessModes chỉ gồm `ReadWriteOnce` và đặt `resources.requests.storage` là `1Gi`.\n\n**Tự kiểm tra** — `kubectl get sc fast-storage` và `kubectl -n storage describe pvc data-pvc`. PVC có thể Pending vì lớp này không cấp PV tự động. Đề không yêu cầu tạo PV.",
+      "concepts": ["storage", "storage classes", "persistent volumes"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "StorageClass fast-storage dùng kubernetes.io/no-provisioner",
+          "verificationScriptFile": "q3_s1_validate_storageclass.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "PVC data-pvc trong storage chọn đúng class, ReadWriteOnce và 1Gi",
+          "verificationScriptFile": "q3_s2_validate_pvc.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "4",
+      "namespace": "monitoring",
+      "machineHostname": "ckad9999",
+      "question": "**Sidecar thu log từ file**\n\nỨng dụng chỉ ghi log vào file. Hãy dùng Fluentd để xem được các dòng đó bằng `kubectl logs` mà không sửa ứng dụng.\n\n**1. Chuẩn bị cấu hình** — Namespace `monitoring` đã có. Đọc file mẫu bằng `cat /tmp/exam-assets/scripts/setup/fluent.conf`. Plugin tail theo dõi file, pos_file nhớ vị trí đọc, stdout đưa log ra terminal. Tạo ConfigMap `logger-config` từ file này bằng lệnh sau.\n\n`kubectl -n monitoring create configmap logger-config --from-file=/tmp/exam-assets/scripts/setup/fluent.conf`\n\n**2. Tạo Pod** — Viết `logger.yaml` cho Pod `logger` trong `monitoring`. Khai báo hai container trong `spec.containers`.\n\n• `busybox` dùng image `busybox:1.36`. Đặt command là `[\"sh\", \"-c\"]` và truyền một chuỗi trong args để ghi thêm một dòng mỗi 5 giây. Dùng vòng lặp sau.\n\n`while true; do echo \"$(date) - Application log entry\" >> /var/log/app.log; sleep 5; done`\n\n• `fluentd` dùng image `fluent/fluentd:v1.16-debian-1`. Đặt command là `[\"fluentd\", \"-c\", \"/fluentd/etc/fluent.conf\"]`.\n\n**3. Nối hai container** — Trong spec.volumes, khai báo emptyDir tên `log-volume`. Mount cùng volume này ở `/var/log` trong cả hai container. Khai báo thêm volume loại configMap trỏ tới `logger-config`, chỉ mount vào `/fluentd/etc` của fluentd. Key fluent.conf trở thành file cấu hình.\n\n**4. Tự kiểm tra** — Chạy `kubectl apply -f logger.yaml`. Khi Pod 2/2 Ready, đợi khoảng 15 giây. So sánh hai đầu của luồng log.\n\n`kubectl -n monitoring exec logger -c busybox -- tail -n 3 /var/log/app.log`\n\n`kubectl -n monitoring logs logger -c fluentd --tail=10`\n\nCả hai phải có nhiều dòng chứa Application log entry với thời gian khác nhau. Sau đó bấm Verify.",
+      "concepts": ["Fluentd", "shared volumes", "configmaps"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Pod 2/2 Ready, đúng image và mount log-volume cùng logger-config",
+          "verificationScriptFile": "q4_s1_validate_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Ít nhất hai dòng Application log entry từ file xuất hiện trong stdout Fluentd",
+          "verificationScriptFile": "q4_s2_validate_logging.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "5",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Cấp quyền đọc Pod cho ứng dụng**\n\nTạo cả ba tài nguyên trong `default`. Không cần tạo Pod mới.\n\n1. ServiceAccount `app-sa` là danh tính của ứng dụng.\n2. Role `pod-reader` chỉ có một rule cho resource `pods` thuộc core API group (chuỗi rỗng), verbs `get` và `list`. Cho phép đọc mọi Pod trong namespace.\n3. RoleBinding `read-pods` trỏ roleRef đến Role trên. Subject là ServiceAccount `app-sa` thuộc `default`.\n\n**Tự kiểm tra** — `kubectl auth can-i list pods -n default --as=system:serviceaccount:default:app-sa` phải trả yes. Thay list bằng get cũng phải là yes, thay bằng delete phải là no.",
+      "concepts": ["RBAC", "service accounts", "roles"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "ServiceAccount app-sa tồn tại",
+          "verificationScriptFile": "q5_s1_validate_sa.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Role chỉ cấp get/list pods và binding trỏ đúng tài khoản",
+          "verificationScriptFile": "q5_s2_validate_rbac.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "Quyền thực tế cho phép đọc nhưng không xóa Pod",
+          "verificationScriptFile": "q5_s3_validate_rbac_permissions.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "6",
+      "namespace": "networking",
+      "machineHostname": "ckad9999",
+      "question": "**Chỉ cho frontend truy cập database**\n\nNamespace `networking` đã có Pod `frontend` và `db`. Kiểm tra label bằng `kubectl -n networking get pods --show-labels`. Chỉ cần tạo một NetworkPolicy tên `db-policy` trong namespace này.\n\n• Đích — spec.podSelector chọn `role=db`.\n• Nguồn — chỉ cho Pod cùng namespace có `role=frontend` qua ingress.from.podSelector.\n• Cổng — chỉ TCP `3306`. Dùng đúng một rule Ingress, không đổi Egress. Không thêm rule cho phép mọi nguồn.\n\n**Tự kiểm tra** — `kubectl -n networking describe networkpolicy db-policy`. Kiểm tra nguồn, đích và cổng. Verify đọc cấu hình policy, không thử đăng nhập MySQL.",
+      "concepts": ["network policies", "pod networking"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Policy chọn role=db, nguồn role=frontend và port 3306",
+          "verificationScriptFile": "q6_s1_validate_networkpolicy.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Có hai Pod mẫu và đúng một rule Ingress TCP 3306 cùng namespace",
+          "verificationScriptFile": "q6_s2_validate_network_policy_effect.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "7",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Triển khai web trên nhiều node**\n\nTrong `default` tạo Deployment `web-app` với 3 replica, image `nginx:1.19`. Dùng label `app=web-app` cho Pod template và selector của Deployment.\n\n1. Trong Pod template, thêm `podAntiAffinity` dạng `preferredDuringSchedulingIgnoredDuringExecution`, weight 100, chọn `app=web-app` bằng matchLabels và topologyKey `kubernetes.io/hostname`. Cluster có 2 node nên rule cứng có thể khiến replica thứ ba Pending.\n2. Tạo Service `web-service` loại `NodePort`, selector `app=web-app`, TCP port 80 → targetPort 80. Để Kubernetes tự cấp nodePort.\n\n**Tự kiểm tra** — `kubectl -n default get pods -l app=web-app -o wide` và `kubectl -n default get endpointslice -l kubernetes.io/service-name=web-service`. Cần 3 replica Available và endpoint Ready. Phân bố 2/1 là mong muốn, không bắt buộc vì đây là ưu tiên mềm.\n\n**Gợi ý thực hành**\nNếu Verify báo lỗi dù Pod đã chia 2/1, kiểm tra `labelSelector.matchLabels.app` của anti-affinity phải giống hệt `web-app`. Phân bố 2/1 chưa chứng minh rule đã chọn đúng Pod.",
+      "concepts": ["deployments", "services", "anti affinity"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "3 replica nginx:1.19 Available và anti-affinity mềm theo hostname",
+          "verificationScriptFile": "q7_s1_validate_deployment.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "NodePort 80 → 80 chọn app=web-app và có endpoint Ready",
+          "verificationScriptFile": "q7_s2_validate_service.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        }
+      ]
+    },
+    {
+      "id": "8",
+      "namespace": "monitoring",
+      "machineHostname": "ckad9999",
+      "question": "**Đặt ngân sách tài nguyên cho container**\n\nTrong namespace `monitoring` đã có, tạo Pod `resource-pod` với một container dùng image `nginx`, giữ lệnh khởi động mặc định. Đặt resources trong container.\n\n• requests — cpu `100m`, memory `128Mi`. Scheduler dùng các giá trị này để xếp Pod.\n• limits — cpu `200m`, memory `256Mi`. Đây là giới hạn, không phải mức sử dụng bạn cần tạo ra.\n\n**Tự kiểm tra** — `kubectl -n monitoring describe pod resource-pod`. Đối chiếu Requests và Limits. Đợi Running, Ready và 0 restart. Không cần tạo tải.\n\n**Gợi ý thực hành**\nDùng chính xác `image: nginx` không kèm tag. Đổi image trên Pod cũ có thể tăng RESTARTS. Nếu cần trở về 0, lưu manifest đã sửa, chỉ thay Pod resource-pod rồi kiểm tra `kubectl -n monitoring get pod resource-pod`.",
+      "concepts": ["resource management", "pod configuration"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Image nginx và đủ bốn giá trị requests/limits",
+          "verificationScriptFile": "q8_s1_validate_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Pod Running, container Ready và không restart",
+          "verificationScriptFile": "q8_s2_validate_resource_usage.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "9",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Đưa cấu hình vào container dưới dạng file**\n\nTrong `default`, tạo ConfigMap `app-config` có một key `APP_COLOR`, giá trị `blue`. Tạo Pod `config-pod` với một container image `nginx`.\n\n• Trong spec.volumes tạo volume `config-volume` lấy dữ liệu từ ConfigMap `app-config`.\n• Trong container.volumeMounts mount volume đó ở `/etc/config`. Mỗi key trở thành một file. Chỉ đặt biến môi trường sẽ không tạo file.\n\n**Tự kiểm tra** — `kubectl -n default exec config-pod -- cat /etc/config/APP_COLOR` phải in `blue`.",
+      "concepts": ["configmaps", "volumes", "pod configuration"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "ConfigMap app-config có APP_COLOR=blue",
+          "verificationScriptFile": "q9_s1_validate_configmap.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Pod nginx mount config-volume tại /etc/config",
+          "verificationScriptFile": "q9_s2_validate_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "3",
+          "description": "File APP_COLOR trong container đọc được giá trị blue",
+          "verificationScriptFile": "q9_s3_validate_configmap_usage.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    },
+    {
+      "id": "10",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Phân biệt sẵn sàng nhận traffic và còn hoạt động**\n\nTạo Pod `health-check` trong `default`, một container dùng image `nginx` và trang mặc định. Đặt hai probe trong cùng container.\n\n1. `readinessProbe` xác định khi nào Pod có thể nhận traffic.\n2. `livenessProbe` giúp kubelet phát hiện container cần khởi động lại.\n\nCả hai dùng `httpGet`, path `/`, port số `80` và `initialDelaySeconds: 5`. Không cần Service hay ConfigMap.\n\n**Tự kiểm tra** — `kubectl -n default describe pod health-check` phải hiện cả hai probe. Đợi 1/1 Ready, 0 restart. `kubectl -n default exec health-check -- curl -s http://localhost/` phải trả trang Welcome to nginx.",
+      "concepts": ["health checks", "pod lifecycle"],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Hai HTTP probe cùng kiểm tra / trên port 80 sau 5 giây",
+          "verificationScriptFile": "q10_s1_validate_pod.sh",
+          "expectedOutput": "0",
+          "weightage": 2
+        },
+        {
+          "id": "2",
+          "description": "Trang nginx phản hồi, container Ready và không restart",
+          "verificationScriptFile": "q10_s2_validate_health_check_effectiveness.sh",
+          "expectedOutput": "0",
+          "weightage": 3
+        }
+      ]
+    }
+  ]
+} 

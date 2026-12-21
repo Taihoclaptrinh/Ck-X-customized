@@ -1,0 +1,6 @@
+replicas: 1
+image: nginx:1.27.5-alpine
+track: dev
+route: dev
+banner: dev
+serviceType: ClusterIP

@@ -1,0 +1,20 @@
+{
+  "lab": "admission-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/014/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Admission • Namespace guardrails",
+    "problem": "Các nhóm dùng chung cluster. Một container thiếu requests, một nhóm đòi quá nhiều CPU và một Pod yêu cầu quyền vượt chính sách.",
+    "flow": [
+      "API server nhận Pod sau bước xác thực và phân quyền. LimitRange có thể điền giá trị mặc định cho từng container.",
+      "ResourceQuota so sánh yêu cầu với ngân sách còn lại của namespace. Xem cột Used và Hard bằng describe.",
+      "Pod Security Admission kiểm tra cấu hình bảo mật. Dùng dry-run phía server để thấy lỗi trước khi tạo Pod."
+    ],
+    "takeaway": "Ba namespace độc lập. Chú ý namespace trong đề. Lỗi admission xuất hiện ngay khi gửi yêu cầu. Pod Pending đã qua admission và cần xem scheduler events."
+  }
+}

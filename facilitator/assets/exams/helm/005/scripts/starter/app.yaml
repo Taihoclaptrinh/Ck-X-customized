@@ -1,0 +1,14 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata: {name: checkout, namespace: argocd}
+spec:
+  project: checkout
+  source:
+    repoURL: git://source.shop.svc.cluster.local:9418/shop.git
+    targetRevision: main
+    path: wrong
+    helm:
+      valueFiles: [values.yaml]
+  destination: {namespace: shop, server: https://kubernetes.default.svc}
+  syncPolicy:
+    automated: {prune: false, selfHeal: false}

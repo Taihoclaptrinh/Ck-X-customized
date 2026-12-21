@@ -1,0 +1,82 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "control",
+      "machineHostname": "ckad9999",
+      "question": "**Quan sát controller tự phục hồi**\n\n**Mục tiêu trong namespace `control`**\nChạy kubectl -n control get pods -w. Xóa đúng Pod có UID ghi trong /tmp/exam/old-uid. Giữ nguyên Deployment cart và chờ 2 Pod Ready. Tạo ConfigMap tree có key owner là tên ReplicaSet hiện tại và key child là UID của một Pod đang chạy thuộc ReplicaSet đó.\n\n**Bắt đầu**\nĐối chiếu `cat /tmp/exam/old-uid` với `kubectl -n control get pods -o custom-columns=NAME:.metadata.name,UID:.metadata.uid`. Xóa theo đúng tên vừa tra.\n\n**Tự kiểm tra**\nĐọc ownerReferences của Pod mới. So sánh tên RS và UID Pod với `kubectl -n control get cm tree -o yaml`. Không dùng UID của Deployment.",
+      "concepts": [
+        "watch",
+        "deployments"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đã thay Pod cũ và khôi phục đủ replica",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "UID khớp chuỗi sở hữu",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "control",
+      "machineHostname": "ckad9999",
+      "question": "**Sửa observer không nhận event**\n\n**Mục tiêu trong namespace `control`**\nCấp observer quyền get, list, watch Pods trong control nhưng không được xóa Pod hoặc đọc Secret. Dùng --as=system:serviceaccount:control:observer với get pods -w và thay đổi một label từ cửa sổ khác.\n\n**Bắt đầu**\nDùng Role và RoleBinding trong control cho ServiceAccount observer đã có. Mở watch bằng `kubectl -n control get pods -w --as=system:serviceaccount:control:observer`.\n\n**Tự kiểm tra**\nTừ terminal quản trị thêm một label phụ vào Pod cart, giữ nguyên app. Kiểm tra watch nhận thay đổi và `kubectl auth can-i delete pods -n control --as=system:serviceaccount:control:observer` trả no.",
+      "concepts": [
+        "watch",
+        "RBAC"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Được đọc và watch",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Không được xóa hoặc xem secret",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "control",
+      "machineHostname": "ckad9999",
+      "question": "**Khôi phục cache bị stale**\n\n**Mục tiêu trong namespace `control`**\nDữ liệu mô phỏng ở /tmp/exam/cache.txt. Xác định mã HTTP (code), hành động phục hồi (action, LIST hoặc RETRY), phiên bản bắt đầu WATCH mới (start) và key duy nhất còn lại sau event cuối (remaining). Lưu kết luận vào ConfigMap cache với các key code, action, start, remaining.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/cache.txt`. Theo dõi danh sách key sau mỗi event. Dùng resourceVersion của lần đồng bộ thích hợp, không tự tăng số phiên bản.\n\n**Tự kiểm tra**\nTạo ConfigMap trong control, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n control get cm cache -o yaml` trước khi Verify.",
+      "concepts": [
+        "informer",
+        "watch"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đọc đúng tín hiệu — code, action",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Kết luận — start, remaining",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

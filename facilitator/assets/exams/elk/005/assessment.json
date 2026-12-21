@@ -1,0 +1,72 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Khai báo data view có thời gian**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nIndex shop-live đã chứa 4 log. Tạo data view qua `./api POST /api/data_views/data_view @view.json`. Trong data_view đặt id `shop`, title `shop-*`, timeFieldName `@timestamp`. Kiểm tra bằng GET /api/data_views/data_view/shop.\n\n**Verify** — Kibana nhận data view shop, pattern và trường thời gian.",
+      "concepts": [
+        "Data views"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Kibana nhận data view shop, pattern và trường thời gian.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "Discover → data view shop-* → shop-live",
+        "explanation": "Kibana lưu data view theo ID. Trường thời gian xác định phạm vi truy vấn. Bốn log đã nạp vẫn có thể bị ẩn nếu nằm ngoài cửa sổ thời gian."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Lưu truy vấn Discover cho đội trực**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nTrong Discover chọn shop, mở rộng thời gian từ lúc bắt đầu lab. Lọc service pay AND status từ 500 bằng KQL. Lưu saved search tiêu đề `Pay failures` có cột service và status. Dùng UI hoặc API saved_objects/search.\n\n**Verify** — Saved search tham chiếu đúng data view và điều kiện KQL.",
+      "concepts": [
+        "KQL",
+        "Saved objects"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Saved search tham chiếu đúng data view và điều kiện KQL.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "KQL → Kibana → Elasticsearch query → bảng Discover",
+        "explanation": "Kibana dịch bộ lọc thành truy vấn. Saved search giữ điều kiện, cột và tham chiếu tới data view để ca trực sau có thể chạy lại."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Hiển thị bảng sự cố trên dashboard**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nTạo dashboard `Checkout triage`, Add from library chọn saved search Pay failures làm panel dạng bảng. Lưu dashboard. Xác nhận chỉ có một dòng 503.\n\n**Verify** — Dashboard có panel liên kết với Pay failures.",
+      "concepts": [
+        "Dashboard",
+        "Saved objects"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Dashboard có panel liên kết với Pay failures.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Dashboard → saved search → data view → Elasticsearch",
+        "explanation": "Panel tham chiếu truy vấn đã lưu. Mỗi lần refresh, Kibana lấy kết quả mới theo bộ lọc thời gian của dashboard thay vì chép bản ghi vào panel."
+      }
+    }
+  ]
+}

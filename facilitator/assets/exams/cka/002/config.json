@@ -1,0 +1,21 @@
+{
+  "lab": "cka-002",
+  "workerNodes": 2,
+  "answers": "assets/exams/cka/002/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 60,
+  "mediumScore": 75,
+  "highScore": 85,
+  "learningFlow": {
+    "title": "Administration across cluster resources",
+    "problem": "Real workloads depend on multiple cluster features, and a valid object can still be unschedulable or unreachable.",
+    "flow": [
+      "A workload declares compute, placement, and storage needs.",
+      "Schedulers match requests to nodes and constraints.",
+      "Controllers and Services maintain replicas and stable access.",
+      "Events, DNS, policies, and rollout history help isolate failures."
+    ],
+    "takeaway": "Trace the request from API object through scheduling and networking before changing unrelated resources."
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "lab": "network-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/020/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Network • DNS, EndpointSlice and isolation",
+    "problem": "Frontend không kết nối được API. Sau khi phục hồi, cần giới hạn cả hai chiều mà vẫn cho phép DNS.",
+    "flow": [
+      "DNS trả ClusterIP ngay cả khi không có backend. Selector của Service quyết định Pod nào xuất hiện trong EndpointSlice.",
+      "Ingress chọn Pod đích. Đặt namespaceSelector và podSelector trong cùng một peer để buộc cả hai điều kiện đúng.",
+      "Egress chọn nguồn. Khi đã cô lập nguồn và đích, cả hai phía phải cho phép. Phân biệt curl 6 (DNS), 7 (kết nối) và 28 (timeout)."
+    ],
+    "takeaway": "Làm tuần tự. Đã có front và guest trong clients, impostor trong services. front và impostor có role=frontend. Dùng kubectl -n clients exec front -- curl -v --max-time 4 http://api.services.svc.cluster.local:5678. Đợi vài giây để CNI áp dụng policy."
+  }
+}

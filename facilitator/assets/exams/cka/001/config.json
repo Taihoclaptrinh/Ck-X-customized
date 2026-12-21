@@ -1,0 +1,21 @@
+{
+  "lab": "cka-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/cka/001/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Core Kubernetes request lifecycle",
+    "problem": "A cluster task only works when workload, storage, access control, and network objects refer to one another correctly.",
+    "flow": [
+      "kubectl submits desired objects to the API server.",
+      "Controllers create or reconcile Pods from workload objects.",
+      "Services and policies select Pods through labels; PVCs request storage from a StorageClass.",
+      "Use status, events, and targeted verification to confirm the resulting state."
+    ],
+    "takeaway": "Kubernetes is declarative: inspect the relationships and resulting state, not only whether an object exists."
+  }
+}

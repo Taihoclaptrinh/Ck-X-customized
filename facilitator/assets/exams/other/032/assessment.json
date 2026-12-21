@@ -1,0 +1,82 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "transport",
+      "machineHostname": "ckad9999",
+      "question": "**Ký chứng chỉ server**\n\n**Mục tiêu trong namespace `transport`**\nDùng ca.crt và ca.key có sẵn ký CSR cho shop.test, serial 101, RSA 2048, hạn 3 ngày, dùng server.ext. Tạo TLS Secret shop-tls. Lưu chứng chỉ ban đầu tại /tmp/exam/first.crt. Từ Pod probe gọi https://kubernetes.default.svc/version với CA được mount trong /var/run/secrets/kubernetes.io/serviceaccount/ca.crt. So sánh với CA lab và ghi tên DNS của API vào ConfigMap trust, key host. HTTP 403 vẫn có thể là một bắt tay TLS thành công.\n\n**Bắt đầu**\nLàm trong `/tmp/exam`. Bạn cần tự tạo khóa server và CSR. Dùng server.ext khi ký. Giữ ca.key trong lab và chỉ đưa khóa server cùng chứng chỉ server vào Secret ở transport.\n\n**Tự kiểm tra**\nDùng `openssl x509 -in /tmp/exam/first.crt -noout -serial -ext subjectAltName`. OpenSSL hiển thị serial ở hệ 16. Key host chỉ chứa tên DNS của API.",
+      "concepts": [
+        "tls ingress",
+        "secrets"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Secret TLS và SAN phù hợp",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "CA của API server và CA của shop đều xác minh được đúng endpoint",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "transport",
+      "machineHostname": "ckad9999",
+      "question": "**Kết thúc TLS tại Ingress**\n\n**Mục tiêu trong namespace `transport`**\nTạo Ingress shop dùng class traefik, entrypoint websecure và shop-tls cho shop.test. Route prefix / tới shop:80. Thử từ probe qua curl --cacert /tmp/ca.crt --connect-to shop.test:443:traefik.kube-system.svc:443 https://shop.test/.\n\n**Bắt đầu**\nĐặt annotation traefik.ingress.kubernetes.io/router.entrypoints trên Ingress. Khai báo host ở cả spec.tls và rules. Giữ Service shop hiện có.\n\n**Tự kiểm tra**\nChạy `kubectl -n transport exec probe -- curl --cacert /tmp/ca.crt --connect-to shop.test:443:traefik.kube-system.svc:443 https://shop.test/`. Cần thấy nginx với xác minh TLS bật.",
+      "concepts": [
+        "tls ingress",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng Secret và HTTP backend",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "TLS thực tế hợp lệ",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "transport",
+      "machineHostname": "ckad9999",
+      "question": "**Xoay khóa không đổi tên Secret**\n\n**Mục tiêu trong namespace `transport`**\nTạo key mới, ký lại serial 102 cùng SAN và CA. Cập nhật shop-tls tại chỗ. So sánh public key mới với first.pub và đợi Traefik phục vụ khóa mới. Verify dùng pin SHA256 và kiểm tra CA.\n\n**Bắt đầu**\nGiữ nguyên first.crt. Xuất khóa công khai cũ bằng `openssl x509 -in /tmp/exam/first.crt -pubkey -noout > /tmp/exam/first.pub`. Lưu khóa và chứng chỉ mới bằng tên khác.\n\n**Tự kiểm tra**\nCập nhật Secret cũ bằng dry-run client và apply. Thử lại lệnh curl Q2. Đợi controller nạp khóa mới trước khi Verify.",
+      "concepts": [
+        "tls ingress",
+        "secrets"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đã cấp lại và đổi khóa",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "TLS ngoài thực tế khớp khóa trong Secret",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

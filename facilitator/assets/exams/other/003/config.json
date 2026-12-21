@@ -1,0 +1,21 @@
+{
+  "lab": "istio-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/003/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Sidecar interception and policy enforcement",
+    "problem": "Services need workload-level traffic controls and identity-based encryption without embedding those concerns in each app.",
+    "flow": [
+      "Namespace labels cause the injector to add an Envoy sidecar to newly created Pods.",
+      "Traffic interception sends inbound and outbound requests through Envoy.",
+      "Istio control-plane configuration programs routes and workload identity into proxies.",
+      "mTLS and authorization policies are enforced at the proxy on the request path."
+    ],
+    "takeaway": "Injection only affects newly created Pods; restart existing workloads after changing namespace injection labels."
+  }
+}

@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Tách access log và ép kiểu**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nĐọc `main.conf`. Giữ generator và output, thêm filter trước Route. Chỉ chạy grok cho dòng GET hoặc POST, tách method, path, status và ms. Hai trường cuối là số nguyên. Chạy `./run.sh` sau mỗi thay đổi để thay Job parse và xem stdout.\n\n**Verify** — Hai access log có method, path, status và ms đúng.",
+      "concepts": [
+        "Grok"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Hai access log có method, path, status và ms đúng.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "Generator → condition GET/POST → Grok → event",
+        "explanation": "Grok nhận dạng từng phần của access log. Ép status và ms thành số ngay tại parser giúp điều kiện và phép tính sau đó hoạt động đúng."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Đọc sự kiện JSON riêng**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nBổ sung nhánh cho dòng bắt đầu bằng ngoặc nhọn mở. Dùng json filter trên message, đưa service và status lên root, giữ nguyên message. Chạy `./run.sh`.\n\n**Verify** — worker có status 500 và không dính lỗi parse.",
+      "concepts": [
+        "Logstash JSON"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "worker có status 500 và không dính lỗi parse.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Generator → nhánh JSON → trường service và status",
+        "explanation": "JSON filter đọc message để dựng các field cùng cấp. Sự kiện worker và access log dùng chung status nên có thể định tuyến bằng một quy tắc."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Định tuyến và cách ly dòng lỗi**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nSau cả hai parser thêm trường route. Thiếu status đưa vào quarantine, status từ 500 vào errors, còn lại vào access. Chạy `./run.sh` và đối chiếu bốn bản ghi.\n\n**Verify** — Giữ đủ 4 sự kiện và định tuyến đúng cả bad-line.",
+      "concepts": [
+        "Logstash conditions"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Giữ đủ 4 sự kiện và định tuyến đúng cả bad-line.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Event → xét status → access / errors / quarantine → stdout",
+        "explanation": "Dòng không parse được phải được tách trước khi so sánh số. Trong lab, route là nhãn quan sát trên stdout. Pipeline thật có thể dùng nó để chọn output riêng."
+      }
+    }
+  ]
+}

@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Tìm request lỗi tại biên**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nXem `./api GET /checkout/_mapping`. Viết edge.json dùng bool.filter lọc service.keyword api và status 500. Chạy `./api POST /checkout/_search @edge.json` để lấy trace_id.\n\n**Verify** — Đúng phản hồi lỗi duy nhất tại api.",
+      "concepts": [
+        "Query DSL"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng phản hồi lỗi duy nhất tại api.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "Client → api → cart → pay",
+        "explanation": "Ở biên, lỗi 500 cho biết request thất bại. Dùng trace_id của request này làm khóa để theo dõi những lời gọi bên trong."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Sắp xếp theo thứ tự phản hồi**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nViết trace.json với term trên trace_id.keyword vừa tìm, sort seq tăng dần. seq biểu diễn thứ tự ghi phản hồi, ms là thời gian mỗi service đo được gồm cả thời gian gọi downstream.\n\n**Verify** — Đúng 3 phản hồi theo thứ tự, không lẫn request khác.",
+      "concepts": [
+        "Query DSL"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng 3 phản hồi theo thứ tự, không lẫn request khác.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "pay 503 → cart 502 → api 500 → client",
+        "explanation": "Thứ tự phản hồi đi ngược chiều gọi. seq giúp tìm nơi đầu tiên quan sát lỗi. Cần thêm bằng chứng để kết luận nguyên nhân gốc ở pay."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Đối chiếu với toàn bộ lưu lượng**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nViết summary.json, size 0, aggregation by_service kiểu terms trên service.keyword, sub-aggregation worst kiểu max trên ms. Chạy trên toàn bộ checkout. Ghi incident.json gồm first_error (tên service trả lỗi đầu), status và edge_ms (ms tại api của request lỗi). Không cộng dồn latency.\n\n**Verify** — Đủ ba nhóm và đúng số liệu sự cố.",
+      "concepts": [
+        "Aggregations"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ ba nhóm và đúng số liệu sự cố.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Log toàn hệ thống → terms theo service → max(ms)",
+        "explanation": "Thời gian 865 ms ở api đã gồm thời gian chờ downstream. Cộng thêm 845 và 830 ms sẽ đếm trùng. Max trên từng service cho bối cảnh của request."
+      }
+    }
+  ]
+}

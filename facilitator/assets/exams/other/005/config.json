@@ -1,0 +1,21 @@
+{
+  "lab": "istio-003",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/005/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Gateway identity and request security",
+    "problem": "External requests need a defined entry point, authenticated identity, authorization, and useful telemetry.",
+    "flow": [
+      "Gateway API resources define the listener and HTTPRoute mapping.",
+      "The gateway proxy accepts and routes the request to a backend Service.",
+      "RequestAuthentication validates a JWT; AuthorizationPolicy decides whether the identity may proceed.",
+      "Telemetry configures what the proxy records for troubleshooting."
+    ],
+    "takeaway": "Authentication establishes identity; authorization uses that identity to allow or deny a request."
+  }
+}

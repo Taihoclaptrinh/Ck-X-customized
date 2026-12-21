@@ -1,0 +1,82 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "scale",
+      "machineHostname": "ckad9999",
+      "question": "**Khôi phục metrics**\n\n**Mục tiêu trong namespace `scale`**\nDeployment api thiếu CPU request. Giữ image, đặt request 200m và limit 500m. Giữ memory request 32Mi và limit 128Mi. Chờ HPA báo ScalingActive=True với số liệu CPU, dù utilization có thể bằng 0.\n\n**Bắt đầu**\nSo sánh `kubectl -n scale describe hpa api` và `kubectl -n scale get deploy api -o yaml`. Sửa resources trong Pod template. HPA dùng CPU request làm mẫu số khi tính utilization.\n\n**Tự kiểm tra**\nSau rollout, chạy `kubectl -n scale top pods` và `kubectl -n scale describe hpa api`. Chờ TARGETS có số liệu.",
+      "concepts": [
+        "autoscaling",
+        "resource management"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Request và limit đúng",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "HPA có CPU metric",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "scale",
+      "machineHostname": "ckad9999",
+      "question": "**Đặt mục tiêu và giới hạn**\n\n**Mục tiêu trong namespace `scale`**\nSửa HPA api autoscaling/v2 cho Deployment api, từ 1 đến 3 replica, CPU utilization 50%. Chỉ giảm tối đa 1 Pod mỗi 30 giây, stabilizationWindowSeconds 60. So sánh tốc độ với scale-up mặc định.\n\n**Bắt đầu**\nSửa HPA hiện có bằng `kubectl -n scale edit hpa api`. Trong spec.behavior.scaleDown dùng đúng một policy loại Pods. Giữ scaleUp mặc định.\n\n**Tự kiểm tra**\nXem `kubectl -n scale get hpa api -o yaml`. Phân biệt cửa sổ ổn định với số Pod được giảm trong mỗi chu kỳ.",
+      "concepts": [
+        "autoscaling",
+        "scaling"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Target và phạm vi chính xác",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Scale down có giới hạn",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "scale",
+      "machineHostname": "ckad9999",
+      "question": "**Thử tải và phục hồi**\n\n**Mục tiêu trong namespace `scale`**\nTạo Pod load trong scale để gửi request liên tục đến http://api bằng lệnh bên dưới. Đợi HPA tự tăng lên ít nhất 2 replica. Xóa load, theo dõi cho đến khi Deployment trở về 1 replica Ready. Giữ HPA và events để Verify.\n\nbash /tmp/exam/load.sh\n\n**Bắt đầu**\nMở `kubectl -n scale get hpa api -w` ở terminal thứ hai trước khi chạy script. Sau khi thấy scale-up, dừng tải bằng `kubectl -n scale delete pod load`.\n\n**Tự kiểm tra**\nChạy `kubectl -n scale describe hpa api`. Tìm event SuccessfulRescale tăng lên 2 hoặc 3. Chờ HPA và Deployment cùng về 1 rồi Verify trong phiên này.",
+      "concepts": [
+        "autoscaling",
+        "monitoring"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "HPA đã tự tăng replica",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Đã dừng tải và phục hồi",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

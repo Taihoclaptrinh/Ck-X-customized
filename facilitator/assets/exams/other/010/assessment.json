@@ -1,0 +1,84 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "recovery",
+      "machineHostname": "ckad9999",
+      "question": "**Cấp volume theo node**\n\n**Mục tiêu trong namespace `recovery`**\nTạo StorageClass local-csi dùng hostpath.csi.k8s.io, WaitForFirstConsumer và Retain. Tạo PVC ledger RWO 1Gi. Dùng nodeSelector lab.ckx.io/csi=ready cho cả hai Pod để chọn node có plugin. Quan sát Pending rồi tạo Pod ledger (busybox:1.36, sleep 86400) mount claim ở /data. Ghi v1 vào /data/version rồi sync.\n\n**Bắt đầu**\nKiểm tra `kubectl get csinode` và `kubectl get nodes -L lab.ckx.io/csi`. StorageClass dùng chung toàn cluster. Tạo PVC trước Pod để thấy tác dụng của WaitForFirstConsumer.\n\n**Tự kiểm tra**\nChạy `kubectl -n recovery get pvc,pod` và `kubectl -n recovery exec ledger -- cat /data/version`. Chỉ sang Q2 khi đọc được v1.",
+      "concepts": [
+        "CSI",
+        "storage classes",
+        "persistent volumes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Class dùng CSI, cấp muộn và giữ PV",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Claim Bound và file đọc được",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "recovery",
+      "machineHostname": "ckad9999",
+      "question": "**Chụp trạng thái nhất quán**\n\n**Mục tiêu trong namespace `recovery`**\nDùng class csi-hostpath-snapclass tạo snapshot before từ ledger. Đợi readyToUse và tìm tên VolumeSnapshotContent. Chỉ sau khi sẵn sàng mới ghi v2 vào file nguồn.\n\n**Bắt đầu**\nTạo VolumeSnapshot trong recovery, dùng spec.source.persistentVolumeClaimName trỏ tới PVC gốc. Giữ Pod ledger và PVC đang chạy.\n\n**Tự kiểm tra**\nXem `kubectl -n recovery get volumesnapshot before -o yaml`. Đợi status.readyToUse=true và boundVolumeSnapshotContentName rồi mới thay nội dung file nguồn.",
+      "concepts": [
+        "CSI",
+        "snapshots"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng source và class",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đã liên kết và có thể phục hồi",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "recovery",
+      "machineHostname": "ckad9999",
+      "question": "**Chứng minh phục hồi**\n\n**Mục tiêu trong namespace `recovery`**\nTạo PVC restored cùng class và kích thước với dataSource là before. Mount vào Pod restored tại /data. Chứng minh file phục hồi còn v1 trong khi ledger đang là v2.\n\n**Bắt đầu**\nPVC restored dùng local-csi, ReadWriteOnce, 1Gi và dataSource thuộc snapshot.storage.k8s.io, kind VolumeSnapshot. Pod restored dùng busybox:1.36, sleep 86400 và cùng nodeSelector như Q1.\n\n**Tự kiểm tra**\nChạy `kubectl -n recovery exec restored -- cat /data/version` và `kubectl -n recovery exec ledger -- cat /data/version`. Đọc từ hai Pod riêng để kiểm tra tính độc lập.",
+      "concepts": [
+        "CSI",
+        "snapshots",
+        "persistent volumes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "PVC mới Bound từ snapshot",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Hai bản khác nhau",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

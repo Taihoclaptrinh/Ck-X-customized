@@ -1,0 +1,82 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "sizing",
+      "machineHostname": "ckad9999",
+      "question": "**Thu thập baseline**\n\n**Mục tiêu trong namespace `sizing`**\nTạo VPA web cho Deployment web ở chế độ Off. Đợi có target CPU và memory. Đọc kết quả từng container.\n\n**Bắt đầu**\nXem `kubectl -n sizing get deploy web -o yaml` và `kubectl explain vpa.spec`. Dùng targetRef trỏ tới apps/v1 Deployment và ghi updateMode \"Off\" trong dấu nháy.\n\n**Tự kiểm tra**\nĐợi vài chu kỳ. Xem `kubectl -n sizing describe vpa web` và `kubectl -n sizing top pods` nếu chưa có recommendation.",
+      "concepts": [
+        "vpa",
+        "monitoring"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Không tự cập nhật",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Có dữ liệu thật",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "sizing",
+      "machineHostname": "ckad9999",
+      "question": "**Giới hạn recommendation**\n\n**Mục tiêu trong namespace `sizing`**\nĐặt container policy wildcard *, RequestsOnly, minAllowed 25m/64Mi, maxAllowed 200m/192Mi. So sánh target với uncappedTarget.\n\n**Bắt đầu**\nSửa spec.resourcePolicy.containerPolicies trên VPA web. Đặt containerName trong dấu nháy và giữ updateMode cũ.\n\n**Tự kiểm tra**\nXem `kubectl -n sizing get vpa web -o yaml`. Đọc cả spec và status để phân biệt giới hạn cấu hình với giá trị khuyến nghị.",
+      "concepts": [
+        "vpa",
+        "resource management"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Floor và RequestsOnly",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Ceiling",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "sizing",
+      "machineHostname": "ckad9999",
+      "question": "**Thử thay đổi có kiểm soát**\n\n**Mục tiêu trong namespace `sizing`**\nĐội ứng dụng chọn ngân sách thử nghiệm 100m/128Mi sau khi đọc target. Đặt requests này trên web, giữ limits 500m/320Mi. Chờ rollout thành công. So sánh với target để xác định phần dự phòng.\n\n**Bắt đầu**\nVPA đang ở Off nên sửa trực tiếp spec.template.spec.containers của Deployment web. Không sửa status của VPA.\n\n**Tự kiểm tra**\nChạy `kubectl -n sizing rollout status deploy/web` và `kubectl -n sizing describe deploy web`. Đối chiếu request mới với recommendation của Q2.",
+      "concepts": [
+        "vpa",
+        "rolling updates"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Requests mới và limits cũ",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Pod mới sẵn sàng",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

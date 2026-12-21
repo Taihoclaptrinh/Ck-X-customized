@@ -1,0 +1,4 @@
+track: stable
+route: stable
+banner: checkout-v1
+replicas: 2

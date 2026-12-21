@@ -1,0 +1,82 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "metrics",
+      "machineHostname": "ckad9999",
+      "question": "**Khoanh vùng lỗi scrape**\n\n**Mục tiêu trong namespace `metrics`**\nSo sánh port Service prom với receiver trong ConfigMap collector. Sửa target và kiểm tra process_cpu_seconds_total qua Service proxy của API server trên /api/v1/namespaces/metrics/services/collector:http/proxy/metrics.\n\n**Bắt đầu**\nCollector lấy mẫu từ prom, rồi xuất metric ở cổng riêng. Chạy `kubectl -n metrics get svc prom collector`. Đối chiếu port của prom với targets trong receiver của `/tmp/exam/otel.yml`. Giữ nguyên exporter.\n\nSửa bản trong `/tmp/exam`, sau đó nạp lại cấu hình bằng các lệnh sau.\n`kubectl -n metrics create configmap collector --from-file=/tmp/exam/otel.yml --dry-run=client -o yaml | kubectl apply -f -`\n`kubectl -n metrics rollout restart deploy/collector`\n`kubectl -n metrics rollout status deploy/collector`\n\n**Tự kiểm tra**\nĐợi 30–60 giây rồi chạy `kubectl get --raw /api/v1/namespaces/metrics/services/collector:http/proxy/metrics | grep process_cpu_seconds_total`. Cần thấy giá trị counter từ nguồn.",
+      "concepts": [
+        "OpenTelemetry",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Receiver trỏ tới prom:9090",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Exporter trả về CPU counter",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "metrics",
+      "machineHostname": "ckad9999",
+      "question": "**Tìm processor bị bỏ qua**\n\n**Mục tiêu trong namespace `metrics`**\nProcessor attributes đã khai báo nhưng chưa có nhãn team. Đưa nó vào pipeline trước batch. Kiểm tra team=\"checkout\" trên exporter và trong PromQL. Tránh dùng order ID làm nhãn vì số chuỗi sẽ tăng theo từng đơn.\n\n**Bắt đầu**\nLàm tiếp trên cấu hình đã sửa ở Q1. So sánh danh sách processors đã định nghĩa với `service.pipelines.metrics.processors` trong otel.yml.\n\nSửa bản trong `/tmp/exam`, sau đó nạp lại cấu hình bằng các lệnh sau.\n`kubectl -n metrics create configmap collector --from-file=/tmp/exam/otel.yml --dry-run=client -o yaml | kubectl apply -f -`\n`kubectl -n metrics rollout restart deploy/collector`\n`kubectl -n metrics rollout status deploy/collector`\n\n**Tự kiểm tra**\n`kubectl get --raw /api/v1/namespaces/metrics/services/collector:http/proxy/metrics | grep process_cpu_seconds_total`\nTìm chuỗi có team=\"checkout\". Sau đó kiểm tra Prometheus bằng `kubectl get --raw \"/api/v1/namespaces/metrics/services/prom:http/proxy/api/v1/query?query=process_cpu_seconds_total%7Bteam%3D%22checkout%22%7D\" | jq .data.result`. Đợi đến khi mảng có dữ liệu.",
+      "concepts": [
+        "OpenTelemetry",
+        "Prometheus"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Exporter có nhãn team",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Prometheus đã ingest mẫu có nhãn",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "metrics",
+      "machineHostname": "ckad9999",
+      "question": "**Tạo recording rule và cảnh báo**\n\n**Mục tiêu trong namespace `metrics`**\nGiữ cả hai key trong ConfigMap prom. Tạo checkout:process_cpu:rate1m bằng tổng rate CPU counter của team checkout trong 1 phút và cảnh báo CollectorDown khi up của job collector bằng 0 liên tục 30s. Xem /api/v1/rules để phân biệt pending với firing.\n\n**Bắt đầu**\nSửa `/tmp/exam/rules.yml`. Tạo một recording rule từ process_cpu_seconds_total và một alert rule từ up. Giữ cấu hình scrape ở prom.yml.\n\nSửa bản trong `/tmp/exam`, sau đó nạp lại cấu hình bằng các lệnh sau.\n`kubectl -n metrics create configmap prom --from-file=/tmp/exam/prom.yml --from-file=/tmp/exam/rules.yml --dry-run=client -o yaml | kubectl apply -f -`\n`kubectl -n metrics rollout restart deploy/prom`\n`kubectl -n metrics rollout status deploy/prom`\n\n**Tự kiểm tra**\nChạy `kubectl get --raw /api/v1/namespaces/metrics/services/prom:http/proxy/api/v1/rules | jq .data.groups`. Chờ rule có health ok và dữ liệu sau vài lần scrape. Không cần làm collector ngừng chạy.",
+      "concepts": [
+        "Prometheus",
+        "OpenTelemetry"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Recording rule có dữ liệu",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Alert hợp lệ, chờ 30 giây",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

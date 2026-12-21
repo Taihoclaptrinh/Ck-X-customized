@@ -1,0 +1,4 @@
+{"service": "cart", "status": 200, "latency": 20}
+{"service": "cart", "status": 500, "latency": 300}
+{"service": "pay", "status": 503, "latency": 900}
+{"service": "cart", "status": 404, "latency": 15}

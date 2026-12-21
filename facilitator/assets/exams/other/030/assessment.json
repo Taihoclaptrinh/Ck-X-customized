@@ -1,0 +1,82 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "dataplane",
+      "machineHostname": "ckad9999",
+      "question": "**Đọc tuple hai chiều**\n\n**Mục tiêu trong namespace `dataplane`**\nDữ liệu mô phỏng ở /tmp/exam/nat.txt. Ghi IP nguồn ban đầu (client), IP nguồn backend thấy (source), IP:cổng thực tế của backend (target), kiểu dịch địa chỉ (mode, SNAT/DNAT/BOTH). Lưu kết luận vào ConfigMap nat với các key client, source, target, mode.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/nat.txt`. So sánh cả địa chỉ nguồn và đích trước và sau dịch. Dùng đúng chữ hoa cho mode.\n\n**Tự kiểm tra**\nTạo ConfigMap trong dataplane, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n dataplane get cm nat -o yaml` trước khi Verify.",
+      "concepts": [
+        "snat",
+        "proxy modes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đọc đúng tín hiệu — client, source",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Kết luận — target, mode",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "dataplane",
+      "machineHostname": "ckad9999",
+      "question": "**Real server bị rút tải**\n\n**Mục tiêu trong namespace `dataplane`**\nDữ liệu mô phỏng ở /tmp/exam/ipvs.txt. Ghi virtual IP:cổng (vip), thuật toán (scheduler), IP được nhận kết nối mới (next), số kết nối active ở server đã rút tải (active). Lưu kết luận vào ConfigMap ipvs với các key vip, scheduler, next, active.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/ipvs.txt`. Tách trạng thái kết nối đang tồn tại khỏi lựa chọn backend cho kết nối tiếp theo. Ghi next dưới dạng IP.\n\n**Tự kiểm tra**\nTạo ConfigMap trong dataplane, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n dataplane get cm ipvs -o yaml` trước khi Verify.",
+      "concepts": [
+        "proxy modes",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đọc đúng tín hiệu — vip, scheduler",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Kết luận — next, active",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "dataplane",
+      "machineHostname": "ckad9999",
+      "question": "**BPF lookup hay policy**\n\n**Mục tiêu trong namespace `dataplane`**\nDữ liệu mô phỏng ở /tmp/exam/bpf.txt. Ghi ID backend (id), IP Pod (ip), nguyên nhân (cause, POLICY hoặc LOOKUP), port cần cho phép ở đích sau dịch địa chỉ (port). Lưu kết luận vào ConfigMap bpf với các key id, ip, cause, port.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/bpf.txt`. Theo ID từ bước tra Service đến backend rồi đối chiếu kết quả policy với cổng sau dịch. Chỉ phân tích trace mô phỏng.\n\n**Tự kiểm tra**\nTạo ConfigMap trong dataplane, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n dataplane get cm bpf -o yaml` trước khi Verify.",
+      "concepts": [
+        "cilium",
+        "network policies"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đọc đúng tín hiệu — id, ip",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Kết luận — cause, port",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

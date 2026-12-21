@@ -1,0 +1,20 @@
+{
+  "lab": "operator-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/011/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Operator & CRD • Certificate lifecycle",
+    "problem": "Một dịch vụ nội bộ cần chứng chỉ đổi theo tên DNS mới mà không phải tự sửa Secret.",
+    "flow": [
+      "CRD đăng ký schema với API server. Webhook kiểm tra yêu cầu, controller theo dõi tài nguyên.",
+      "Certificate tham chiếu Issuer cùng namespace. Controller tạo CertificateRequest rồi ghi Secret TLS.",
+      "Thay đổi SAN khiến controller cấp lại. So sánh revision và nội dung chứng chỉ với spec."
+    ],
+    "takeaway": "Làm tuần tự. Dùng kubectl describe certificate và events để phân biệt lỗi admission với reconcile. SelfSigned chỉ dùng trong lab. Không in tls.key. Nếu revision chưa tăng, xem CertificateRequest và điều kiện Ready."
+  }
+}

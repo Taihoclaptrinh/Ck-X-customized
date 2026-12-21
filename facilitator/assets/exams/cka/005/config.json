@@ -1,0 +1,21 @@
+{
+  "lab": "cka-005",
+  "workerNodes": 2,
+  "answers": "assets/exams/cka/005/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Placement, permissions, and network boundaries",
+    "problem": "A workload must land on a suitable node, receive only required API permissions, and accept only intended traffic.",
+    "flow": [
+      "Scheduler filters nodes using selectors, affinity, and taints/tolerations.",
+      "A ServiceAccount identifies a workload to the API server.",
+      "Role and RoleBinding grant scoped Kubernetes API actions.",
+      "NetworkPolicy selects Pods and defines allowed ingress or egress peers and ports."
+    ],
+    "takeaway": "Scheduling rules, RBAC, and NetworkPolicy govern different paths: placement, API access, and Pod traffic."
+  }
+}

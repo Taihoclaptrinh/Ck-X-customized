@@ -1,0 +1,72 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Cho agent đọc cả symlink và file đích**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nSửa `beat.yaml`. Thêm volume hostPath tên logs trỏ /var/log, mount readOnly cùng đường dẫn vào container beat để đọc containers và pods. Apply vào namespace logs. Xem `kubectl -n logs get ds beat`.\n\n**Verify** — DaemonSet sẵn sàng trên các node đủ điều kiện và mount đúng.",
+      "concepts": [
+        "Filebeat",
+        "DaemonSet"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "DaemonSet sẵn sàng trên các node đủ điều kiện và mount đúng.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "stdout → runtime CRI → /var/log/pods ← symlink containers ← Filebeat",
+        "explanation": "Mỗi Pod Filebeat đọc file trên node của mình. Mount cả /var/log giúp symlink trỏ đến file thật. Quyền readOnly vẫn cho phép đọc dữ liệu nhạy cảm trên node."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Giới hạn phạm vi đọc theo Pod và namespace**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nXem `kubectl -n logs logs deploy/orders`. Trong filebeat.yml đổi paths thành `/var/log/containers/orders-*_logs_*.log`. Giữ parser CRI và đọc symlink. Nạp lại ConfigMap beat từ file, restart ds/beat. Xem `./api GET /node-orders/_search` sau 30 giây.\n\n**Verify** — Đúng glob trong ConfigMap và có sự kiện đến từ file của orders.",
+      "concepts": [
+        "Filebeat"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng glob trong ConfigMap và có sự kiện đến từ file của orders.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Filebeat scanner → glob orders → parser CRI → node-orders",
+        "explanation": "Glob chọn đúng Pod trong namespace logs. Parser gỡ lớp timestamp và tên stream của CRI trước khi đẩy message lên Elasticsearch."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Giải mã JSON bên trong message**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nThêm processors cho input filestream trong filebeat.yml. Dùng decode_json_fields với fields [message] và target app, giữ message. Cập nhật ConfigMap và restart ds/beat. Kiểm tra app.status là số.\n\n**Verify** — Elasticsearch có event với app.service orders và app.status số 503.",
+      "concepts": [
+        "Filebeat",
+        "Decode JSON"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Elasticsearch có event với app.service orders và app.status số 503.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "message → decode_json_fields → app.status → Elasticsearch",
+        "explanation": "JSON ứng dụng vẫn là chuỗi sau khi bóc CRI. Processor giải mã vào app để tránh ghi đè trường của agent và giữ lại message phục vụ điều tra."
+      }
+    }
+  ]
+}

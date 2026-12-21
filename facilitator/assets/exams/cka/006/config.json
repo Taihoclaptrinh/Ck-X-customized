@@ -1,0 +1,21 @@
+{
+  "lab": "cka-006",
+  "workerNodes": 2,
+  "answers": "assets/exams/cka/006/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Safe node maintenance and service discovery",
+    "problem": "Maintenance should preserve workload availability, while DNS lets Pods find Services without fixed Pod IPs.",
+    "flow": [
+      "Cordon prevents new Pods from scheduling on a node.",
+      "Drain evicts eligible Pods so controllers can recreate them elsewhere.",
+      "Uncordon returns the node to scheduling.",
+      "A Pod resolves a Service DNS name through cluster DNS to the Service virtual IP and endpoints."
+    ],
+    "takeaway": "Use controller-managed workloads for safe rescheduling, then test name resolution from the workload network."
+  }
+}

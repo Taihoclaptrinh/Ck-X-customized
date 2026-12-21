@@ -1,0 +1,20 @@
+{
+  "lab": "elk-008",
+  "workerNodes": 1,
+  "answers": "assets/exams/elk/008/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "ELK 08 • Microservices • correlate a failed checkout",
+    "problem": "Gateway trả 500. Ghép log phản hồi từ ba service theo trace_id và tìm lỗi đầu tiên trong chuỗi.",
+    "flow": [
+      "Tìm request lỗi tại biên",
+      "Sắp xếp theo thứ tự phản hồi",
+      "Đối chiếu với toàn bộ lưu lượng"
+    ],
+    "takeaway": "Làm lần lượt trong `/tmp/exam` trên ckad9999. Dùng `./api GET /_cluster/health` hoặc `./api POST /index/_search @query.json`. Đối số thứ ba là JSON hoặc @file. ES single-node chỉ dành cho lab, tắt xác thực và lưu tạm. Không xóa Pod es hoặc mở cổng ra ngoài. Dữ liệu mẫu được nạp vào Elasticsearch. Trace ID giúp liên kết log, chưa thay thế distributed tracing."
+  }
+}

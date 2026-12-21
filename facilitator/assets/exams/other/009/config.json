@@ -1,0 +1,20 @@
+{
+  "lab": "gitops-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/009/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "GitOps • Argo CD reconciliation",
+    "problem": "Một lần sửa tay khiến cluster lệch khỏi Git. Cần giới hạn phạm vi triển khai và khôi phục trạng thái mong muốn.",
+    "flow": [
+      "AppProject giới hạn kho mã, đích và loại tài nguyên. Repo server render Kustomize ở commit cố định.",
+      "Application controller so sánh manifest với cluster rồi sync khi có sai lệch.",
+      "Self-heal sửa drift. Prune xóa tài nguyên được quản lý đã biến mất khỏi nguồn."
+    ],
+    "takeaway": "Dùng Argo CD Core qua kubectl, không cần UI. Làm tuần tự. Nginx thay image cũ để quan sát đồng bộ tài nguyên, không dùng để thử giao diện guestbook. Xem status.conditions và operationState khi lỗi."
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "lab": "istio-002",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/004/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Request routing and controlled egress",
+    "problem": "Operators need to steer requests, tolerate transient failures, and control which external services workloads can reach.",
+    "flow": [
+      "Envoy receives a workload request and evaluates its route configuration.",
+      "VirtualService rules choose a destination or subset based on host, path, headers, or weights.",
+      "DestinationRule configures behavior for the selected upstream.",
+      "ServiceEntry and egress gateway configuration make external destinations explicit and observable."
+    ],
+    "takeaway": "Routing policy and destination connection policy are separate; external traffic needs an explicit registry and egress path."
+  }
+}

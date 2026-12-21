@@ -1,0 +1,21 @@
+{
+  "lab": "ckad-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/ckad/001/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Application deployment path",
+    "problem": "An application needs a repeatable controller, stable network access, and configuration that survives Pod replacement.",
+    "flow": [
+      "A Deployment records the desired replica count and Pod template.",
+      "The ReplicaSet maintains matching Pods.",
+      "A Service selects ready Pods and provides a stable address.",
+      "Configuration and probes determine how each Pod starts and becomes ready."
+    ],
+    "takeaway": "A Service targets labels, not a Deployment by name; readiness controls which Pods receive traffic."
+  }
+}

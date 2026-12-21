@@ -1,0 +1,77 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Khai báo dependency có alias và điều kiện**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nĐọc policy/Chart.yaml và template đi kèm. Trong web/Chart.yaml thêm dependency policy phiên bản 0.2.0, repository file://../policy, alias guard, condition guard.enabled. Chạy `helm dependency update web` để tạo lock và tải chart.\n\n**Verify** — Lock ghi đúng nguồn và phiên bản, dependency đã đóng gói.",
+      "concepts": [
+        "Helm",
+        "Helm dependency",
+        "Charts"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Lock ghi đúng nguồn và phiên bản, dependency đã đóng gói.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "Chart.yaml → dependency update → Chart.lock + charts/",
+        "explanation": "Dependency update phân giải phiên bản và ghi lock. Alias guard đặt tên nhánh cấu hình cho policy. Kho file cục bộ giúp tái tạo bài mà không cần repo ngoài."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Kiểm soát subchart qua parent values**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nTrong web/values.yaml đặt guard.enabled false, global.team platform. Tạo prod.yaml ngoài chart với guard.enabled true và guard.minAvailable 1. Xem helm template với và không có -f prod.yaml. Parent phải truyền được team khác qua --set global.team=sre.\n\n**Verify** — Không tạo PDB mặc định. Prod có PDB đúng team, nhận override và có thể tắt.",
+      "concepts": [
+        "Helm",
+        "Values files",
+        "Subcharts"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Không tạo PDB mặc định. Prod có PDB đúng team, nhận override và có thể tắt.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Parent values → guard.enabled → subchart policy → PDB",
+        "explanation": "Điều kiện quyết định có render PDB hay không. Subchart thấy guard.minAvailable dưới .Values.minAvailable và nhận global.team từ parent."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Rebuild từ lock và kiểm tra ngân sách gián đoạn**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nLưu checksum bằng `sha256sum web/Chart.lock > lock.sha256`. Di chuyển gói dependency ra ngoài web/charts rồi chạy helm dependency build web. Xác nhận lock giữ nguyên, package web ở /tmp/exam. Cài gói web-1.0.0.tgz thành release orders trong shop với prod.yaml và --set replicas=2. Đợi 2 Pod Ready và xem PDB.\n\n**Verify** — Checksum khớp, gói có subchart và release orders cho gián đoạn 1 Pod.",
+      "concepts": [
+        "Helm",
+        "Helm dependency",
+        "Chart packaging",
+        "PDB"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Checksum khớp, gói có subchart và release orders cho gián đoạn 1 Pod.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Chart.lock → dependency build → package → release → PDB controller",
+        "explanation": "Build đọc phiên bản đã khóa. PDB ghép Pod bằng selector. Với hai Pod khỏe và yêu cầu tối thiểu một Pod, một eviction tự nguyện được phép."
+      }
+    }
+  ]
+}

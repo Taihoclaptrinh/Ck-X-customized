@@ -1,0 +1,20 @@
+{
+  "lab": "helm-002",
+  "workerNodes": 1,
+  "answers": "assets/exams/helm/002/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Helm 02 • Chart contract • lint, render, promote",
+    "problem": "Một override sai kiểu đã lọt vào bản production. Chặn lỗi ở bước render rồi triển khai cùng chart cho hai môi trường.",
+    "flow": [
+      "Đặt hợp đồng cho values",
+      "Phát hiện giá trị bị hardcode bằng render",
+      "Promote phiên bản đã đóng gói"
+    ],
+    "takeaway": "Làm lần lượt trong `/tmp/exam` trên ckad9999. Dùng Helm 3, namespace shop. Giữ lại release và file để chấm lại cuối lab. Không dùng kubectl edit để thay đổi tài nguyên do Helm quản lý."
+  }
+}

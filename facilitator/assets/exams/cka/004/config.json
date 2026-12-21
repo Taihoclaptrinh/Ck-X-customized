@@ -1,0 +1,21 @@
+{
+  "lab": "cka-004",
+  "workerNodes": 1,
+  "answers": "assets/exams/cka/004/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Workload and data lifecycle",
+    "problem": "Applications need safe updates, configuration, persistent data, and repeatable batch execution.",
+    "flow": [
+      "A Deployment creates and updates Pods through ReplicaSets.",
+      "Pods consume ConfigMaps and mount storage requested through PVCs.",
+      "Jobs create Pods for finite work and report completion.",
+      "Rollout status, PVC state, Job conditions, and logs confirm each stage."
+    ],
+    "takeaway": "Configuration, compute, and storage have separate lifecycles that meet at the Pod."
+  }
+}

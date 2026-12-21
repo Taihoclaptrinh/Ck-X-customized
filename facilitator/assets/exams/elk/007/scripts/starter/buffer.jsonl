@@ -1,0 +1,3 @@
+{"id":"a","status":200}
+{"id":"b","status":"timeout"}
+{"id":"c","status":503}

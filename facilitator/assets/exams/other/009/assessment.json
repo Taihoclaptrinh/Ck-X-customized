@@ -1,0 +1,82 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "argocd",
+      "machineHostname": "ckad9999",
+      "question": "**Giới hạn quyền đồng bộ**\n\n**Mục tiêu trong namespace `argocd`**\nSửa AppProject storefront để chỉ nhận repo trong /tmp/exam/cart.yaml và chỉ ghi Deployment, Service vào shop trên cluster nội bộ. Không cấp quyền cluster.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/cart.yaml` và `kubectl -n argocd get appproject storefront -o yaml`. So sánh destination của Application với danh sách đích được phép.\n\n**Tự kiểm tra**\nKiểm tra sourceRepos, destinations và namespaceResourceWhitelist. Service thuộc API group rỗng, Deployment thuộc apps. Chưa cần tạo Application ở bước này.",
+      "concepts": [
+        "Argo CD",
+        "GitOps"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Nguồn và đích chính xác",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Chỉ hai loại resource",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "argocd",
+      "machineHostname": "ckad9999",
+      "question": "**Sửa lỗi render**\n\n**Mục tiêu trong namespace `argocd`**\nApply /tmp/exam/cart.yaml vào argocd. Đọc lỗi ComparisonError, sửa path thành kustomize-guestbook, giữ commit, project, image override và automated sync. Đợi Synced và Healthy.\n\n**Bắt đầu**\nSau Q1 chạy `kubectl -n argocd apply -f /tmp/exam/cart.yaml` rồi `kubectl -n argocd describe application cart`. Sửa spec.source.path trong file và apply lại.\n\n**Tự kiểm tra**\nTheo dõi `kubectl -n argocd get application cart -w` và `kubectl -n shop get deploy,svc`. Nếu chưa Healthy, đọc conditions trước khi sửa tiếp.",
+      "concepts": [
+        "Argo CD",
+        "kustomize"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng commit, path và project",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đồng bộ và workload sẵn sàng",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "argocd",
+      "machineHostname": "ckad9999",
+      "question": "**Khôi phục drift**\n\n**Mục tiêu trong namespace `argocd`**\nScale Deployment kustomize-guestbook-ui lên 3 trong shop. Bật selfHeal và prune trên cart. Quan sát controller đưa replicas về 1. Phân biệt thay đổi replica với việc xóa một manifest khỏi Git.\n\n**Bắt đầu**\nSo sánh `kubectl -n shop get deploy kustomize-guestbook-ui` trước và sau khi scale. Sửa spec.syncPolicy.automated trên Application, giữ path đã sửa.\n\n**Tự kiểm tra**\nTheo dõi `kubectl -n shop get deploy -w`. Để Argo CD tự đưa workload về trạng thái Git. Prune xử lý tài nguyên biến mất khỏi Git.",
+      "concepts": [
+        "Argo CD",
+        "GitOps"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Hai chính sách đã bật",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Đã trở về một replica sẵn sàng",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

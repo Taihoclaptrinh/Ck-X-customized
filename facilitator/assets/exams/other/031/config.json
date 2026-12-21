@@ -1,0 +1,20 @@
+{
+  "lab": "dns-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/031/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "DNS • CoreDNS and StatefulSet identity",
+    "problem": "Một client không phân giải được tên nội bộ. Cluster cần danh tính DNS riêng cho từng shard khi thay Pod.",
+    "flow": [
+      "So sánh resolv.conf của probe và broken. Nếu kube-dns có endpoint và probe tra được tên, hãy kiểm tra cấu hình resolver của client lỗi trước khi sửa CoreDNS.",
+      "Headless Service trả địa chỉ Pod. serviceName của StatefulSet cùng tên Service tạo miền con cho ordinal. Xem cả EndpointSlice lẫn DNS.",
+      "StatefulSet tạo lại Pod với tên ordinal cũ nhưng UID mới. IP có thể được tái sử dụng. Chờ DNS cache hết hạn nếu nhận NXDOMAIN tạm thời."
+    ],
+    "takeaway": "Dùng nslookup với tên đầy đủ. Không cần sửa Corefile toàn cluster. Nếu probe cũng lỗi, xem kubectl -n kube-system get svc,endpointslice và logs deploy/coredns."
+  }
+}

@@ -1,0 +1,40 @@
+#!/bin/sh
+# CK-X creates one dedicated k3d bridge. Docker can reassign its IPs on daemon restart.
+set -eu
+state=/var/lib/ckx-cluster-addresses
+addresses() {
+    docker network inspect "$1" -f '{{range $id, $node := .Containers}}{{println $node.IPv4Address $id}}{{end}}' |
+        awk 'NF == 2' | sort -V
+}
+
+case "$1" in
+    save)
+        network=$(docker network inspect "k3d-$2" -f '{{.Id}}')
+        expected=$(addresses "$network")
+        [ -n "$expected" ] || exit 1
+        printf '%s\n%s\n' "$network" "$expected" > "$state.tmp"
+        mv "$state.tmp" "$state"
+        ;;
+    restore)
+        [ -s "$state" ] || exit 0
+        network=$(head -n 1 "$state")
+        # An ended lab may have been deleted or replaced.
+        docker network inspect "$network" >/dev/null 2>&1 || exit 0
+        expected=$(tail -n +2 "$state")
+        current=$(addresses "$network")
+        [ "$current" != "$expected" ] || exit 0
+        # Only restart the original containers on an unchanged bridge.
+        for id in $(echo "$current" | awk '{print $2}'); do
+            grep -q " $id$" "$state" || exit 1
+        done
+        set -- $(echo "$expected" | awk '{print $2}')
+        docker container inspect "$@" >/dev/null
+        echo "Restoring k3d node addresses in original allocation order"
+        docker stop -t 15 "$@"
+        for id do
+            docker start "$id"
+        done
+        [ "$(addresses "$network")" = "$expected" ] || exit 1
+        ;;
+    *) exit 2 ;;
+esac

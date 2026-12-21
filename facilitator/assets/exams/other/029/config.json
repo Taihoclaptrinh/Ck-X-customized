@@ -1,0 +1,20 @@
+{
+  "lab": "packets-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/029/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Packets • NodePort, NAT and traffic policies",
+    "problem": "Một web server muốn giữ IP nguồn của khách ngoài cluster. Đồng thời client nội bộ chỉ được gọi endpoint cùng node.",
+    "flow": [
+      "Client trên host Docker của k3d gọi NodeIP:NodePort. Kube-proxy lập trình iptables, chain Service chọn endpoint rồi DNAT đổi đích thành PodIP:80.",
+      "Với externalTrafficPolicy Local, chỉ node có endpoint local phục vụ NodePort và tránh bước SNAT của kube-proxy trong đường đi này. Kiểm tra health của node trước khi cân bằng tải.",
+      "internalTrafficPolicy Local áp dụng cho ClusterIP. Nếu không có endpoint local, client trên node đó không dùng được Service dù Pod khác vẫn khỏe."
+    ],
+    "takeaway": "Xem /tmp/exam/path.txt theo thứ tự node, NodeIP, NodePort, PodIP. nat.txt và conntrack.txt ghi lúc setup, trước khi đổi policy. Nếu kernel không xuất conntrack.txt, dùng lab Packet traces để luyện đọc tuple. Không sửa iptables."
+  }
+}

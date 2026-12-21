@@ -1,0 +1,20 @@
+{
+  "lab": "elk-004",
+  "workerNodes": 1,
+  "answers": "assets/exams/elk/004/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "ELK 04 • Logstash • Grok, JSON and quarantine",
+    "problem": "Cùng một input nhận access log, JSON và dòng hỏng. Phân luồng trước khi đưa dữ liệu vào index.",
+    "flow": [
+      "Tách access log và ép kiểu",
+      "Đọc sự kiện JSON riêng",
+      "Định tuyến và cách ly dòng lỗi"
+    ],
+    "takeaway": "Làm lần lượt trong `/tmp/exam` trên ckad9999.  Job dùng stdout để kiểm tra routing, không cần chạy Elasticsearch."
+  }
+}

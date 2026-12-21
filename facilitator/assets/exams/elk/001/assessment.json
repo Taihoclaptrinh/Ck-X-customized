@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Định nghĩa mapping trước khi ingest**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nXem `cat events.jsonl`. Tạo index `orders` với 1 shard, 0 replica. Khai báo service kiểu keyword, status kiểu integer và latency kiểu long. Dùng `./api PUT /orders @index.json` sau khi soạn JSON.\n\n**Verify** — Mapping và cấu hình shard đúng.",
+      "concepts": [
+        "Mapping"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Mapping và cấu hình shard đúng.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "events.jsonl → PUT /orders → mapping → primary shard",
+        "explanation": "Mapping quyết định kiểu dữ liệu trước khi document đầu tiên đến. Keyword dùng cho so khớp chính xác, số dùng cho range và sort. Một node không thể đặt replica bên cạnh primary của cùng shard."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Nạp lại log mà không tăng số document**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nGhi từng dòng events.jsonl vào `/orders/_doc/ID` bằng PUT, ID từ 1 đến 4 theo thứ tự. Nạp hai lần và kiểm tra `./api GET /orders/_count` sau refresh.\n\n**Verify** — Bốn ID và nội dung khớp dữ liệu gốc.",
+      "concepts": [
+        "Index API"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Bốn ID và nội dung khớp dữ liệu gốc.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Writer → PUT /orders/_doc/ID → shard → refresh → search",
+        "explanation": "Cùng index và ID nên lần ghi thứ hai thay thế bản cũ. GET theo ID có thể thấy thay đổi trước khi search thấy dữ liệu sau refresh."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Phân biệt 5xx và lỗi phía client**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nLưu body tìm kiếm vào `errors.json`. Dùng range status từ 500 đến dưới 600, sort latency giảm dần. Thử `./api POST /orders/_search @errors.json`.\n\n**Verify** — Có range và sort, trả đúng ID 3 rồi 2.",
+      "concepts": [
+        "Query DSL"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Có range và sort, trả đúng ID 3 rồi 2.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Client → range status → sort latency ↓ → hits",
+        "explanation": "Elasticsearch lọc các document từ 500 đến 599 rồi so sánh latency theo số. Lỗi 404 bị loại và 900 ms đứng trước 300 ms."
+      }
+    }
+  ]
+}

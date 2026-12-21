@@ -1,0 +1,20 @@
+{
+  "lab": "gc-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/022/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Ownership • Orphans and finalizers",
+    "problem": "Dọn workload hết hạn, giữ workload chuyển giao và xử lý một bản ghi bị kẹt khi xóa.",
+    "flow": [
+      "Foreground deletion giữ owner trong khi garbage collector xử lý dependent có blockOwnerDeletion.",
+      "Orphan propagation giữ ReplicaSet và gỡ ownerReference. ReplicaSet vẫn duy trì Pod sau khi Deployment biến mất.",
+      "deletionTimestamp là yêu cầu xóa. Controller phải hoàn tất công việc rồi mới gỡ finalizer thuộc trách nhiệm của nó."
+    ],
+    "takeaway": "Chỉ thao tác trong owners. Không dùng --force. Xem metadata.ownerReferences và metadata.finalizers. Verify chấm trạng thái cuối, không phân biệt hai lệnh tạo cùng kết quả."
+  }
+}

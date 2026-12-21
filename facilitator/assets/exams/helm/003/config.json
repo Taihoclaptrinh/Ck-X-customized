@@ -1,0 +1,20 @@
+{
+  "lab": "helm-003",
+  "workerNodes": 1,
+  "answers": "assets/exams/helm/003/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Helm 03 • Dependencies • lock, rebuild, package",
+    "problem": "Pipeline CI phải tái tạo được cùng chart mà không tải dependency từ Internet. Tách cấu hình dùng chung khỏi chart ứng dụng.",
+    "flow": [
+      "Khai báo dependency có alias và điều kiện",
+      "Kiểm soát subchart qua parent values",
+      "Rebuild từ lock và kiểm tra ngân sách gián đoạn"
+    ],
+    "takeaway": "Làm lần lượt trong `/tmp/exam` trên ckad9999. Dùng Helm 3, namespace shop. Giữ lại release và file để chấm lại cuối lab. Không dùng kubectl edit để thay đổi tài nguyên do Helm quản lý."
+  }
+}

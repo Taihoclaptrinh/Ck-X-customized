@@ -1,0 +1,82 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "owners",
+      "machineHostname": "ckad9999",
+      "question": "**Xóa dây chuyền**\n\n**Mục tiêu trong namespace `owners`**\nXóa Deployment old bằng foreground propagation. Đợi ReplicaSet ban đầu và Pod app=old biến mất.\n\n**Bắt đầu**\nGhi lại tên RS từ `cat /tmp/exam/old`. Xem cây tài nguyên với `kubectl -n owners get deploy,rs,pods -l app=old`. Dùng tùy chọn cascade khi xóa Deployment old.\n\n**Tự kiểm tra**\nChạy lại lệnh liệt kê. Đợi cả ba loại biến mất. Không dùng force hoặc xóa đối tượng keep.",
+      "concepts": [
+        "gc",
+        "deployments"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Deployment và ReplicaSet cũ đã mất",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Không còn Pod cũ",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "owners",
+      "machineHostname": "ckad9999",
+      "question": "**Bàn giao workload**\n\n**Mục tiêu trong namespace `owners`**\nXóa Deployment keep bằng orphan. Giữ ReplicaSet gốc không còn owner và scale chính ReplicaSet lên 2 Pod Ready.\n\n**Bắt đầu**\nGhi lại `cat /tmp/exam/keep` trước khi xóa Deployment keep. Chọn cascade giữ lại con rồi scale đúng ReplicaSet đó.\n\n**Tự kiểm tra**\nĐọc `kubectl -n owners get rs -l app=keep -o yaml`. Kiểm tra ownerReferences và readyReplicas.",
+      "concepts": [
+        "gc",
+        "deployments"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "RS gốc đã tách",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "RS vẫn reconcile",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "owners",
+      "machineHostname": "ckad9999",
+      "question": "**Hoàn tất cleanup trước khi xóa**\n\n**Mục tiêu trong namespace `owners`**\nConfigMap invoice đã có deletionTimestamp. Đóng vai controller training.ckx.io/archive, sao chép nguyên data sang ConfigMap archive rồi gỡ đúng finalizer của mình. Quan sát đối tượng biến mất.\n\n**Bắt đầu**\nĐọc `kubectl -n owners get cm invoice -o yaml`. Tạo archive với tên mới và chỉ sao chép data. Giữ finalizer cho đến khi đối chiếu xong.\n\n**Tự kiểm tra**\nXem `kubectl -n owners get cm archive -o yaml` trước khi bỏ finalizer training.ckx.io/archive trên invoice. Sau đó invoice phải biến mất.",
+      "concepts": [
+        "finalizers",
+        "configmaps"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Bản lưu đủ dữ liệu",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Yêu cầu xóa hoàn tất",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

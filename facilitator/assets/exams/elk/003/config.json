@@ -1,0 +1,20 @@
+{
+  "lab": "elk-003",
+  "workerNodes": 1,
+  "answers": "assets/exams/elk/003/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "ELK 03 • Filebeat • CRI logs on every node",
+    "problem": "Ứng dụng chỉ ghi stdout. Thu log trên từng node mà không thêm sidecar vào mỗi Pod.",
+    "flow": [
+      "Cho agent đọc cả symlink và file đích",
+      "Giới hạn phạm vi đọc theo Pod và namespace",
+      "Giải mã JSON bên trong message"
+    ],
+    "takeaway": "Làm lần lượt trong `/tmp/exam` trên ckad9999. Dùng `./api GET /_cluster/health` hoặc `./api POST /index/_search @query.json`. Đối số thứ ba là JSON hoặc @file. ES single-node chỉ dành cho lab, tắt xác thực và lưu tạm. Không xóa Pod es hoặc mở cổng ra ngoài."
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "lab": "hpa-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/018/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "HPA • Load spikes and cooldown",
+    "problem": "API nhận tải đột biến, HPA báo unknown. Bạn cần tìm nguyên nhân và tránh giảm replica quá nhanh khi tải vừa hạ.",
+    "flow": [
+      "Metrics Server cung cấp CPU thực tế. Với target Utilization, HPA cần requests.cpu để tính tỷ lệ.",
+      "Ví dụ 2 Pod trung bình 75% với target 50% cho đề xuất ceil(2 × 75 / 50) = 3 trước các giới hạn.",
+      "Khi giảm tải, cửa sổ ổn định giữ đề xuất cao gần đây. Policy tiếp tục giới hạn tốc độ giảm."
+    ],
+    "takeaway": "Làm tuần tự. Đọc kubectl -n scale describe hpa api, top pods và get events. Chờ metrics mới sau rollout. Pod load tự dừng sau 150 giây. Xóa Pod load sau khi quan sát scale-up. Verify cuối dựa trên sự kiện scale nên thực hiện trong phiên khi event còn tồn tại."
+  }
+}

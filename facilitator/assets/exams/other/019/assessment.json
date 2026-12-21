@@ -1,0 +1,83 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "placement",
+      "machineHostname": "ckad9999",
+      "question": "**Cách ly cache**\n\n**Mục tiêu trong namespace `placement`**\nGiữ 3 replica cache. Dùng requiredDuringSchedulingIgnoredDuringExecution cho Pod anti-affinity với app=cache và kubernetes.io/hostname. Mỗi node chỉ chạy một cache.\n\n**Bắt đầu**\nĐọc `kubectl get nodes -L lab-zone,kubernetes.io/hostname`. Sửa spec.template.spec của Deployment cache. Đặt điều kiện trong affinity.podAntiAffinity. Selector dùng matchLabels và chọn chính các replica cache.\n\n**Tự kiểm tra**\nĐợi `kubectl -n placement rollout status deploy/cache` rồi đối chiếu cột NODE của `kubectl -n placement get pods -l app=cache -o wide` với nhãn node.",
+      "concepts": [
+        "anti affinity",
+        "scheduling"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Điều kiện cứng đúng selector",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Ba node riêng biệt",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "placement",
+      "machineHostname": "ckad9999",
+      "question": "**Cân bằng hai zone**\n\n**Mục tiêu trong namespace `placement`**\nGiữ 5 replica web. Thêm hai topologySpreadConstraints cho app=web theo lab-zone và kubernetes.io/hostname. Dùng maxSkew 1 và DoNotSchedule cho cả hai. Kiểm tra phân bố zone 3/2 và node 2/2/1.\n\n**Bắt đầu**\nĐọc `kubectl get nodes -L lab-zone,kubernetes.io/hostname`. Sửa spec.template.spec của Deployment web. Dùng hai phần tử cùng cấp trong topologySpreadConstraints, mỗi phần tử có labelSelector.matchLabels riêng.\n\n**Tự kiểm tra**\nĐợi `kubectl -n placement rollout status deploy/web` rồi đối chiếu cột NODE của `kubectl -n placement get pods -l app=web -o wide` với nhãn node.",
+      "concepts": [
+        "pod distribution",
+        "labels"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Cả hai constraint cùng chọn web",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đủ 5 Pod và cân bằng hai chiều",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "placement",
+      "machineHostname": "ckad9999",
+      "question": "**Giải cứu replica thứ tư**\n\n**Mục tiêu trong namespace `placement`**\nĐọc events của batch Pending. Bỏ required podAntiAffinity cũ và thay bằng spread theo hostname cho app=batch, maxSkew 1, DoNotSchedule. Giữ 4 replica và 3 node. Giải thích vì sao 2/1/1 hợp lệ.\n\n**Bắt đầu**\nĐọc `kubectl get nodes -L lab-zone,kubernetes.io/hostname`. Sửa spec.template.spec của Deployment batch. Xem FailedScheduling trong `kubectl -n placement describe pods -l app=batch`. Điều kiện cũ loại trừ toàn node đã có một bản sao.\n\n**Tự kiểm tra**\nĐợi `kubectl -n placement rollout status deploy/batch` rồi đối chiếu cột NODE của `kubectl -n placement get pods -l app=batch -o wide` với nhãn node.",
+      "concepts": [
+        "anti affinity",
+        "pod distribution",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đã thay điều kiện loại trừ",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Bốn Pod Ready trên ba node",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata: {name: beat}
+spec:
+  selector: {matchLabels: {app: beat}}
+  template:
+    metadata: {labels: {app: beat}}
+    spec:
+      containers:
+      - name: beat
+        image: docker.elastic.co/beats/filebeat:8.17.3
+        args: ["-e","-c","/config/filebeat.yml","--strict.perms=false"]
+        securityContext: {runAsUser: 0}
+        volumeMounts:
+        - {name: config, mountPath: /config}
+        # Mount host logs here
+      volumes:
+      - {name: config, configMap: {name: beat}}
+      # Define host logs here

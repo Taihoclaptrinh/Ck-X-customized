@@ -1,0 +1,20 @@
+{
+  "lab": "elk-007",
+  "workerNodes": 1,
+  "answers": "assets/exams/elk/007/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "ELK 07 • Incident • mapping conflict and replay",
+    "problem": "Buffer đầy sau đợt deploy. Phân loại lỗi retry được và lỗi dữ liệu, phục hồi log mà không ghi trùng.",
+    "flow": [
+      "Phân biệt backpressure và lỗi vĩnh viễn",
+      "Tách bản ghi sai kiểu trước khi retry",
+      "Replay có thể chạy lại nhiều lần"
+    ],
+    "takeaway": "Làm lần lượt trong `/tmp/exam` trên ckad9999. Dùng `./api GET /_cluster/health` hoặc `./api POST /index/_search @query.json`. Đối số thứ ba là JSON hoặc @file. ES single-node chỉ dành cho lab, tắt xác thực và lưu tạm. Không xóa Pod es hoặc mở cổng ra ngoài. Sự cố buffer dùng log mẫu. Cách ly và replay thao tác trên Elasticsearch thật."
+  }
+}

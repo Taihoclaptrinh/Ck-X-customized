@@ -1,0 +1,20 @@
+{
+  "lab": "pressure-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/025/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Resources • OOM, throttling and eviction",
+    "problem": "Ba sự cố đều báo ứng dụng chậm hoặc mất Pod. Phân biệt giới hạn container với node pressure trước khi chỉnh tài nguyên.",
+    "flow": [
+      "Kiểm tra lastState.terminated.reason và restartCount. Exit 137 một mình không đủ kết luận OOM. Đặt request cho scheduler và limit dựa trên đỉnh đã đo.",
+      "CPU quota khiến tiến trình bị chờ. Đo phần trăm chu kỳ throttled bằng delta nr_throttled chia delta nr_periods. Không suy ra phần trăm CPU bị mất từ tỷ số này.",
+      "Kubelet có thể evict Pod khi node thiếu dung lượng. Eviction khác container restart và không được PDB bảo đảm. Xem eviction message trước khi chọn tài nguyên cần giới hạn."
+    ],
+    "takeaway": "Số liệu sự cố mô phỏng, workload worker thật để thực hành thay đổi. Không tạo áp lực lên host. Áp dụng các thay đổi cộng dồn, giữ nguyên các request đã sửa."
+  }
+}

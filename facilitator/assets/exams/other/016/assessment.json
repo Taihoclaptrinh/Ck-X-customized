@@ -1,0 +1,83 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "proxy",
+      "machineHostname": "ckad9999",
+      "question": "**Tìm upstream lỗi**\n\n**Mục tiêu trong namespace `proxy`**\nSo sánh curl trực tiếp catalog:5678 với gọi qua edge. Sửa cluster catalog để dùng STRICT_DNS và đúng cổng Service. GET /items với Host catalog.test phải trả catalog.\n\n**Bắt đầu**\nGọi `kubectl -n proxy exec probe -- curl -i http://catalog:5678/items`. So sánh với proxy. Sửa cluster trong /tmp/exam/envoy.yaml, giữ listener 8080.\n\nSửa bản trong `/tmp/exam`, sau đó nạp lại cấu hình bằng các lệnh sau.\n`kubectl -n proxy create configmap edge --from-file=/tmp/exam/envoy.yaml --dry-run=client -o yaml | kubectl apply -f -`\n`kubectl -n proxy rollout restart deploy/edge`\n`kubectl -n proxy rollout status deploy/edge`\n\n**Tự kiểm tra**\n`kubectl -n proxy exec probe -- curl -i -H \"Host: catalog.test\" http://edge:8080/items` phải trả HTTP 200 và nội dung catalog.",
+      "concepts": [
+        "Envoy",
+        "services",
+        "DNS"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Cấu hình dùng DNS và đúng cổng",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "HTTP đi qua proxy",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "proxy",
+      "machineHostname": "ckad9999",
+      "question": "**Thu hẹp route**\n\n**Mục tiêu trong namespace `proxy`**\nChỉ chấp nhận Host catalog.test và path chính xác /items. Các host khác, /items/private và /admin phải nhận 404.\n\n**Bắt đầu**\nTrong /tmp/exam/envoy.yaml, giới hạn domains của virtual host và đổi điều kiện match route sang đường dẫn chính xác. Giữ sửa đổi Q1.\n\nSửa bản trong `/tmp/exam`, sau đó nạp lại cấu hình bằng các lệnh sau.\n`kubectl -n proxy create configmap edge --from-file=/tmp/exam/envoy.yaml --dry-run=client -o yaml | kubectl apply -f -`\n`kubectl -n proxy rollout restart deploy/edge`\n`kubectl -n proxy rollout status deploy/edge`\n\n**Tự kiểm tra**\n`kubectl -n proxy exec probe -- curl -i -H \"Host: catalog.test\" http://edge:8080/items` phải thành công. Đổi Host hoặc nối /private vào URL để thử trường hợp phải trả 404.",
+      "concepts": [
+        "Envoy",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng host mới được vào",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Không lộ đường dẫn con",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "proxy",
+      "machineHostname": "ckad9999",
+      "question": "**Giới hạn retry**\n\n**Mục tiêu trong namespace `proxy`**\nGiữ route trên, đặt timeout 2s và retry đúng một lần khi connect-failure. Thêm response header x-edge có giá trị catalog-proxy trên route để nhận biết request đi qua proxy.\n\n**Bắt đầu**\nSửa route /items trong /tmp/exam/envoy.yaml. Kiểm tra retry_policy, timeout và response_headers_to_add ở đúng cấp.\n\nSửa bản trong `/tmp/exam`, sau đó nạp lại cấu hình bằng các lệnh sau.\n`kubectl -n proxy create configmap edge --from-file=/tmp/exam/envoy.yaml --dry-run=client -o yaml | kubectl apply -f -`\n`kubectl -n proxy rollout restart deploy/edge`\n`kubectl -n proxy rollout status deploy/edge`\n\n**Tự kiểm tra**\n`kubectl -n proxy exec probe -- curl -i -H \"Host: catalog.test\" http://edge:8080/items` phải có x-edge. Kiểm tra rollout nếu proxy không nhận file mới.",
+      "concepts": [
+        "Envoy",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Timeout và retry giới hạn",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Header có trên phản hồi thành công",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

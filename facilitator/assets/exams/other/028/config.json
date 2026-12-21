@@ -1,0 +1,20 @@
+{
+  "lab": "keda-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/028/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "KEDA • Scale from zero with Redis",
+    "problem": "Worker rảnh suốt đêm nhưng đơn hàng có thể đến bất cứ lúc nào. Dùng độ dài queue để bật và tắt worker.",
+    "flow": [
+      "KEDA theo dõi Redis ngay khi không có Pod. ScaledObject cấu hình trigger và tạo HPA do operator quản lý.",
+      "KEDA kích hoạt từ 0. HPA điều chỉnh từ 1 trở lên. 12 đơn chia cho mục tiêu 5 cho 3 replica sau làm tròn.",
+      "Khi queue trống, KEDA đợi cooldown trước khi trả về 0. Xem events để phân biệt mất kết nối với queue rỗng."
+    ],
+    "takeaway": "Worker dùng pause để độ dài queue đứng yên khi quan sát. Bạn thay worker lấy đơn bằng redis-cli. Verify Q2 khi queue còn dữ liệu. Để chấm lại cả lab, lưu bằng chứng vào ConfigMap như đề."
+  }
+}

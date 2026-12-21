@@ -1,0 +1,20 @@
+{
+  "lab": "elk-006",
+  "workerNodes": 1,
+  "answers": "assets/exams/elk/006/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "ELK 06 • ILM • retention and rollover",
+    "problem": "Log tăng liên tục. Ứng dụng phải ghi qua một alias cố định dù index thay đổi.",
+    "flow": [
+      "Đặt giới hạn kích thước và tuổi lưu",
+      "Gắn policy vào thế hệ index tiếp theo",
+      "Kiểm chứng đường ghi trước và sau rollover"
+    ],
+    "takeaway": "Làm lần lượt trong `/tmp/exam` trên ckad9999. Dùng `./api GET /_cluster/health` hoặc `./api POST /index/_search @query.json`. Đối số thứ ba là JSON hoặc @file. ES single-node chỉ dành cho lab, tắt xác thực và lưu tạm. Không xóa Pod es hoặc mở cổng ra ngoài."
+  }
+}

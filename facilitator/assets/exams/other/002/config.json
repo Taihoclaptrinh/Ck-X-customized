@@ -1,0 +1,20 @@
+{
+  "lab": "helm-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/002/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Helm 01 • Production troubleshooting & rollback",
+    "problem": "Helm báo deployed nhưng checkout mất kết nối. Khôi phục dịch vụ, triển khai preview và xử lý bản phát hành sai nội dung dù HTTP trả 200.",
+    "flow": [
+      "Q1–Q3 kiểm tra môi trường CI",
+      "Q4–Q8 điều tra và sửa chart nội bộ",
+      "Q9–Q12 chạy preview, smoke test và rollback"
+    ],
+    "takeaway": "Làm tuần tự trên ckad9999. Giữ file và release để chấm lại. Tự trả lời câu phỏng vấn trước khi mở phần giải thích. Verify chấm trạng thái kỹ thuật."
+  }
+}

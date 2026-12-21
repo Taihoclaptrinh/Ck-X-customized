@@ -1,0 +1,20 @@
+{
+  "lab": "mesh-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/017/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Istio • Workload identity and mTLS",
+    "problem": "Billing chỉ được nhận GET /pay từ checkout. Cùng namespace và có TLS vẫn chưa đủ quyền.",
+    "flow": [
+      "Istiod cấp danh tính dựa trên ServiceAccount. Injector thêm Envoy khi tạo Pod mới.",
+      "PeerAuthentication kiểm soát kết nối vào billing. Client trong mesh tự dùng mTLS, Pod plain ở ngoài mesh chỉ gửi HTTP thường.",
+      "AuthorizationPolicy đối chiếu principal, method và path. Quan sát khác biệt giữa lỗi kết nối và HTTP 403."
+    ],
+    "takeaway": "Làm theo thứ tự. Giữ plain ngoài mesh và giữ nguyên các ServiceAccount. Dùng kubectl -n mesh exec deploy/checkout -c checkout -- curl -i http://billing:5678/pay. Khi troubleshoot, xác định kết nối TLS có thành công trước khi xem quyền HTTP."
+  }
+}

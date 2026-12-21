@@ -1,0 +1,20 @@
+{
+  "lab": "elk-005",
+  "workerNodes": 1,
+  "answers": "assets/exams/elk/005/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "ELK 05 • Kibana • Discover, KQL & dashboard",
+    "problem": "Đội trực cần một dashboard truy ra lỗi thanh toán thay vì tìm lại từ đầu mỗi ca.",
+    "flow": [
+      "Khai báo data view có thời gian",
+      "Lưu truy vấn Discover cho đội trực",
+      "Hiển thị bảng sự cố trên dashboard"
+    ],
+    "takeaway": "Làm lần lượt trong `/tmp/exam` trên ckad9999. Dùng `./api GET /_cluster/health` hoặc `./api POST /index/_search @query.json`. Đối số thứ ba là JSON hoặc @file. ES single-node chỉ dành cho lab, tắt xác thực và lưu tạm. Không xóa Pod es hoặc mở cổng ra ngoài. Dùng API Kibana qua ./api. Muốn xem UI, chạy `kubectl -n logs port-forward --address=0.0.0.0 svc/kibana 5601:5601` trong jumphost trên mạng Compose riêng, mở http://jumphost:5601 trong trình duyệt desktop CK-X rồi Ctrl+C sau khi xem."
+  }
+}

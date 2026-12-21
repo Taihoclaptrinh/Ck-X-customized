@@ -1,0 +1,72 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Lọc trước khi ghi để tránh rác trong index**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nMở `fluent.conf`. Giữ dummy source, thêm filter grep cho tag checkout chỉ cho level ERROR qua trước match. Chưa sửa endpoint. Cập nhật ConfigMap ship từ file và restart deploy/ship. Xem `kubectl -n logs logs deploy/ship`.\n\n**Verify** — ConfigMap có filter cho checkout, file khớp và đúng rule.",
+      "concepts": [
+        "Fluentd",
+        "grep filter"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "ConfigMap có filter cho checkout, file khớp và đúng rule.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "Dummy source → tag checkout → grep level → match",
+        "explanation": "Tag chọn chuỗi xử lý. Filter chỉ giữ ERROR trước khi tạo batch. Dù output mất kết nối, các bản ghi INFO đã bị loại tại nguồn."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Khôi phục output HTTP của Fluentd**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nXem `kubectl -n logs get svc es`. Sửa host endpoint trong fluent.conf thành DNS ngắn của Service, giữ POST tới /efk-live/_doc. Cập nhật ConfigMap ship và restart Deployment. Chờ 15 giây rồi đọc `./api GET /efk-live/_search`.\n\n**Verify** — Có log payment timeout kèm timestamp và không lọt INFO.",
+      "concepts": [
+        "Index API",
+        "Fluentd"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Có log payment timeout kèm timestamp và không lọt INFO.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Fluentd buffer → DNS es → Service 9200 → Elasticsearch → efk-live",
+        "explanation": "Fluentd gửi từng JSON bằng HTTP POST. Service chuyển tới Pod es. Nếu request lỗi, buffer thử lại. POST không chỉ định ID có thể tạo bản ghi trùng sau retry."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Kết nối Discover với index**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nTạo data view qua `./api POST /api/data_views/data_view @view.json`. Trong data_view đặt id `efk`, title `efk-*`, timeFieldName `@timestamp`. Kiểm tra bằng GET /api/data_views/data_view/efk.\n\n**Verify** — Kibana nhận data view efk, pattern và trường thời gian.",
+      "concepts": [
+        "Data views"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Kibana nhận data view efk, pattern và trường thời gian.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Discover → Kibana → data view efk-* → Elasticsearch",
+        "explanation": "Data view lưu mẫu tên và trường thời gian. Khi mở Discover, Kibana truy vấn index tương ứng. Nếu màn hình trống hãy so khoảng thời gian với @timestamp."
+      }
+    }
+  ]
+}

@@ -1,0 +1,3 @@
+429 too_many_requests rejected queue full
+400 document_parsing_exception status=timeout expected integer
+buffer full overflow_action=drop_oldest_chunk

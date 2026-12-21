@@ -1,0 +1,75 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Đặt hợp đồng cho values**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nXem chart web và values.yaml. Thêm web/values.schema.json theo JSON Schema draft-07. Bắt buộc replicas nguyên 1–4, stage chỉ dev hoặc prod. Chạy `helm lint web --strict` và thử render với giá trị ngoài miền.\n\n**Verify** — Mặc định và hai biên hợp lệ, từ chối sai kiểu, thiếu giá trị và ngoài miền.",
+      "concepts": [
+        "Helm",
+        "Charts",
+        "Helm schema"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Mặc định và hai biên hợp lệ, từ chối sai kiểu, thiếu giá trị và ngoài miền.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "values.yaml + overrides → JSON Schema → Helm renderer",
+        "explanation": "Helm gộp values trước khi kiểm tra schema. Sai kiểu hoặc vượt giới hạn khiến render dừng trước khi gửi tài nguyên tới API server."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Phát hiện giá trị bị hardcode bằng render**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nSửa web/templates/web.yaml để spec.replicas và env STAGE lấy từ .Values.replicas và .Values.stage. Tạo prod.yaml bên ngoài chart đặt replicas 3 và stage prod. So sánh `helm template blue web` với `helm template green web -f prod.yaml`. Không đổi mặc định.\n\n**Verify** — Render mặc định dev/1, prod/3 và override CLI prod/2.",
+      "concepts": [
+        "Helm",
+        "Values files"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Render mặc định dev/1, prod/3 và override CLI prod/2.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "values.yaml → prod.yaml → --set → template → YAML",
+        "explanation": "Nguồn sau ghi đè khóa trùng. Nếu template hardcode thì values đúng vẫn tạo YAML sai. Render với hai bộ values giúp phát hiện lỗi này."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Promote phiên bản đã đóng gói**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nĐổi version chart thành 1.1.0, giữ appVersion. Lint rồi package ngay tại /tmp/exam. Dùng gói web-1.1.0.tgz để upgrade --install release blue mặc định và green với prod.yaml, trong shop. Dùng --atomic --wait, xem helm get values và rollout.\n\n**Verify** — Gói hợp lệ, hai release deployed đúng phiên bản, Pod sẵn sàng với cấu hình riêng.",
+      "concepts": [
+        "Helm",
+        "Chart packaging",
+        "Release management"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Gói hợp lệ, hai release deployed đúng phiên bản, Pod sẵn sàng với cấu hình riêng.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Chart .tgz → Helm upgrade → Kubernetes API → Deployment → ReplicaSet → Pod",
+        "explanation": "Hai release dùng cùng gói nhưng có values và tên khác nhau. Helm lưu revision theo release. Controller của Kubernetes duy trì số Pod đã khai báo."
+      }
+    }
+  ]
+}

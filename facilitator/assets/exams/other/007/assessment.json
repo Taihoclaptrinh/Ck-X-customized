@@ -1,0 +1,84 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "orders",
+      "machineHostname": "ckad9999",
+      "question": "**Tìm log thất lạc**\n\nTrong namespace `orders`, Deployment `read` đã tạo một Pod có hai container dùng chung thư mục `/logs` qua emptyDir. Container `writer` ghi đơn hàng vào file. Container `read` chạy Fluentd để đọc file, tách các trường JSON và in ra stdout. Cả hai đang chạy nhưng log đơn hàng chưa xuất hiện trong stdout của Fluentd.\n\n**1. So sánh hai đầu của luồng log**\n\nXem hai dòng ứng dụng vừa ghi.\n`kubectl -n orders exec deploy/read -c writer -- tail -n 2 /logs/events.log`\n\nXem Fluentd đã in được gì.\n`kubectl -n orders logs deploy/read -c read --tail=10`\n\n**2. Sửa đường dẫn Fluentd theo dõi**\n\nMở `vi /tmp/exam/read.conf`. Trong phần source, so sánh `path` với tên file ở bước 1 và sửa cho khớp. Giữ nguyên `pos_file` vì đây là nơi Fluentd nhớ vị trí đã đọc. Giữ parser JSON, tag và output hiện có. Chỉ làm trên Deployment `read` ở câu này.\n\n**Nạp cấu hình vào Pod**\n\nFile bạn sửa trong terminal là bản nháp. Chạy lần lượt ba lệnh sau để cập nhật key `fluent.conf` trong ConfigMap `read`, thay Pod và đợi Pod mới sẵn sàng.\n\n`kubectl -n orders create configmap read --from-file=fluent.conf=/tmp/exam/read.conf --dry-run=client -o yaml | kubectl apply -f -`\n\n`kubectl -n orders rollout restart deployment/read`\n\n`kubectl -n orders rollout status deployment/read`\n\n**3. Kiểm tra trước khi Verify**\n\n`kubectl -n orders logs deploy/read -c read --tail=10 -f`\n\nCần thấy tag `orders.app`, trường `order` bằng `cart-42` và cả hai giá trị `INFO`, `ERROR` của trường `level`. Dòng khởi động Fluentd chưa đủ. Nhấn Ctrl+C để thoát.",
+      "concepts": [
+        "Fluentd",
+        "shared volumes",
+        "logging"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Tail đọc file chung và lưu offset",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Có đủ hai mức log đã parse",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "orders",
+      "machineHostname": "ckad9999",
+      "question": "**Giảm nhiễu trước khi chuyển log**\n\nDùng Deployment riêng `filter` trong namespace `orders`. Writer vẫn phải ghi cả INFO và ERROR. Bạn cần giữ lại duy nhất sự kiện ERROR trong luồng đơn hàng của Fluentd.\n\n**1. Xem dữ liệu trước khi lọc**\n\n`kubectl -n orders exec deploy/filter -c writer -- tail -n 2 /logs/events.log`\n\n`kubectl -n orders logs deploy/filter -c filter --tail=10`\n\n**2. Sửa bộ lọc**\n\nMở `vi /tmp/exam/filter.conf`. Sau source và trước match, thêm filter cho tag `orders.app`. Dùng plugin `@type grep` với regexp trên `key level` để chỉ nhận giá trị chính xác `ERROR`. Giữ parser JSON và output stdout.\n\n**Nạp cấu hình vào Pod**\n\nFile bạn sửa trong terminal là bản nháp. Chạy lần lượt ba lệnh sau để cập nhật key `fluent.conf` trong ConfigMap `filter`, thay Pod và đợi Pod mới sẵn sàng.\n\n`kubectl -n orders create configmap filter --from-file=fluent.conf=/tmp/exam/filter.conf --dry-run=client -o yaml | kubectl apply -f -`\n\n`kubectl -n orders rollout restart deployment/filter`\n\n`kubectl -n orders rollout status deployment/filter`\n\n**3. Kiểm tra trước khi Verify**\n\nChạy lại hai lệnh bước 1. File gốc vẫn có hai mức log. Trong stdout, các sự kiện `orders.app` của `cart-42` chỉ còn ERROR. Các dòng khởi động của Fluentd không phải sự kiện đơn hàng.",
+      "concepts": [
+        "Fluentd",
+        "grep filter"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Lọc trường level",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Có lỗi thật và không có INFO",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "orders",
+      "machineHostname": "ckad9999",
+      "question": "**Khôi phục đường truyền tới nơi gom log**\n\nTrong namespace `orders`, Deployment `ship` có writer riêng và Fluentd đã lọc ERROR. Fluentd phải gửi log qua Service `sink` đến Deployment `sink`. Container `ship` có thể restart liên tục do sai tên máy đích.\n\n**1. Chẩn đoán và sửa**\n\n`kubectl -n orders logs deploy/ship -c ship --previous --tail=40`\n\n`kubectl -n orders get svc sink`\n\nMở `vi /tmp/exam/ship.conf`. Đối chiếu host và port trong phần server của output forward với Service. Đích cần đến là `sink:24224`. Giữ bộ lọc ERROR và kiểm tra buffer loại file, `total_limit_size 16m` cùng `retry_type exponential_backoff`.\n\n**Nạp cấu hình vào Pod**\n\nFile bạn sửa trong terminal là bản nháp. Chạy lần lượt ba lệnh sau để cập nhật key `fluent.conf` trong ConfigMap `ship`, thay Pod và đợi Pod mới sẵn sàng.\n\n`kubectl -n orders create configmap ship --from-file=fluent.conf=/tmp/exam/ship.conf --dry-run=client -o yaml | kubectl apply -f -`\n\n`kubectl -n orders rollout restart deployment/ship`\n\n`kubectl -n orders rollout status deployment/ship`\n\n**2. Thử gián đoạn trong lab**\n\nKhi sink đã nhận log, tạm giảm số replica của sink về 0. Xem log ship để tìm cảnh báo gửi lại, sau đó đưa sink về 1 kể cả khi chưa thấy cảnh báo.\n\n`kubectl -n orders scale deploy/sink --replicas=0`\n\n`kubectl -n orders logs deploy/ship -c ship --tail=20`\n\n`kubectl -n orders scale deploy/sink --replicas=1`\n\n**3. Kiểm tra trước khi Verify**\n\n`kubectl -n orders rollout status deployment/sink`\n\n`kubectl -n orders logs deploy/sink -c sink --tail=10 -f`\n\nĐợi sự kiện mới có `orders.app`, `cart-42` và ERROR, không có đơn hàng INFO. Ctrl+C để thoát. Buffer nằm trong Pod ship nên thay Pod này có thể làm mất log đang chờ gửi.",
+      "concepts": [
+        "Fluentd",
+        "forward",
+        "services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đích và buffer có giới hạn",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Sink nhận ERROR và loại INFO",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "lab": "sidecar-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/015/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Native Sidecars • Startup and shutdown",
+    "problem": "Một tiến trình hỗ trợ chạy mãi làm ứng dụng kẹt ở Init hoặc khiến Job không bao giờ Complete.",
+    "flow": [
+      "Kubelet đợi init container thường kết thúc. Với native sidecar, kubelet đợi container khởi động rồi tiếp tục.",
+      "Các container dùng chung mạng localhost. Muốn dùng chung file, phải mount cùng volume. startupProbe có thể chặn bước khởi động kế tiếp.",
+      "Khi app trong Job kết thúc, kubelet dừng native sidecar. Kiểm tra cả trạng thái Job và log app."
+    ],
+    "takeaway": "Ba manifest lỗi nằm trong /tmp/exam. Sửa bản sao rồi xóa và tạo lại đúng Pod hoặc Job vì nhiều trường của Pod là bất biến. Giữ nguyên tên và lệnh của ứng dụng."
+  }
+}

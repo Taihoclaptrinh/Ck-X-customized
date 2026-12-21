@@ -1,0 +1,21 @@
+{
+  "lab": "istio-004",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/006/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Canary control-plane upgrade",
+    "problem": "A service mesh upgrade must move workloads gradually while preserving a rollback path.",
+    "flow": [
+      "Helm installs a new control-plane revision beside the existing revision.",
+      "A revision tag or namespace label selects which injector handles new Pods.",
+      "Restarted workloads receive proxies matching the selected revision.",
+      "Observe proxy/control-plane health, then migrate further or roll back the revision."
+    ],
+    "takeaway": "Control-plane and data-plane proxies have compatible versions; migrate workloads deliberately and verify each step."
+  }
+}

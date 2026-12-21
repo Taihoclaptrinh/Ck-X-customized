@@ -1,0 +1,49 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "service-debug",
+      "machineHostname": "ckad9999",
+      "question": "The `store-svc` Service in namespace `service-debug` has no usable endpoints, so clients cannot reach the web application. Diagnose the selector mismatch and restore service routing to the `store` pods on port `80`.\n\n**Gợi ý thực hành**\nĐối chiếu `kubectl -n service-debug get pods --show-labels` với selector trong store-svc. Chỉ sửa Service, rồi kiểm tra `kubectl -n service-debug get endpointslice -l kubernetes.io/service-name=store-svc`.",
+      "concepts": ["troubleshooting", "services", "selectors", "endpoints"],
+      "verification": [
+        {"id": "1", "description": "Service selects the store pods", "verificationScriptFile": "q1_s1_validate_selector.sh", "expectedOutput": "0", "weightage": 1},
+        {"id": "2", "description": "Service has ready endpoints", "verificationScriptFile": "q1_s2_validate_endpoints.sh", "expectedOutput": "0", "weightage": 1}
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "workload-debug",
+      "machineHostname": "ckad9999",
+      "question": "The `catalog` Deployment in namespace `workload-debug` cannot start because its image reference is invalid. Find the cause from the Pod status/events, change it to `nginx:1.19`, and restore both replicas.\n\n**Gợi ý thực hành**\nĐọc Events trong `kubectl -n workload-debug describe pods`. Đổi image ở Deployment catalog, đợi `kubectl -n workload-debug rollout status deploy/catalog`.",
+      "concepts": ["troubleshooting", "deployments", "images"],
+      "verification": [
+        {"id": "1", "description": "Deployment uses nginx:1.19", "verificationScriptFile": "q2_s1_validate_image.sh", "expectedOutput": "0", "weightage": 1},
+        {"id": "2", "description": "Both replicas are available", "verificationScriptFile": "q2_s2_validate_replicas.sh", "expectedOutput": "0", "weightage": 2}
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "probe-debug",
+      "machineHostname": "ckad9999",
+      "question": "The `health-check` Deployment in namespace `probe-debug` repeatedly restarts. Inspect its liveness probe, correct the HTTP check for nginx, and make the replica available.\n\nGiữ nguyên Deployment. Probe cần HTTP GET `/` trên port 80. Kiểm tra `kubectl -n probe-debug rollout status deploy/health-check` và đợi 1 replica Available.\n\n**Gợi ý thực hành**\nĐọc Events của Pod trước khi sửa để phân biệt sai probe và ứng dụng tự thoát.",
+      "concepts": ["troubleshooting", "probes", "deployments"],
+      "verification": [
+        {"id": "1", "description": "Liveness probe checks the nginx root path on port 80", "verificationScriptFile": "q3_s1_validate_probe.sh", "expectedOutput": "0", "weightage": 1},
+        {"id": "2", "description": "Deployment has an available replica", "verificationScriptFile": "q3_s2_validate_replicas.sh", "expectedOutput": "0", "weightage": 2}
+      ]
+    },
+    {
+      "id": "4",
+      "namespace": "scheduling-debug",
+      "machineHostname": "ckad9999",
+      "question": "The `queue-worker` Pod in namespace `scheduling-debug` remains Pending because its node selector does not match any node. Inspect the cluster nodes, label one schedulable node `practice-node=ready`, and ensure the Pod runs there.\n\n**Gợi ý thực hành**\nSo sánh `kubectl -n scheduling-debug describe pod queue-worker` với `kubectl get nodes -L practice-node`. Đợi scheduler xử lý lại Pod cũ sau khi gắn nhãn.",
+      "concepts": ["troubleshooting", "scheduling", "node labels", "node selectors"],
+      "verification": [
+        {"id": "1", "description": "A node has the required practice label", "verificationScriptFile": "q4_s1_validate_node_label.sh", "expectedOutput": "0", "weightage": 1},
+        {"id": "2", "description": "Pod is scheduled to a labeled node", "verificationScriptFile": "q4_s2_validate_scheduling.sh", "expectedOutput": "0", "weightage": 1},
+        {"id": "3", "description": "Pod reaches Running state", "verificationScriptFile": "q4_s3_validate_pod.sh", "expectedOutput": "0", "weightage": 1}
+      ]
+    }
+  ]
+}

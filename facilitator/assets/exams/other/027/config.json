@@ -1,0 +1,20 @@
+{
+  "lab": "vpa-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/027/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "VPA • Right-size requests",
+    "problem": "Web luôn xin 250m CPU dù hầu như không có tải. Cần kiểm tra khuyến nghị trước khi áp dụng.",
+    "flow": [
+      "Metrics Server cung cấp số đo. VPA recommender tổng hợp lịch sử và đưa ra lowerBound, target, upperBound theo container.",
+      "minAllowed và maxAllowed chặn khuyến nghị quá nhỏ hoặc vượt ngân sách. uncappedTarget cho thấy giá trị trước giới hạn.",
+      "Off chỉ khuyến nghị. Dùng rollout thủ công và theo dõi latency dưới tải thực trước khi mang sizing sang production."
+    ],
+    "takeaway": "Chỉ cài recommender, dùng Metrics Server của K3s. Chờ vài chu kỳ thu thập. Khi status trống hãy xem kubectl -n sizing describe vpa web và kubectl top pods -n sizing."
+  }
+}

@@ -1,0 +1,72 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Phân biệt backpressure và lỗi vĩnh viễn**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nĐọc `incident.txt` và mapping /broken/_mapping. Viết decisions.json dạng object khóa 429, 400 và overflow. Chọn giá trị tương ứng trong retry-backoff, quarantine, block, retry-forever và drop. Yêu cầu bảo toàn log, không quay vòng lỗi 400.\n\n**Verify** — Ba quyết định đúng cho tình huống mẫu.",
+      "concepts": [
+        "Mapping",
+        "Bulk API"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Ba quyết định đúng cho tình huống mẫu.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "Producer → buffer → Elasticsearch → 429 hoặc 400",
+        "explanation": "429 có thể hết khi tải giảm nên cần backoff. Với lỗi mapping 400, gửi lại cùng payload không thay đổi kết quả. Block gây áp lực ngược lên nguồn."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Tách bản ghi sai kiểu trước khi retry**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nGiữ nguyên index broken. Đọc buffer.jsonl, ghi dòng status không phải số sang index quarantine bằng ID gốc. Giữ nguyên toàn bộ JSON để điều tra.\n\n**Verify** — Chỉ dòng lỗi được cách ly, giữ dữ liệu gốc.",
+      "concepts": [
+        "Index API",
+        "Mapping"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Chỉ dòng lỗi được cách ly, giữ dữ liệu gốc.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Buffer → kiểm tra kiểu → quarantine/b",
+        "explanation": "Giữ nguyên payload lỗi để điều tra và sửa parser. Tách riêng dòng timeout giúp batch hợp lệ tiếp tục đi qua."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Replay có thể chạy lại nhiều lần**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nViết và chạy `bash replay.sh` hai lần để đưa các dòng hợp lệ vào recovered. Dùng ID gốc làm document ID, giữ cả field id và status. Refresh rồi đối soát với nguồn.\n\n**Verify** — Hai ID hợp lệ đúng nội dung, nguồn broken còn nguyên.",
+      "concepts": [
+        "Index API"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Hai ID hợp lệ đúng nội dung, nguồn broken còn nguyên.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "File nguồn → lọc status số → PUT theo ID → recovered",
+        "explanation": "Các lần replay dùng lại ID a và c nên không tăng số document. Đối soát hai bản hợp lệ cộng một bản cách ly với ba dòng ban đầu."
+      }
+    }
+  ]
+}

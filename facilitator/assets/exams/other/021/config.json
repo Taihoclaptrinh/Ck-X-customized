@@ -1,0 +1,20 @@
+{
+  "lab": "control-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/021/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "API • Watch, informer and reconciliation",
+    "problem": "Một dashboard hiển thị số replica cũ dù API server đã ghi thay đổi. Tách lỗi quan sát khỏi lỗi controller.",
+    "flow": [
+      "Deployment quản lý ReplicaSet. ReplicaSet bù Pod thiếu bằng Pod mới có UID khác. Xóa Pod không thay đổi số lượng mong muốn.",
+      "Client LIST lấy trạng thái và resourceVersion, sau đó WATCH thay đổi. Kiểm tra quyền của chính ServiceAccount chạy observer.",
+      "SharedInformer đồng bộ cache và phát thông báo cho handler. Khi WATCH trả 410 Gone, client cần LIST lại, thay cache và tiếp tục WATCH từ resourceVersion mới."
+    ],
+    "takeaway": "Dùng hai terminal cho phần watch. Q3 là bài phân tích trace của informer, không chạy controller Go. resourceVersion là chuỗi opaque, không dùng phép cộng để đoán phiên bản."
+  }
+}

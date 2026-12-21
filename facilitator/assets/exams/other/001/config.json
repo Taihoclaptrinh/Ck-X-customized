@@ -1,0 +1,21 @@
+{
+  "lab": "docker-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/001/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Container image to running process",
+    "problem": "A container packages an isolated process, but its data, network access, and logs still need explicit handling.",
+    "flow": [
+      "Build or pull an immutable image from its layers.",
+      "The runtime starts a container with its own writable layer and configuration.",
+      "Volumes persist selected data beyond the container lifecycle.",
+      "Networks and logging drivers connect and observe the process."
+    ],
+    "takeaway": "Images are templates; containers are running instances, and persistent data should live outside the writable layer."
+  }
+}

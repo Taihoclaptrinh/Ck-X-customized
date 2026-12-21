@@ -1,0 +1,20 @@
+{
+  "lab": "tls-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/032/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "TLS • Trust, termination and rotation",
+    "problem": "Sau khi gia hạn, Secret đã đổi nhưng client có thể vẫn thấy chứng chỉ cũ. Phải xác minh cả tên miền và khóa thực trên đường truyền.",
+    "flow": [
+      "CSR mang public key. CA ký chứng chỉ có SAN shop.test. Client dùng CA certificate để xác minh chuỗi tin cậy, không cần private key của CA.",
+      "Client gửi SNI shop.test tới Traefik. Ingress tham chiếu Secret TLS cùng namespace. TLS kết thúc tại proxy, hop đến Service shop vẫn là HTTP.",
+      "Đổi cặp khóa và chứng chỉ trong cùng Secret. So sánh khóa công khai qua curl --pinnedpubkey để phát hiện proxy còn phục vụ khóa cũ."
+    ],
+    "takeaway": "Đây là CA tự tạo cho riêng lab, không phải CA của control plane. Làm trong /tmp/exam, giữ ca.key ở đó. Trong probe có /tmp/ca.crt. Không dùng curl -k. Các serial trong đề là số thập phân."
+  }
+}

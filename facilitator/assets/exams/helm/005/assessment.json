@@ -1,0 +1,76 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Kết nối Application với chart và values production**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nĐọc app.yaml và repo/web. AppProject checkout đã giới hạn nguồn và đích. Sửa path trong app.yaml trỏ tới web và helm.valueFiles dùng prod.yaml tương đối từ chart. Giữ main, bật automated.selfHeal. So sánh `helm template checkout repo/web -f repo/web/prod.yaml` với mặc định rồi apply app.yaml trong argocd. Theo dõi `kubectl -n argocd get application checkout -w`. Không cài release bằng Helm.\n\n**Verify** — Argo CD theo đúng nguồn, Synced và Healthy tại commit hiện hành, STAGE prod và selfHeal bật.",
+      "concepts": [
+        "Helm",
+        "Argo CD",
+        "Values files"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Argo CD theo đúng nguồn, Synced và Healthy tại commit hiện hành, STAGE prod và selfHeal bật.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "Application controller → repo-server → Git main → Helm template → controller → Kubernetes API",
+        "explanation": "AppProject giới hạn nguồn và đích. Repo-server đọc web/prod.yaml để render. Controller so sánh manifest với cluster rồi đồng bộ Deployment và Service. Argo CD không tạo Helm release."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Phát hành qua Git và quan sát drift**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nĐổi replicas từ 2 thành 3 trong repo/web/prod.yaml. Xem git diff, lint, render và commit vào main. Chạy `./publish.sh` để gửi commit lên Git nội bộ và yêu cầu refresh. Sau khi 3 Pod Ready, thử `kubectl -n shop scale deploy checkout --replicas=1` rồi xem controller phục hồi. Verify kiểm tra lịch sử sync 3 replica kể cả sau Q3.\n\n**Verify** — Lịch sử Argo CD chứa commit đã triển khai cấu hình 3 replica. Cluster đã đồng bộ với HEAD.",
+      "concepts": [
+        "Helm",
+        "Argo CD",
+        "Values files"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Lịch sử Argo CD chứa commit đã triển khai cấu hình 3 replica. Cluster đã đồng bộ với HEAD.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Git commit → publish.sh → Git nội bộ → refresh → diff → sync → Deployment",
+        "explanation": "Repo-server render commit mới. Controller thấy 2 khác 3 và apply. Khi scale tay xuống 1, Git vẫn yêu cầu 3 nên selfHeal đưa cluster về 3 mà không tạo commit mới."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "shop",
+      "machineHostname": "ckad9999",
+      "question": "**Rollback bằng Git revert và xác nhận revision**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nSau khi thấy Argo CD đưa replicas về 3, dùng git revert --no-edit cho commit scale ở Q2, không reset lịch sử. Chạy lại publish.sh. Đối chiếu `git -C repo log --oneline`, status.sync.revision và Deployment trở về 2 Ready. Xem `helm list -n shop` để giải thích vì sao release trống.\n\n**Verify** — Commit mới hoàn tác bản scale, controller đồng bộ đúng SHA, 2 Pod sẵn sàng và không có Helm release checkout.",
+      "concepts": [
+        "Helm",
+        "Argo CD",
+        "Release inspection"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Commit mới hoàn tác bản scale, controller đồng bộ đúng SHA, 2 Pod sẵn sàng và không có Helm release checkout.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Git revert → SHA mới → repo-server → controller → API server → 2 Pod Ready",
+        "explanation": "Revert tạo commit mới phục hồi values cũ. Synced xác nhận trạng thái khớp Git, Healthy phản ánh sức khỏe workload. Đối chiếu SHA để tránh đọc nhầm lần sync trước. Helm chỉ render nên helm rollback không quản lý bản này."
+      }
+    }
+  ]
+}

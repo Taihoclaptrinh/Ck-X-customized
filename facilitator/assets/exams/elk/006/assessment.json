@@ -1,0 +1,71 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Đặt giới hạn kích thước và tuổi lưu**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nTạo policy `keep-7d` bằng PUT /_ilm/policy/keep-7d. Hot rollover khi max_primary_shard_size 1gb hoặc max_age 1d. Delete sau 7d tính từ rollover.\n\n**Verify** — Hai ngưỡng rollover và hành động xóa đúng.",
+      "concepts": [
+        "ILM"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Hai ngưỡng rollover và hành động xóa đúng.",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 30
+        }
+      ],
+      "afterVerify": {
+        "path": "ILM → kiểm tra index → rollover → đợi tuổi xóa",
+        "explanation": "Điều kiện tối đa về dung lượng hoặc tuổi có thể kích hoạt rollover. Với index đã rollover, mốc chờ xóa được tính từ thời điểm rollover."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Gắn policy vào thế hệ index tiếp theo**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nTạo composable template `audit` tại /_index_template/audit cho pattern `audit-*`, 0 replica, lifecycle.name keep-7d và lifecycle.rollover_alias audit. Bootstrap audit-000001 với alias audit, is_write_index true. Xem /audit-000001/_ilm/explain.\n\n**Verify** — Template và index đầu được policy quản lý, giữ alias sau rollover.",
+      "concepts": [
+        "Index template",
+        "ILM"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Template và index đầu được policy quản lý, giữ alias sau rollover.",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Template → audit-000001 → policy keep-7d + alias audit",
+        "explanation": "Template được áp dụng khi tạo index mới. Alias trỏ tới thế hệ ghi ban đầu. Kiểm tra _ilm/explain để biết policy có thực sự quản lý index."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "logs",
+      "machineHostname": "ckad9999",
+      "question": "**Kiểm chứng đường ghi trước và sau rollover**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nGhi ID 1 với phase before qua alias audit, POST /audit/_rollover một lần không truyền conditions để thử ngay. Ghi ID 2 với phase after qua alias. Đọc GET /_alias/audit.\n\n**Verify** — Alias chuyển sang 000002, document nằm đúng hai thế hệ.",
+      "concepts": [
+        "Rollover"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Alias chuyển sang 000002, document nằm đúng hai thế hệ.",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Writer → audit → audit-000002 · Reader → audit → cả hai thế hệ",
+        "explanation": "Rollover chuyển đích ghi. Document cũ vẫn ở 000001. Lệnh ép rollover kiểm tra định tuyến ngay chứ chưa chứng minh lịch xóa sau bảy ngày."
+      }
+    }
+  ]
+}

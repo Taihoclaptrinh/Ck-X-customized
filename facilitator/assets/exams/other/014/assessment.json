@@ -1,0 +1,82 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "sandbox",
+      "machineHostname": "ckad9999",
+      "question": "**01 · Mặc định an toàn**\n\n**Mục tiêu trong namespace `sandbox`**\nTrong sandbox tạo LimitRange defaults cho Container. Request mặc định 100m và 64Mi, limit mặc định 500m và 256Mi, tối đa 1 CPU và 512Mi. Dùng dry-run server xem giá trị được điền và thử vượt trần.\n\n**Bắt đầu**\nTrong spec.limits dùng type Container. Phân biệt defaultRequest, default và max.\n\n**Tự kiểm tra**\nChạy `kubectl -n sandbox run check --image=busybox:1.36 --dry-run=server -o yaml`. Xem resources được điền và thử manifest có CPU limit 1500m để kiểm tra bị từ chối.",
+      "concepts": [
+        "limit range",
+        "resource management"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Pod nhận đúng request và limit",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Giới hạn tối đa và từ chối 1500m",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "budget",
+      "machineHostname": "ckad9999",
+      "question": "**02 · Tính ngân sách còn lại**\n\n**Mục tiêu trong namespace `budget`**\nTrong budget, giữ Pod baseline đang xin 400m và 128Mi. Tạo ResourceQuota budget giới hạn 4 Pod, tổng requests 1 CPU và 1Gi. Tạo Pod worker image busybox:1.36 chạy sleep 86400 với requests 500m và 128Mi. Giải thích vì sao thêm 200m bị từ chối dù vẫn còn slot Pod.\n\n**Bắt đầu**\nXem `kubectl -n budget get pod baseline -o yaml`. Trong spec.hard giới hạn pods, requests.cpu và requests.memory.\n\n**Tự kiểm tra**\nXem `kubectl -n budget describe resourcequota budget`. Tổng CPU request sau worker phải là 900m. Giữ nguyên baseline.",
+      "concepts": [
+        "resource quota",
+        "resource management"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng ngân sách và mức sử dụng",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Từ chối đúng vì quota",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "secure",
+      "machineHostname": "ckad9999",
+      "question": "**03 · Bật chính sách restricted**\n\n**Mục tiêu trong namespace `secure`**\nỞ secure, enforce restricted phiên bản v1.33. Thử dry-run một Pod mặc định để đọc vi phạm. Tạo Pod audit busybox:1.36 chạy sleep 86400 với UID 1000, runAsNonRoot, seccomp RuntimeDefault, tắt privilege escalation và drop ALL capabilities. Đợi Ready.\n\n**Bắt đầu**\nGắn nhãn Pod Security Admission vào namespace. Thử `kubectl -n secure run check --image=busybox:1.36 --dry-run=server`. Đọc thông báo trước khi viết Pod audit.\n\n**Tự kiểm tra**\nPhân biệt securityContext của Pod và của container. Xác nhận `kubectl -n secure exec audit -- id -u` trả về 1000.",
+      "concepts": [
+        "pod security standards",
+        "security context"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Policy từ chối Pod thiếu securityContext",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Pod đạt policy và chạy đúng UID",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

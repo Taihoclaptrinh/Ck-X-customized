@@ -1,0 +1,21 @@
+{
+  "lab": "cka-003",
+  "workerNodes": 1,
+  "answers": "assets/exams/cka/003/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Symptom-led troubleshooting",
+    "problem": "A Pod can be healthy while the application remains unavailable because another link in the request path is broken.",
+    "flow": [
+      "Start from the reported symptom and inspect Pod state, events, and logs.",
+      "Check labels and selectors between workload, Service, and endpoints.",
+      "Compare probes, image configuration, and scheduling requirements with observed state.",
+      "Fix the smallest root cause and verify the endpoint or rollout again."
+    ],
+    "takeaway": "Follow evidence hop by hop; avoid changing several objects before finding the broken link."
+  }
+}

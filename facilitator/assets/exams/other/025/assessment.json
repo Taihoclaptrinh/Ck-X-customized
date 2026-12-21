@@ -1,0 +1,82 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "pressure",
+      "machineHostname": "ckad9999",
+      "question": "**Chẩn đoán lần restart**\n\n**Mục tiêu trong namespace `pressure`**\nHồ sơ worker cũ có reason OOMKilled, exit 137, RSS thường 48Mi, đỉnh 92Mi, limit 64Mi. Trên Deployment worker mô phỏng ứng dụng đã sửa, đặt request memory 64Mi và limit 128Mi. Chờ Ready.\n\n**Bắt đầu**\nDùng `kubectl -n pressure get deploy worker -o yaml`. Số liệu cũ là hồ sơ mô phỏng. Chỉnh resources của container hiện có, không tạo áp lực RAM.\n\n**Tự kiểm tra**\nChạy `kubectl -n pressure rollout status deploy/worker`. So sánh đỉnh RSS với limit mới và cũ.",
+      "concepts": [
+        "resource limits",
+        "troubleshooting"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Memory được cấp theo yêu cầu",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Workload phục hồi",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "2",
+      "namespace": "pressure",
+      "machineHostname": "ckad9999",
+      "question": "**Định lượng CPU throttling**\n\n**Mục tiêu trong namespace `pressure`**\nMẫu cgroup mô phỏng trong 60s có nr_periods từ 1000 lên 1600, nr_throttled từ 120 lên 270. Tạo ConfigMap cpu với percent là số nguyên phần trăm chu kỳ throttled. Đặt CPU request 100m và limit 400m cho worker, giữ RAM.\n\n**Bắt đầu**\nLấy chênh lệch nr_throttled chia chênh lệch nr_periods rồi nhân 100. Trong ConfigMap cpu ghi key percent dưới dạng chuỗi số, không kèm dấu %.\n\n**Tự kiểm tra**\nKiểm tra `kubectl -n pressure get cm cpu -o yaml` và `kubectl -n pressure describe deploy worker`. Cần giữ memory của Q1.",
+      "concepts": [
+        "resource limits",
+        "monitoring"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Tính theo delta",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đúng ngân sách CPU",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ]
+    },
+    {
+      "id": "3",
+      "namespace": "pressure",
+      "machineHostname": "ckad9999",
+      "question": "**Node đầy đĩa hay thiếu RAM**\n\n**Mục tiêu trong namespace `pressure`**\nDữ liệu mô phỏng ở /tmp/exam/node-event.txt. Xác định condition True (condition), reason của Pod (reason), resource cần giới hạn (resource) và PDB có chặn được lần này không (protected, yes/no). Lưu kết luận vào ConfigMap node-event với các key condition, reason, resource, protected.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/node-event.txt`. Dựa trên condition của node và reason của Pod. Phân biệt eviction do áp lực tài nguyên với một lần drain tự nguyện.\n\n**Tự kiểm tra**\nTạo ConfigMap trong pressure, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n pressure get cm node-event -o yaml` trước khi Verify.",
+      "concepts": [
+        "eviction",
+        "pdb"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đọc đúng tín hiệu — condition, reason",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        },
+        {
+          "id": "2",
+          "description": "Kết luận — resource, protected",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ]
+    }
+  ]
+}

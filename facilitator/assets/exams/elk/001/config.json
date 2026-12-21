@@ -1,0 +1,20 @@
+{
+  "lab": "elk-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/elk/001/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "ELK 01 • Elasticsearch mapping & queries",
+    "problem": "Báo cáo lỗi đếm cả 404 và sắp xếp thời gian xử lý theo chuỗi. Thiết kế lại kiểu dữ liệu trước khi nạp log.",
+    "flow": [
+      "Định nghĩa mapping trước khi ingest",
+      "Nạp lại log mà không tăng số document",
+      "Phân biệt 5xx và lỗi phía client"
+    ],
+    "takeaway": "Làm lần lượt trong `/tmp/exam` trên ckad9999. Dùng `./api GET /_cluster/health` hoặc `./api POST /index/_search @query.json`. Đối số thứ ba là JSON hoặc @file. ES single-node chỉ dành cho lab, tắt xác thực và lưu tạm. Không xóa Pod es hoặc mở cổng ra ngoài."
+  }
+}

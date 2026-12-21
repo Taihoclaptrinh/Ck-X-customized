@@ -1,0 +1,21 @@
+{
+  "lab": "cks-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/cks/001/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Layered Kubernetes security",
+    "problem": "Cluster security depends on reducing access and restricting what identities and workloads can do.",
+    "flow": [
+      "Authenticate a human or workload identity.",
+      "Authorize Kubernetes API requests with RBAC.",
+      "Apply Pod security controls to constrain container behavior.",
+      "Use NetworkPolicy to limit workload communication and verify the effective boundaries."
+    ],
+    "takeaway": "Identity, API authorization, runtime constraints, and network controls protect different layers."
+  }
+}

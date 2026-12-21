@@ -1,0 +1,20 @@
+{
+  "lab": "helm-004",
+  "workerNodes": 1,
+  "answers": "assets/exams/helm/004/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Helm 04 • Release recovery • atomic rollback & tests",
+    "problem": "Một bản nâng cấp deploy được nhưng readiness luôn lỗi. Đọc lịch sử để chứng minh rollback, sửa cấu hình và tạo kiểm thử HTTP sau triển khai.",
+    "flow": [
+      "Diễn tập rollout lỗi có tự phục hồi",
+      "Sửa values và chuẩn bị test hook",
+      "Xác minh bản phát hành bằng request qua Service"
+    ],
+    "takeaway": "Làm lần lượt trong `/tmp/exam` trên ckad9999. Dùng Helm 3, namespace shop. Giữ lại release và file để chấm lại cuối lab. Không dùng kubectl edit để thay đổi tài nguyên do Helm quản lý."
+  }
+}

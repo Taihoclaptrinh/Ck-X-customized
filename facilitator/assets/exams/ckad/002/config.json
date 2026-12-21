@@ -1,0 +1,21 @@
+{
+  "lab": "ckad-002",
+  "workerNodes": 1,
+  "answers": "assets/exams/ckad/002/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 50,
+  "mediumScore": 70,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Multi-container Pod patterns",
+    "problem": "Some application responsibilities must share a Pod lifecycle or local files while remaining separate processes.",
+    "flow": [
+      "The Pod scheduler places all containers in one shared execution unit.",
+      "Containers can share selected volumes and communicate over localhost.",
+      "Init containers prepare prerequisites before application containers start.",
+      "Sidecars can handle supporting work such as log collection alongside the app."
+    ],
+    "takeaway": "Containers in one Pod share placement and lifecycle; use separate Pods when independent scaling is required."
+  }
+}
