@@ -1,0 +1,221 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "vault",
+      "machineHostname": "ckad9999",
+      "question": "**Xác định nơi dữ liệu tồn tại**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `vault`. Từ ledger-0 lần tới PVC, PV và StorageClass. Ghi `pv` tên PV, `node` tên node, `binding` theo volumeBindingMode vào `q1.txt`. Đặt reclaimPolicy của riêng PV đó thành Retain. Xuất /data/orders.csv ra `backup.csv` trên jumphost, không TTY.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "StatefulSets",
+        "PVC",
+        "StorageClass"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "PV đúng claim, Retain và đúng topology",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Backup trùng byte với dữ liệu của phiên",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "StatefulSet → PVC → local-path → PV gắn với node",
+        "explanation": "WaitForFirstConsumer cho phép chọn vị trí trước khi cấp volume. Retain không tạo bản sao và không bảo vệ khi mất node. File này đứng yên. Với DB đang ghi cần công cụ backup nhất quán theo engine.",
+        "reflection": "Retain ngăn quy trình reclaim tự xóa dữ liệu sau khi claim bị xóa. Nó không sao chép dữ liệu sang máy khác. Pod có thể Pending vì PV ràng buộc node đã mất."
+      },
+      "investigation": {
+        "mode": "PVC thật",
+        "path": "StatefulSet → ordinal → claim → PV → node",
+        "steps": [
+          {
+            "title": "Lần theo tên claim",
+            "command": "kubectl -n vault get pod ledger-0 -o json | jq '.spec | {nodeName,volumes}'",
+            "observe": "Ghép tên volumeMount với volume có persistentVolumeClaim. Tên claim kết hợp template, StatefulSet và ordinal."
+          },
+          {
+            "title": "Kiểm tra thời điểm bind",
+            "command": "kubectl get sc local-path -o yaml",
+            "observe": "Tìm provisioner và binding mode. So node của Pod với nodeAffinity trên PV. Sửa policy trên đúng PV đã tồn tại."
+          },
+          {
+            "title": "Đo dữ liệu gốc",
+            "command": "kubectl -n vault exec ledger-0 -- sha256sum /data/orders.csv",
+            "observe": "So checksum với bản trên jumphost. Nếu dùng TTY khi chuyển file, ký tự xuống dòng có thể bị thay đổi."
+          }
+        ],
+        "predict": "Điều gì xảy ra nếu node chứa local-path biến mất dù reclaim policy là Retain?"
+      },
+      "knowledge": {
+        "title": "Vì sao Pod đổi UID nhưng vẫn thấy dữ liệu cũ?",
+        "mechanism": "StatefulSet gắn định danh ổn định với ordinal. volumeClaimTemplates tạo claim riêng theo định danh đó. Với WaitForFirstConsumer, việc chọn vị trí cấp phát có thể chờ tới khi có Pod tiêu thụ để xét topology. Sau khi bind, PV có thể giới hạn nơi chạy Pod.",
+        "example": "Nếu db-1 được tạo lại, Pod mới có UID khác nhưng có thể dùng lại claim data-db-1. Nếu PV phụ thuộc ổ đĩa ở node A, scheduler không thể tùy ý dời workload sang node B chỉ vì B đang rảnh.",
+        "diagnosis": "Từ mountPath lần đến volume, claimName, PVC.spec.volumeName và nodeAffinity của PV. Kiểm tra reclaimPolicy của PV đã tạo. Retain giữ khả năng thu hồi thủ công sau khi xóa claim, không tạo thêm bản dữ liệu ở máy khác.",
+        "sources": [
+          {
+            "label": "Kubernetes · StatefulSet",
+            "url": "https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/#stable-storage"
+          },
+          {
+            "label": "Kubernetes · Volume binding mode",
+            "url": "https://kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode"
+          },
+          {
+            "label": "Kubernetes · Thu hồi PV",
+            "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#reclaiming"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "vault",
+      "machineHostname": "ckad9999",
+      "question": "**Phục hồi mà không đọc nhầm ổ cũ**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `vault`. Trước khi apply, sửa cả accessModes và claimName trong `restore.yaml` để reader dùng PVC restored độc lập, local-path ReadWriteOnce. Khôi phục backup.csv vào `/restore/orders.csv`. Giữ ledger-0 và bản gốc. Nếu đã tạo sai, chỉ tạo lại reader và restored.",
+      "concepts": [
+        "PVC",
+        "Volume mounts",
+        "Access modes"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "PVC đích Bound khác PV nguồn, reader mount đúng",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Hai file khớp checksum gốc",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "backup → PVC mới → Pod reader → checksum",
+        "explanation": "ReadWriteOnce giới hạn ở một node, nhiều Pod trên node đó vẫn có thể dùng chung volume. Chỉ thấy cùng dữ liệu chưa đủ chứng minh đã khôi phục độc lập.",
+        "reflection": "Chưa. File đang thay đổi có thể không nhất quán giữa các trang dữ liệu và WAL. Cần phương pháp backup của engine, khởi động bản restore riêng và kiểm tra nghiệp vụ."
+      },
+      "investigation": {
+        "mode": "PVC thật",
+        "path": "Claim mới → consumer → cấp volume → restore → checksum",
+        "steps": [
+          {
+            "title": "Đọc YAML trước khi tạo",
+            "command": "cat restore.yaml",
+            "observe": "So mode mà local-path hỗ trợ với yêu cầu của claim. Theo volumeMount.name đến claimName của Pod. Kiểm tra cả hai trước apply vì có trường bất biến."
+          },
+          {
+            "title": "Xác nhận độc lập",
+            "command": "kubectl -n vault get pvc -o wide",
+            "observe": "Hai claim phải Bound vào hai PV khác nhau. Nếu Pending, xem Events của PVC và Pod. Với WaitForFirstConsumer, tạo claim mà chưa có consumer có thể chưa cấp volume."
+          },
+          {
+            "title": "Đọc lại qua mount mới",
+            "command": "kubectl -n vault exec reader -- sha256sum /restore/orders.csv",
+            "observe": "Đối chiếu ba checksum của nguồn, file trên jumphost và bản phục hồi. Đừng dùng hai đường dẫn cùng trỏ về một PV làm bằng chứng phục hồi."
+          }
+        ],
+        "predict": "Ba checksum trùng đã đủ nghiệm thu một database đang chạy chưa?"
+      },
+      "knowledge": {
+        "title": "Phân biệt gắn lại với phục hồi độc lập",
+        "mechanism": "ReadWriteOnce mô tả khả năng gắn đọc ghi trên một node. Nhiều Pod trên cùng node vẫn có thể cùng truy cập volume đó. Để chứng minh đã khôi phục, cần kiểm tra cả danh tính nơi chứa lẫn nội dung vừa chép.",
+        "example": "Hai Pod có đường dẫn /data và /restore nhưng dùng chung claim. Cả hai trả cùng checksum ngay cả khi bạn chưa sao lưu gì. Khi dùng hai PV, với driver CSI hãy đối chiếu thêm volumeHandle nếu cần loại trừ khả năng cùng trỏ về một backend.",
+        "diagnosis": "So ba checksum từ nguồn, bản sao trung gian và đích. Không dùng TTY khi truyền byte. Với ứng dụng đang ghi, cần cách tạo bản sao nhất quán theo ứng dụng và diễn tập đọc dữ liệu sau khôi phục. Hai PV local trên cùng máy vẫn chung rủi ro mất máy.",
+        "sources": [
+          {
+            "label": "Kubernetes · Access modes",
+            "url": "https://kubernetes.io/docs/concepts/storage/persistent-volumes/#access-modes"
+          },
+          {
+            "label": "Kubernetes · Volume binding mode",
+            "url": "https://kubernetes.io/docs/concepts/storage/storage-classes/#volume-binding-mode"
+          },
+          {
+            "label": "Kubernetes · VolumeSnapshot",
+            "url": "https://kubernetes.io/docs/concepts/storage/volume-snapshots/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "vault",
+      "machineHostname": "ckad9999",
+      "question": "**Bound, attached nhưng FailedMount**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `vault`. Đọc `csi.txt`. Ghi `driver`, `rpc` đầu tiên lỗi, `node` cần xem log, `objects` (etcd/app) cho Kubernetes object, `rows` (etcd/app) cho bản ghi DB và `loss_min` số phút dữ liệu có nguy cơ mất.\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "CSI",
+        "Storage",
+        "Volume mounts"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Xác định đúng pha và plugin",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Phạm vi hai bản sao và khoảng mất dữ liệu",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "ControllerPublish → NodeStage → NodePublish → mount",
+        "explanation": "Attach đã thành công. Đọc log node plugin và quyền target ở w2. Phân biệt lỗi map thiết bị RBD/iSCSI với quyền export của NFS. Snapshot etcd chứa object, không chứa các hàng DB. Bản 10:15 thiếu tối đa 68 phút tới 11:23.",
+        "reflection": "Với driver cần attach, kiểm tra external-attacher, ControllerPublishVolume và khả năng backend gắn volume vào đúng node trước. Một số driver như NFS không cần bước attach, phải kiểm tra đặc tính driver."
+      },
+      "investigation": {
+        "mode": "Hồ sơ CSI",
+        "path": "PVC Bound → attach → stage → publish → container",
+        "steps": [
+          {
+            "title": "Phân biệt attach với mount",
+            "command": "head -n 6 csi.txt",
+            "observe": "Đọc VolumeAttachment và hai RPC trên node theo thời gian. Tìm bước thành công cuối cùng trước khi kubelet ghi FailedMount."
+          },
+          {
+            "title": "Khoanh vùng dữ liệu mất",
+            "command": "tail -n 2 csi.txt",
+            "observe": "Xác định mỗi bản sao giữ loại dữ liệu gì. Tính từ bản sao dữ liệu có thể phục hồi gần nhất tới lúc xảy ra sự cố. Không lấy mốc hoàn thành backup metadata thay cho DB."
+          }
+        ],
+        "predict": "Nếu VolumeAttachment vẫn false thì bạn sẽ đổi hướng điều tra ra sao?"
+      },
+      "knowledge": {
+        "title": "Đọc đúng giai đoạn của lỗi CSI và xác định phần dữ liệu mất",
+        "mechanism": "Bound xác nhận quan hệ claim và volume. Tùy khả năng driver, controller có thể phải attach volume vào node, sau đó node plugin có thể stage thiết bị và cuối cùng publish volume vào đường dẫn Pod. Lỗi sau attach cần bằng chứng của node plugin.",
+        "example": "Giả sử snapshot etcd lúc 14:55, DB backup lúc 14:10, sự cố lúc 15:00 và không có nhật ký để phát lại. Trạng thái object và dữ liệu DB có hai mốc khác nhau. Phần ghi DB gặp rủi ro trải dài 50 phút.",
+        "diagnosis": "Đọc RPC thất bại đầu tiên, node và volumeHandle. Với block storage, xem thiết bị có được map vào node chưa. Với NFS, kiểm tra export, quyền và đường mạng. Chỉ yêu cầu VolumeAttachment khi driver cần bước attach.",
+        "sources": [
+          {
+            "label": "CSI · NodePublishVolume",
+            "url": "https://github.com/container-storage-interface/spec/blob/master/spec.md#nodepublishvolume"
+          },
+          {
+            "label": "Kubernetes · CSI volumes",
+            "url": "https://kubernetes.io/docs/concepts/storage/volumes/#csi"
+          },
+          {
+            "label": "Kubernetes · Sao lưu etcd",
+            "url": "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#backing-up-an-etcd-cluster"
+          }
+        ]
+      }
+    }
+  ]
+}

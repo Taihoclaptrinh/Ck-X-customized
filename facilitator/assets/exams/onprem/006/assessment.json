@@ -1,0 +1,208 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Ba mạng trên một node**\n\n`cd /tmp/exam` trên `ckad9999`. Đọc `dc.txt`. Từ địa chỉ w3, tính `subnet` dạng CIDR đã chuẩn hóa. Ghi `vlan`, `bond` (tên interface), `pod_route` (prefix cụ thể nhất đi tới backend api), `dev` (interface đi ra), `service_cidr`.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "ip route",
+        "CNI",
+        "Services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng mạng vật lý và VLAN",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Chọn route theo prefix dài nhất",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "NIC → bond0 → VLAN 217 | Pod đích → vxlan0",
+        "explanation": "/26 chia dải cuối thành các khối 64 địa chỉ. Đường /24 thắng /16 và default. Service IP là địa chỉ ảo do dataplane xử lý. Dùng ip route get với IP Pod và đối chiếu CNI.",
+        "reflection": "Route /16 vẫn khớp nên gói đi qua gateway 172.18.17.66 trên ops. Default chưa được dùng. Đường mới có thể mất cách đóng gói overlay dù vẫn có route."
+      },
+      "investigation": {
+        "mode": "Hồ sơ DC",
+        "path": "NIC → bond → VLAN → subnet | IP đích → route → tunnel",
+        "steps": [
+          {
+            "title": "Dựng mạng lớp 2",
+            "command": "grep -E 'bond|vlan|ops UP' dc.txt",
+            "observe": "Tìm interface mang IP, interface cha và các thành viên vật lý. ID VLAN khác với phần số trong IP."
+          },
+          {
+            "title": "Tìm next hop lớp 3",
+            "command": "grep -E 'cluster-cidr|api ClusterIP|via ' dc.txt",
+            "observe": "Tách VIP, ClusterIP và Pod IP. Thử từng prefix chứa địa chỉ Pod, chọn prefix dài nhất. Chỉ dựa vào bảng route được cấp trong bài."
+          }
+        ],
+        "predict": "Nếu bỏ route /24, gói đến backend sẽ đi đâu?"
+      },
+      "knowledge": {
+        "title": "Tách kết nối vật lý, mạng logic và quyết định định tuyến",
+        "mechanism": "Bond gom các interface vật lý. VLAN phân chia miền lớp 2 trên đường truyền. Địa chỉ có prefix giúp xác định mạng lớp 3. Khi đã chọn bảng định tuyến theo policy, trong các route phù hợp thông thường, prefix dài hơn ưu tiên trước.",
+        "example": "Địa chỉ 192.0.2.140/27 nằm trong khối 128 đến 159. Mạng là 192.0.2.128/27. Nếu cả /16 và /24 khớp IP Pod đích trong cùng bảng, route /24 được chọn trước khi xét default.",
+        "diagnosis": "Đọc ip -d link để tìm VLAN và thiết bị cha, ip -br addr để tìm IP và ip route get cho từng IP đích. Nếu kết quả không như dự đoán, xem ip rule và nguồn của gói. Không suy ra subnet từ số VLAN.",
+        "sources": [
+          {
+            "label": "Linux Kernel · Ethernet bonding",
+            "url": "https://docs.kernel.org/networking/bonding.html"
+          },
+          {
+            "label": "iproute2 · ip-route(8)",
+            "url": "https://man7.org/linux/man-pages/man8/ip-route.8.html"
+          },
+          {
+            "label": "IETF · RFC 1812 §5.2.4.3",
+            "url": "https://www.rfc-editor.org/rfc/rfc1812.html#section-5.2.4.3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Health check không tới controller**\n\n`cd /tmp/exam` trên `ckad9999`. Theo `dc.txt`, ghi `vip`, `owner` của VIP, `port` cần cho phép từ adc7, `rule` (số thứ tự ACL đang chặn) và `node` duy nhất nên healthy khi Local. Tại sao ss không thấy listener NodePort?\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "ip route",
+        "Services",
+        "Ingress",
+        "DNS"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Phân biệt DNS và đơn vị cấp VIP",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đúng ACL, cổng phía sau LB và node",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "DNS → VIP → ADC → NodePort → endpoint local",
+        "explanation": "ADC chuyển 443 thành 30443. Mở đúng nguồn và port trước deny. Local chỉ chuyển đến endpoint ở node nhận gói. DNAT trong kernel không cần ứng dụng listen trên NodePort.",
+        "reflection": "Khi đường liên node hoạt động, w4 có thể chọn backend trên w3. Đổi policy không mở ACL. Cần đánh giá thêm việc giữ IP nguồn và chi phí chuyển tiếp qua node khác."
+      },
+      "investigation": {
+        "mode": "Hồ sơ DC",
+        "path": "Client → DNS → VIP → NodePort → endpoint local",
+        "steps": [
+          {
+            "title": "Tách cổng trước và sau ADC",
+            "command": "head -n 6 dc.txt",
+            "observe": "So địa chỉ trả về từ DNS với pool cấu hình trên appliance. Ghi lại port mà firewall giữa ADC và node thực sự thấy."
+          },
+          {
+            "title": "Đọc bộ đếm thay vì suy đoán",
+            "command": "grep -E 'seq |Local|EndpointSlice|ss -' dc.txt",
+            "observe": "Dùng delta hit trong lúc probe để tìm ACL có hiệu lực. Sau khi port thông, kiểm tra node nào có endpoint local Ready."
+          }
+        ],
+        "predict": "Nếu đổi externalTrafficPolicy sang Cluster thì w4 có thể chuyển tiếp đến đâu?"
+      },
+      "knowledge": {
+        "title": "Theo từng cặp IP và cổng trên đường vào",
+        "mechanism": "DNS trả địa chỉ VIP. Load balancer ngoài cluster có thể kết thúc TLS và mở kết nối mới tới một NodePort. Với externalTrafficPolicy Local, tính khả dụng của backend tại node nhận gói trở nên quan trọng. Thiết bị cấp VIP và đơn vị vận hành phụ thuộc hạ tầng thực tế.",
+        "example": "Client gọi VIP cổng 443, appliance đi tiếp tới node cổng 31443 và ứng dụng nghe 8443. Rule cho 443 ở đoạn appliance tới node có thể không khớp một gói nào. Mỗi đoạn có đích và bộ đếm riêng.",
+        "diagnosis": "So delta ACL trong đúng cửa sổ health check với EndpointSlice trên từng node. ss chỉ liệt kê socket, trong khi NodePort có thể do dataplane của kernel thực hiện. Kiểm tra cả loại health check của LB trước khi đánh dấu node lỗi.",
+        "sources": [
+          {
+            "label": "Kubernetes · NodePort",
+            "url": "https://kubernetes.io/docs/concepts/services-networking/service/#type-nodeport"
+          },
+          {
+            "label": "Kubernetes · Traffic policies",
+            "url": "https://kubernetes.io/docs/reference/networking/virtual-ips/#external-traffic-policy"
+          },
+          {
+            "label": "K3s · Networking Services",
+            "url": "https://docs.k3s.io/networking/networking-services"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**PMTU black hole giữa hai worker**\n\n`cd /tmp/exam` trên `ckad9999`. Dựa trên trace cuối `dc.txt`, tính `pod_mtu` tối đa, `icmp_payload` IPv4 lớn nhất không phân mảnh (không IP options), `outer_bytes` khi payload 1423, `icmp_type` và `icmp_code` cần cho PMTUD.\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "ip route",
+        "CNI",
+        "Pod networking"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng MTU và payload",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đúng kích thước gói ngoài và phản hồi cần mở",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "payload + ICMP + IP + VXLAN → PMTU",
+        "explanation": "1500 trừ 50 còn 1450 cho IP bên trong, trừ thêm 20 và 8 còn 1422. Gói kế tiếp vượt một byte. Khớp MTU trên toàn đường overlay và cho phép phản hồi fragmentation needed. Kiểm tra lại cả hai chiều với DF.",
+        "reflection": "Gói SYN và ACK nhỏ hơn ngưỡng. Khi gửi segment lớn, thiết bị có thể bỏ gói vượt PMTU. Nếu ICMP phản hồi bị chặn, bên gửi khó điều chỉnh kích thước và phải retransmit."
+      },
+      "investigation": {
+        "mode": "Hồ sơ DC",
+        "path": "Payload → ICMP → IPv4 → VXLAN → underlay",
+        "steps": [
+          {
+            "title": "Tính từ ngoài vào",
+            "command": "tail -n 5 dc.txt",
+            "observe": "Bắt đầu với PMTU lớp ngoài và trừ overhead đã cho đúng một lần. Phần còn lại vẫn gồm header IP bên trong."
+          },
+          {
+            "title": "Kiểm tra biên một byte",
+            "command": "grep -E 'ping|ICMP|PMTU' dc.txt",
+            "observe": "Cộng payload với 8 byte ICMP và 20 byte IPv4, sau đó cộng overhead. So hai gói kế nhau. DF ngăn phân mảnh cho phép quan sát ngưỡng."
+          }
+        ],
+        "predict": "Vì sao handshake TCP có thể thành công trong khi truyền file lớn bị treo?"
+      },
+      "knowledge": {
+        "title": "Tính kích thước từ gói trong ra gói ngoài",
+        "mechanism": "VXLAN bọc frame bên trong bằng các header của đường vận chuyển. Với PMTU tính ở lớp IP, cần thống nhất lớp đang đo trước khi trừ overhead. Khi bật DF trên IPv4, router không thể chia nhỏ gói vượt ngưỡng và cần báo về cho bên gửi.",
+        "example": "Nếu PMTU dưới là 1.480 byte và toàn bộ overhead của tunnel là 50 byte, gói IP bên trong còn 1.430 byte. Echo IPv4 không có option còn 1.402 byte payload sau 20 byte IP và 8 byte ICMP. Không trừ lại Ethernet ngoài nếu PMTU đã tính ở lớp IP.",
+        "diagnosis": "So hai kích thước sát ngưỡng, cùng hướng và cùng đường đi. Bắt gói ở cả tunnel và uplink nếu có quyền. Timeout một mình chưa chứng minh MTU sai vì ACL có thể chặn cả echo hoặc phản hồi báo gói quá lớn.",
+        "sources": [
+          {
+            "label": "IETF · RFC 7348 §5, VXLAN",
+            "url": "https://www.rfc-editor.org/rfc/rfc7348.html#section-5"
+          },
+          {
+            "label": "IETF · RFC 1191, Path MTU Discovery",
+            "url": "https://www.rfc-editor.org/rfc/rfc1191.html#section-3"
+          }
+        ]
+      }
+    }
+  ]
+}

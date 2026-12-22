@@ -1,0 +1,20 @@
+{
+  "lab": "onprem-011",
+  "workerNodes": 1,
+  "answers": "assets/exams/onprem/011/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "On-prem 11 • Control plane • Quorum và phục hồi etcd",
+    "problem": "Tính quorum, kiểm tra hạn certificate rồi tạo snapshot thật và phục hồi sang một instance độc lập.",
+    "flow": [
+      "Có hai API server khỏe, được dừng một máy?",
+      "Chốt mốc trước triển khai",
+      "Khởi động bản phục hồi riêng"
+    ],
+    "takeaway": "Trên ckad9999, chạy `cd /tmp/exam`. Làm theo thứ tự và giữ kết quả để chấm lại. Hồ sơ HA là mẫu. Hai Pod etcd chỉ listen loopback của từng Pod, không phải datastore của k3s."
+  }
+}

@@ -1,0 +1,229 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "maint",
+      "machineHostname": "ckad9999",
+      "question": "**Tạo dư địa trước khi bảo trì**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `maint`. Dòng 1 của `workers` là target, dòng 2 là spare. Đọc `pay.yaml` và trạng thái PDB. Cho cả hai node vào pool pay. Giữ nguyên hai replica, đặt minAvailable tuyệt đối để còn ít nhất một Pod khi drain và cho phép đúng một eviction lúc cả hai Ready.",
+      "concepts": [
+        "Drain",
+        "Eviction",
+        "DaemonSets",
+        "Node selectors"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Cả hai worker thuộc pool và có DaemonSet",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "PDB bảo vệ đúng workload và có một suất eviction",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "PDB → currentHealthy − desiredHealthy → eviction budget",
+        "explanation": "Hai replica khỏe và minAvailable 2 nghĩa là chưa được đuổi Pod nào. Bài này cho phép hạ SLO xuống một Pod. Nếu phải giữ hai Pod, tăng số replica khỏe trước. PDB không bảo vệ khỏi mọi sự cố phần cứng.",
+        "reflection": "Giảm minAvailable vi phạm SLO đó. Cần chuẩn bị đủ vị trí, tăng số replica khỏe và đợi PDB cho phép trước khi drain. Bài này cho phép tạm còn một replica."
+      },
+      "investigation": {
+        "mode": "Hai worker",
+        "path": "SLO → selector PDB → currentHealthy → disruptionsAllowed",
+        "steps": [
+          {
+            "title": "Chốt trạng thái ban đầu",
+            "command": "kubectl -n maint get pods -o wide --show-labels",
+            "observe": "Đối chiếu hai UID pay trong before và hai dòng trong workers. Phân biệt Pod do ReplicaSet quản lý với Pod do DaemonSet quản lý."
+          },
+          {
+            "title": "Đọc chênh lệch sức khỏe",
+            "command": "kubectl -n maint get pdb pay -o json | jq '{selector:.spec.selector,status:.status}'",
+            "observe": "So expectedPods, currentHealthy, desiredHealthy và disruptionsAllowed. Đợi observedGeneration khớp generation khi vừa thay đổi spec."
+          },
+          {
+            "title": "Xác nhận nơi tiếp nhận",
+            "command": "kubectl get nodes -L pool",
+            "observe": "Tìm node phù hợp với selector của Deployment. Thêm label có thể khiến DaemonSet xuất hiện trên spare trước khi workload pay chuyển tới."
+          }
+        ],
+        "predict": "Nếu SLO yêu cầu luôn có hai Pod khỏe, có thể giảm minAvailable để drain nhanh hơn không?"
+      },
+      "knowledge": {
+        "title": "Ngân sách gián đoạn có thể thay đổi từng giây",
+        "mechanism": "PDB chọn Pod bằng label selector trong namespace. Controller tính mức khỏe yêu cầu và cập nhật disruptionsAllowed. Eviction API xét ngân sách đó khi có yêu cầu tự nguyện di chuyển Pod. DaemonSet và Deployment có cách duy trì số lượng Pod khác nhau.",
+        "example": "Dịch vụ có 5 replica, minAvailable bằng 4. Khi cả 5 Ready và không có eviction đang xử lý, thường còn một suất. Nếu một Pod mất readiness trước lúc drain, ngân sách có thể về 0 dù node còn rất nhiều CPU.",
+        "diagnosis": "Đối chiếu selector, expectedPods, currentHealthy, desiredHealthy, observedGeneration và disruptionsAllowed. Đừng tự suy ra ngân sách chỉ từ replicas. Sự cố mất máy có thể làm giảm số Pod khỏe mà không xin phép PDB.",
+        "sources": [
+          {
+            "label": "Kubernetes · PodDisruptionBudget",
+            "url": "https://kubernetes.io/docs/concepts/workloads/pods/disruptions/#pod-disruption-budgets"
+          },
+          {
+            "label": "Kubernetes · Eviction API",
+            "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/#how-api-initiated-eviction-works"
+          },
+          {
+            "label": "Kubernetes · DaemonSet",
+            "url": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/#taints-and-tolerations"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "maint",
+      "machineHostname": "ckad9999",
+      "question": "**Di chuyển theo Eviction API**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `maint`. Cordon target rồi drain có selector `app=pay`, ignore DaemonSet. Không force, không bỏ qua eviction. Đợi hai Pod Ready trên spare. Lưu JSON Node khi đang cordon vào `during.json` trước khi uncordon. Đối chiếu UID cũ trong `before`.",
+      "concepts": [
+        "Drain",
+        "Eviction",
+        "Deployments",
+        "DaemonSets"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Bằng chứng cordon đúng UID node",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Hai Pod mới chạy trên spare và thuộc ReplicaSet",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "cordon → eviction → ReplicaSet → scheduler → spare",
+        "explanation": "Cordon chỉ ngăn placement mới thông thường. Lần eviction tiếp theo có thể phải đợi Pod thay thế Ready. Watch vẫn chạy. Đây là drain có lọc, chưa đủ để tắt máy vật lý. Verify chấm trạng thái và UID, không ghi lại lệnh đã dùng.",
+        "reflection": "Lần drain này chọn app=pay và bỏ qua DaemonSet. Agent theo node vẫn cần hoạt động. Để tắt máy thật, phải kiểm kê cả các Pod ngoài selector và các volume cục bộ."
+      },
+      "investigation": {
+        "mode": "Hai worker",
+        "path": "Cordon → Eviction API → controller bù Pod → spare Ready",
+        "steps": [
+          {
+            "title": "Xem ai sẽ bị tác động",
+            "command": "kubectl get pods -A --field-selector \"spec.nodeName=$(head -1 workers)\" -o wide",
+            "observe": "Đọc namespace và owner. Giới hạn phạm vi vào app=pay. Không dùng force để vượt lỗi do thiếu ngân sách."
+          },
+          {
+            "title": "Quan sát trong terminal thứ hai",
+            "command": "kubectl -n maint get pods -l app=pay -o wide -w",
+            "observe": "Theo lúc Pod cũ Terminating và Pod thay thế nhận node. Nhấn Ctrl+C khi ổn định. Nếu được báo Too Many Requests, đọc lại PDB và readiness của Pod mới."
+          },
+          {
+            "title": "Giữ bằng chứng trước khi mở node",
+            "command": "kubectl get node \"$(head -1 workers)\" -o json | jq '{uid:.metadata.uid,cordon:.spec.unschedulable}'",
+            "observe": "Đây là bản xem nhanh. File nộp phải là toàn bộ Node JSON khi cordon. Đối chiếu UID Pod sau drain với before."
+          }
+        ],
+        "predict": "Vì sao DaemonSet watch còn trên target không có nghĩa drain thất bại?"
+      },
+      "knowledge": {
+        "title": "Cordon, eviction và tạo Pod thay thế là ba thao tác riêng",
+        "mechanism": "Cordon đặt node vào trạng thái không nhận lịch thông thường. Drain yêu cầu di chuyển các Pod trong phạm vi chọn. Khi eviction được chấp nhận, controller của workload tạo Pod bù nếu cần, rồi scheduler chọn nơi mới. Tiến trình đang chạy không được chuyển nguyên bộ nhớ sang máy khác.",
+        "example": "Khi drain hai Pod và chỉ còn một suất, eviction đầu có thể thành công còn lần sau nhận HTTP 429. Nếu Pod mới không Ready vì thiếu tài nguyên, ngân sách có thể không phục hồi. Giới hạn tần suất API cũng có thể gây 429.",
+        "diagnosis": "Ghi UID, owner và node trước và sau. Nếu drain đứng, xem PDB, Events và readiness của Pod thay thế. Với drain có bộ lọc, còn phải kiểm kê workload khác, volume cục bộ và agent trên node trước khi cân nhắc tắt máy.",
+        "sources": [
+          {
+            "label": "Kubernetes · Drain an toàn",
+            "url": "https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/"
+          },
+          {
+            "label": "Kubernetes · Eviction API",
+            "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/api-eviction/#how-api-initiated-eviction-works"
+          },
+          {
+            "label": "Kubernetes · Owner references",
+            "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/#owner-references-in-object-specifications"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "maint",
+      "machineHostname": "ckad9999",
+      "question": "**Mở lại node và chuẩn bị thay worker**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `maint`. Trước khi uncordon, kiểm tra Ready, DiskPressure và watch trên target. Lưu Node JSON vào `return.json` sau khi uncordon. Trong `q3.txt` ghi `runtime` và `kubelet` đúng chuỗi nodeInfo. Không chủ động dời lại Pod pay.\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "Drain",
+        "Scheduling",
+        "DaemonSets",
+        "Eviction"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Target đã nhận lịch, Ready và không DiskPressure",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Ghi nhận đúng phiên bản và agent trên target",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "Ready + dung lượng + node agent → uncordon → lịch mới",
+        "explanation": "Uncordon không tự cân bằng lại Pod. Khi thay node thật, thêm node mới theo công cụ quản lý cluster, xác nhận phiên bản tương thích, mạng, volume và DaemonSet trước khi drain. Chỉ xóa object node cũ sau khi ngừng agent và xử lý dữ liệu cục bộ.",
+        "reflection": "So phiên bản kubelet với API server theo chính sách version skew của bản triển khai, kiểm tra CNI, CSI, DNS, labels, taints, capacity và node agents. Uncordon không yêu cầu tái phân bố Pod."
+      },
+      "investigation": {
+        "mode": "Hai worker",
+        "path": "Node conditions → runtime → agent Ready → uncordon",
+        "steps": [
+          {
+            "title": "Kiểm tra tình trạng node",
+            "command": "kubectl get node \"$(head -1 workers)\" -o json | jq '.status | {conditions,nodeInfo}'",
+            "observe": "Đọc riêng Ready, DiskPressure, MemoryPressure và PIDPressure. Ghi chuỗi containerRuntimeVersion gồm cả tên runtime và phiên bản."
+          },
+          {
+            "title": "Kiểm tra Pod đại diện trên máy",
+            "command": "kubectl -n maint get pods -l app=watch -o wide",
+            "observe": "Cần thấy watch ở đúng target, container Ready. Phân biệt tình trạng node với trạng thái schedulingDisabled mà kubectl hiển thị."
+          },
+          {
+            "title": "Quan sát sau uncordon",
+            "command": "kubectl -n maint get pods -l app=pay -o wide",
+            "observe": "Nếu hai Pod trên spare vẫn khỏe và đúng số lượng, kiểm tra có lý do nào khiến controller tạo Pod mới hay không."
+          }
+        ],
+        "predict": "Khi bổ sung worker mới trong lần nâng cấp, ngoài Ready cần so thêm gì?"
+      },
+      "knowledge": {
+        "title": "Ready và có thể nhận lịch là hai trục khác nhau",
+        "mechanism": "Ready, DiskPressure, MemoryPressure và PIDPressure nằm trong status.conditions. Cordon được biểu diễn qua spec.unschedulable. Một node có thể Ready trong lúc được giữ ngoài lịch. DaemonSet có thể tiếp tục chạy vì controller tự thêm một số toleration.",
+        "example": "Worker sau reboot báo Ready nhưng DiskPressure vẫn True. Một Pod giám sát có thể chạy nhờ toleration riêng. Nó chưa chứng minh Pod ứng dụng sẽ được xếp lịch, kéo được image và ghi được dữ liệu.",
+        "diagnosis": "So phiên bản kubelet, container runtime và API server với chính sách version skew áp dụng cho bản nâng cấp. Sau khi mở node, kiểm tra placement mới và agent. Các Pod đã chạy ổn trên máy khác không nhất thiết tự di chuyển về.",
+        "sources": [
+          {
+            "label": "Kubernetes · Node status",
+            "url": "https://kubernetes.io/docs/reference/node/node-status/"
+          },
+          {
+            "label": "Kubernetes · DaemonSet",
+            "url": "https://kubernetes.io/docs/concepts/workloads/controllers/daemonset/#taints-and-tolerations"
+          },
+          {
+            "label": "Kubernetes · Version skew",
+            "url": "https://kubernetes.io/releases/version-skew-policy/#kubelet"
+          }
+        ]
+      }
+    }
+  ]
+}

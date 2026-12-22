@@ -1,0 +1,25 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata: {name: reconcile}
+spec:
+  schedule: "*/5 * * * *"
+  suspend: true
+  concurrencyPolicy: Allow
+  jobTemplate:
+    spec:
+      backoffLimit: 0
+      template:
+        spec:
+          serviceAccountName: auditor
+          restartPolicy: Never
+          containers:
+          - name: run
+            image: busybox:1.36
+            command: [sh, -ec, 'test -n "$TOKEN"; echo "settled:$REGION"']
+            env:
+            - name: REGION
+              valueFrom:
+                configMapKeyRef: {name: schedule, key: zone}
+            - name: TOKEN
+              valueFrom:
+                secretKeyRef: {name: bank, key: token}

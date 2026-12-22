@@ -1,0 +1,19 @@
+$ systemctl cat kubelet
+[Unit]
+After=network-online.target
+[Service]
+ExecStart=/usr/bin/kubelet --container-runtime-endpoint=unix:///run/containerd/containerd.sock
+Restart=no
+$ systemctl show containerd -p Type
+Type=notify
+$ journalctl -b -1 -u kubelet -u containerd -o short-monotonic
+[3.1] containerd: ready
+[4.8] kubelet: registered node w2
+$ journalctl -b 0 -u kubelet -u containerd -o short-monotonic
+[2.2] kubelet: dial unix /run/containerd/containerd.sock: no such file or directory
+[2.3] systemd: kubelet.service: Failed with result 'exit-code'
+[6.5] containerd: ready
+$ systemctl status kubelet
+Active: failed (Result: exit-code)
+$ journalctl -b -k
+[5.1] eth0: Link is Up

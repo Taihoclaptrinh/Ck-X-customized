@@ -1,0 +1,233 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "latency",
+      "machineHostname": "ckad9999",
+      "question": "**Tách hai nút thắt**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `latency`. Đọc `incident.txt`. Trong `q1.txt` ghi `pid` của process bị chặn, `state` (ký tự), `device` (tên kernel), `swap_io` (active/idle trong hai mẫu) và `throttled_pct` (% chu kỳ bị throttle trong khoảng đo, số nguyên). Vì sao kill -9 có thể chưa giải quyết được?\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "cgroup v2",
+        "CPU management",
+        "Memory",
+        "Logging"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng PID, trạng thái và thiết bị",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đúng hoạt động swap và tỷ lệ theo delta",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "I/O vdb → D → load tăng | quota → throttling",
+        "explanation": "Load tính cả tác vụ ngủ không ngắt được. Signal có thể phải chờ I/O kết thúc. si/so bằng 0 dù swap đang chứa trang cũ. Chênh lệch 75/100 là tỷ lệ chu kỳ bị giới hạn, không phải 75% thời gian CPU bị mất.",
+        "reflection": "Không. Throttle của collector và thread D của uploader thuộc hai đường chờ khác nhau. Sau khi xử lý thiết bị, so lại b, wa và số thread D. Load 15 phút còn có thể cao một lúc."
+      },
+      "investigation": {
+        "mode": "Hồ sơ node",
+        "path": "Tiến trình → hàng đợi I/O → thiết bị | CPU → cgroup",
+        "steps": [
+          {
+            "title": "Xem ai đang chờ",
+            "command": "head -n 10 incident.txt",
+            "observe": "Load là trung bình theo thời gian. Đọc cột S và WCHAN để biết thread đang chạy hay mắc trong kernel. Đừng lấy số PID thay cho số thread."
+          },
+          {
+            "title": "Tách swap khỏi disk",
+            "command": "grep -A3 vmstat incident.txt",
+            "observe": "Đối chiếu r, b với số CPU. si và so đo luồng dữ liệu trong khoảng lấy mẫu, khác với lượng swap đang chiếm chỗ. Tìm thiết bị trùng với log kernel."
+          },
+          {
+            "title": "Đo giới hạn CPU",
+            "command": "grep cpu.stat incident.txt",
+            "observe": "Trừ hai số đếm cùng loại rồi mới chia. Nếu nr_periods không tăng, không thể kết luận tỷ lệ cho khoảng đó."
+          }
+        ],
+        "predict": "Nếu nâng limit CPU của collector, load của worker có nhất thiết giảm không?"
+      },
+      "knowledge": {
+        "title": "Load cao có thể đi cùng CPU rảnh",
+        "mechanism": "Linux tính load từ các tác vụ đang chạy, sẵn sàng chạy hoặc ngủ không ngắt được. Ba số trong /proc/loadavg phản ánh các khoảng 1, 5 và 15 phút. Trong khi đó, cpu.stat đo mức sử dụng và giới hạn của một cgroup cụ thể. Hai phép đo có phạm vi khác nhau.",
+        "example": "Máy 4 CPU có 1 thread chạy và 7 thread D kéo dài khi đợi ổ đĩa. Load có thể tiến gần 8. Cùng lúc, nr_throttled tăng 12 và nr_periods tăng 60, tức 20% chu kỳ có throttle. Con số này không cho biết bao nhiêu phần trăm thời gian CPU bị mất.",
+        "diagnosis": "Dùng vmstat 1 5, đọc các dòng sau dòng đầu. Cột r phản ánh hàng đợi chạy, b phản ánh tác vụ bị chặn. Nếu b cao nhưng si và so gần 0, tìm WCHAN và log thiết bị trước khi quy cho swap. Chỉ so counter trên cùng cgroup chưa bị tạo lại.",
+        "sources": [
+          {
+            "label": "Linux man-pages · proc_loadavg(5)",
+            "url": "https://man7.org/linux/man-pages/man5/proc_loadavg.5.html"
+          },
+          {
+            "label": "procps · vmstat(8)",
+            "url": "https://man7.org/linux/man-pages/man8/vmstat.8.html"
+          },
+          {
+            "label": "Linux Kernel · CPU controller",
+            "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "latency",
+      "machineHostname": "ckad9999",
+      "question": "**Từ PodSpec xuống kernel**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `latency`. Đọc `kubectl get pod collector -o yaml` và `/proc/1/ns` của cả hai container qua exec. Trong `q2.txt` ghi `net`, `pid` (same/different theo inode namespace), `quota_us` ứng với limit nếu period là 100000 µs và `memory_bytes` theo limit reader. So với cpu.max và memory.max nếu dùng cgroup v2.\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "cgroup v2",
+        "Resource limits",
+        "Containers",
+        "Resource requests"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Hai namespace được phân biệt",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đổi đúng quota và byte",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "Pod → namespace mạng chung → hai PID 1 → cgroup riêng",
+        "explanation": "Hai PID 1 có thể thuộc hai không gian PID khác nhau. Request 50m phục vụ xếp lịch và trọng số CPU. Limit 250m tương ứng 1/4 chu kỳ. Cgroup cha cũng có thể giới hạn container.",
+        "reflection": "Hai tiến trình dùng chung network namespace nên có thể tranh cùng socket. PID namespace chỉ điều khiển cách nhìn thấy tiến trình. Trong khi đó CPU quota có thể áp riêng từng container."
+      },
+      "investigation": {
+        "mode": "Pod thật",
+        "path": "PodSpec → runtime → cgroup và namespace → /proc",
+        "steps": [
+          {
+            "title": "Đọc hợp đồng tài nguyên",
+            "command": "kubectl -n latency get pod collector -o yaml",
+            "observe": "Đọc từng container theo tên. Phân biệt CPU millicore, memory MiB và đơn vị kernel. Không cộng thông số witness vào reader."
+          },
+          {
+            "title": "So sánh không gian cô lập",
+            "command": "for c in reader witness; do kubectl -n latency exec collector -c \"$c\" -- ls -l /proc/1/ns; done",
+            "observe": "So sánh số trong ngoặc vuông của cùng loại namespace. PID hiển thị giống nhau có thể trỏ đến hai tiến trình khác nhau."
+          },
+          {
+            "title": "Tìm giới hạn thực thi",
+            "command": "kubectl -n latency exec collector -c reader -- sh -c 'cat /proc/1/cgroup; ls /sys/fs/cgroup'",
+            "observe": "Nếu có cgroup.controllers, đọc cpu.max và memory.max. Với v1 tìm cpu.cfs_quota_us và memory.limit_in_bytes ở controller tương ứng. Dùng period giả định của đề khi tính."
+          }
+        ],
+        "predict": "Nếu witness bind cùng IP và port với reader, tách PID namespace có ngăn xung đột không?"
+      },
+      "knowledge": {
+        "title": "Vì sao hai tiến trình cùng mang PID 1?",
+        "mechanism": "Mỗi namespace giới hạn những gì tiến trình nhìn thấy. Trong Pod thông thường, các container dùng chung network namespace và có PID namespace riêng. Cgroup kiểm soát tài nguyên sử dụng. Request giúp scheduler tính khả năng đặt Pod, còn limit CPU thường được áp qua quota.",
+        "example": "Với cpu.max là 40000 100000, cgroup được dùng 40 ms CPU trong mỗi chu kỳ 100 ms, tương đương 400m. Hai thread trên hai lõi có thể tiêu hết ngân sách trong khoảng 20 ms thực. 32 MiB tương ứng 33.554.432 byte.",
+        "diagnosis": "So liên kết /proc/1/ns/net và /proc/1/ns/pid của từng container trên cùng node. Nếu CPU vẫn bị giới hạn khi cpu.max ghi max, xem cả giới hạn cgroup cha. Nếu có shareProcessNamespace, dự đoán về hai PID 1 phải thay đổi.",
+        "sources": [
+          {
+            "label": "Linux man-pages · namespaces(7)",
+            "url": "https://man7.org/linux/man-pages/man7/namespaces.7.html"
+          },
+          {
+            "label": "Linux Kernel · CPU controller",
+            "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html#cpu"
+          },
+          {
+            "label": "Kubernetes · Requests và limits",
+            "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-requests-are-scheduled"
+          },
+          {
+            "label": "Kubernetes · Chia sẻ tài nguyên trong Pod",
+            "url": "https://kubernetes.io/docs/concepts/workloads/pods/#pod-networking"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "latency",
+      "machineHostname": "ckad9999",
+      "question": "**Đổi mức thu thập khi đang chạy**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `latency`. Xem cách PID 1 bắt signal trong `collector.yaml`. Ghi dòng `verbose` vào `/tmp/next` trong reader, gửi signal thích hợp tới đúng PID để nạp lại. Giữ Pod, không sửa active trực tiếp. Đối chiếu log và số lần restart.",
+      "concepts": [
+        "cgroup v2",
+        "Containers",
+        "Lifecycle hooks",
+        "Logs"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Reader đã nạp đúng nội dung",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Có dấu vết reload và không restart",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "SIGHUP → trap → nạp cấu hình → log",
+        "explanation": "HUP chỉ có ý nghĩa reload vì tiến trình đã đăng ký handler. TERM yêu cầu dừng, KILL không thể bị bắt. PID 1 ở đây là shell của reader.",
+        "reflection": "Biến môi trường được cấp khi container khởi chạy. Handler ở đây chủ động đọc lại file. Với env, thường phải tạo Pod mới. Với file, cần bảo đảm file đã được cập nhật trước khi reload."
+      },
+      "investigation": {
+        "mode": "Pod thật",
+        "path": "Cấu hình chờ → signal → PID 1 → trạng thái và log",
+        "steps": [
+          {
+            "title": "Đọc handler trước khi gửi",
+            "command": "grep -n trap collector.yaml",
+            "observe": "Xem signal nào đọc file, signal nào dừng vòng lặp. Tên signal không tự quy định hành vi nghiệp vụ."
+          },
+          {
+            "title": "Chọn đúng container",
+            "command": "kubectl -n latency exec collector -c reader -- sh -c 'ps; cat /tmp/active'",
+            "observe": "Đối chiếu process 1 và file hiện tại. Gửi signal từ bên trong reader để PID được hiểu trong đúng namespace."
+          },
+          {
+            "title": "Kiểm tra tác động",
+            "command": "kubectl -n latency get pod collector -o json | jq '.status.containerStatuses[] | {name,restartCount,containerID}'",
+            "observe": "Ghi ID trước và sau. Đợi shell kết thúc sleep để chạy trap. Đọc log reader và nội dung active, tránh kết luận chỉ từ exit code của kill."
+          }
+        ],
+        "predict": "Nếu đổi ConfigMap qua biến môi trường rồi gửi HUP thì tiến trình có tự thấy giá trị mới không?"
+      },
+      "knowledge": {
+        "title": "Điều gì xảy ra từ lúc gửi signal tới lúc đổi cấu hình?",
+        "mechanism": "Kernel chuyển signal đến tiến trình đích. Ứng dụng có thể đăng ký handler, bỏ qua một số signal hoặc dùng hành vi mặc định. Nạp lại cấu hình phụ thuộc vào việc tiến trình đọc nguồn nào và xác nhận cấu hình mới ra sao. SIGKILL không cho tiến trình cơ hội chạy handler.",
+        "example": "Khi NGINX master nhận HUP, nó kiểm tra cấu hình và thử mở tài nguyên cần thiết trước khi thay worker. Nếu thất bại, cấu hình cũ có thể tiếp tục được dùng. Shell của bài chỉ thực hiện thao tác được khai báo trong trap.",
+        "diagnosis": "Chụp containerID và restartCount, sau đó so log và hành vi thực tế. Exit code thành công của kill chưa chứng minh handler hoàn tất. Đối với ConfigMap, phân biệt env đã nạp lúc khởi động với file được cập nhật trong volume.",
+        "sources": [
+          {
+            "label": "Linux man-pages · signal(7)",
+            "url": "https://man7.org/linux/man-pages/man7/signal.7.html"
+          },
+          {
+            "label": "NGINX · Điều khiển tiến trình",
+            "url": "https://nginx.org/en/docs/control.html"
+          },
+          {
+            "label": "Kubernetes · ConfigMap trong Pod",
+            "url": "https://kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-environment-variables"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,224 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "edge",
+      "machineHostname": "ckad9999",
+      "question": "**Service có DNS nhưng không có backend**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `edge`. Từ visitor chạy nslookup api.edge.svc.cluster.local. Đối chiếu selector, label, port Service, targetPort và socket nginx. Sửa Service api giữ 8080, chuyển đúng cổng số trên Pod. Giữ nguyên policy isolate. Chưa cần HTTP thành công.",
+      "concepts": [
+        "K3s networking",
+        "Services",
+        "DNS",
+        "Pods"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Service chọn app api và chuyển đúng cổng",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Endpoint Ready trỏ vào đúng Pod",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "CoreDNS → ClusterIP | selector → EndpointSlice → TCP 80",
+        "explanation": "DNS vẫn trả ClusterIP khi selector sai. EndpointSlice phản ánh backend cho controller và dataplane, gói tin không đi qua API object này.",
+        "reflection": "EndpointSlice có thể chứa đúng IP và sai port. Readiness của Pod không tự kiểm tra targetPort khai báo trên Service. Ngoài ra policy isolate vẫn chưa mở đường cho Traefik."
+      },
+      "investigation": {
+        "mode": "Cluster thật",
+        "path": "Tên Service → ClusterIP | selector → EndpointSlice → socket",
+        "steps": [
+          {
+            "title": "Xác nhận phân giải từ client",
+            "command": "kubectl -n edge exec visitor -- nslookup api.edge.svc.cluster.local",
+            "observe": "Ghi IP thực tế. DNS có thể phân giải ngay cả khi Service chưa chọn được Pod nào."
+          },
+          {
+            "title": "Ghép label và cổng",
+            "command": "kubectl -n edge get pod,svc -o wide --show-labels",
+            "observe": "So selector với label Pod, port client dùng với targetPort. Đọc socket bằng netstat -lnt bên trong Deployment api."
+          },
+          {
+            "title": "Xem kết quả controller",
+            "command": "kubectl -n edge get endpointslice -l kubernetes.io/service-name=api -o yaml",
+            "observe": "Kiểm tra targetRef, addresses, conditions.ready và ports. Một địa chỉ Ready không chứng minh TCP port mở hoặc policy cho phép."
+          }
+        ],
+        "predict": "Nếu chỉ sửa selector, rất có thể bạn thấy địa chỉ Ready nhưng HTTP vẫn lỗi. Vì sao?"
+      },
+      "knowledge": {
+        "title": "Phân biệt thông tin định tuyến với đường gói tin",
+        "mechanism": "Với Service ClusterIP thông thường, DNS trả IP ảo của Service. Controller dùng selector để cập nhật EndpointSlice. Thành phần xử lý lưu lượng đọc thông tin đó để chuyển kết nối tới endpoint. EndpointSlice là dữ liệu mô tả đích, không phải một proxy mà gói phải đi qua.",
+        "example": "Service mở 9000 và chuyển tới targetPort 3000. Nếu container chỉ nghe 3001, Pod có thể Ready theo probe khác và DNS vẫn trả đúng IP. Slice có thể chứa đúng IP Pod nhưng cổng sai.",
+        "diagnosis": "Từ cùng client, so phân giải tên, Service IP và địa chỉ backend. Tìm tất cả slice theo label kubernetes.io/service-name. Kiểm tra từng port, targetRef và ready. Nếu IP Pod trực tiếp cũng lỗi, xét socket và policy trước khi đổ lỗi cho DNS.",
+        "sources": [
+          {
+            "label": "Kubernetes · DNS cho Service",
+            "url": "https://kubernetes.io/docs/concepts/services-networking/dns-pod-service/#services"
+          },
+          {
+            "label": "Kubernetes · Service và targetPort",
+            "url": "https://kubernetes.io/docs/concepts/services-networking/service/#defining-a-service"
+          },
+          {
+            "label": "Kubernetes · EndpointSlice",
+            "url": "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "edge",
+      "machineHostname": "ckad9999",
+      "question": "**Đưa route về đúng controller**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `edge`. Kiểm tra IngressClass, Deployment và Service LoadBalancer của Traefik trong kube-system. Sửa Ingress orders dùng class traefik, giữ host và path / Prefix, trỏ đúng port của Service api. Ghi `controller` từ spec.controller của class và `type` của Service traefik vào `q2.txt`.\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "K3s networking",
+        "Ingress",
+        "Services"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Class và loại Service khớp cluster",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Ingress chọn đúng class, host và Service port",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "IngressClass → Traefik → Service port → endpoint port",
+        "explanation": "Ingress chỉ mô tả luật. Controller phải theo dõi class phù hợp. Traefik có thể gọi thẳng endpoint lấy từ Service. Bước tiếp theo kiểm tra nguồn kết nối mà policy nhìn thấy.",
+        "reflection": "Traefik xét điều kiện Host. Nếu không có route khác phù hợp, thường nhận 404 từ controller và chưa có request đến nginx. Đây là điểm khác với route khớp nhưng upstream lỗi."
+      },
+      "investigation": {
+        "mode": "Cluster thật",
+        "path": "Host và path → IngressClass → Traefik → port Service",
+        "steps": [
+          {
+            "title": "Xác định ai thực thi luật",
+            "command": "kubectl get ingressclass -o wide",
+            "observe": "So tên class với spec.ingressClassName, phân biệt tên class và chuỗi spec.controller. Controller không theo dõi class đó có thể bỏ qua object."
+          },
+          {
+            "title": "Kiểm tra bộ xử lý lưu lượng",
+            "command": "kubectl -n kube-system get deploy/traefik svc/traefik -o wide",
+            "observe": "Deployment phải Available. Phân biệt Service nhận traffic của controller với Service api của ứng dụng."
+          },
+          {
+            "title": "Đối chiếu route",
+            "command": "kubectl -n edge describe ingress orders",
+            "observe": "So Host, kiểu path và backend port với spec.ports[].port. Chưa mở policy ở bước này nên không kết luận bằng HTTP đơn lẻ."
+          }
+        ],
+        "predict": "Request đến đúng IP Traefik nhưng không có Host của bài thì sao?"
+      },
+      "knowledge": {
+        "title": "Ai biến một Ingress thành tuyến HTTP?",
+        "mechanism": "IngressClass chỉ ra controller chịu trách nhiệm. Controller quan sát Ingress, Service và backend để tạo cấu hình chạy. Khi nhận request, nó đối chiếu Host và path. Backend trong luật tham chiếu port của Service, sau đó mới tới port phục vụ trên Pod.",
+        "example": "Một controller nhận HTTP cổng 80, luật tham chiếu Service port 9000, Service trỏ tới Pod port 3000. Nếu đi thẳng đến IP của controller bằng curl, thiếu Host tương ứng có thể khiến request rơi vào route mặc định.",
+        "diagnosis": "Phân biệt Service của controller và Service ứng dụng bằng namespace. Xem class, route và log cả hai phía. Mã 404 hay 503 chỉ là manh mối. Cần xác định thành phần nào trả mã trước khi chỉnh cấu hình.",
+        "sources": [
+          {
+            "label": "Kubernetes · Ingress",
+            "url": "https://kubernetes.io/docs/concepts/services-networking/ingress/#ingress-rules"
+          },
+          {
+            "label": "K3s · Networking Services",
+            "url": "https://docs.k3s.io/networking/networking-services"
+          },
+          {
+            "label": "Kubernetes · Service và targetPort",
+            "url": "https://kubernetes.io/docs/concepts/services-networking/service/#defining-a-service"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "edge",
+      "machineHostname": "ckad9999",
+      "question": "**Mở đúng một đường HTTP**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `edge`. Giữ isolate và thêm một policy `from-edge` cho app=api. Chỉ cho Pod có app.kubernetes.io/name=traefik trong kube-system vào TCP 80. Từ visitor gọi http://traefik.kube-system.svc.cluster.local với Host orders.lab.test phải thấy Welcome to nginx, gọi trực tiếp api:8080 phải timeout.",
+      "concepts": [
+        "K3s networking",
+        "NetworkPolicy",
+        "CNI",
+        "Ingress"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Hai selector cùng một peer, chỉ TCP 80",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "HTTP qua controller thành công, trực tiếp bị chặn",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "visitor → Traefik → NetworkPolicy → Pod",
+        "explanation": "Hai selector trong cùng peer là AND. Tách thành hai mục sẽ mở rộng nguồn. K3s mặc định dùng controller dựa trên kube-router để áp policy, Flannel lo mạng Pod. Request này kiểm tra phần trong cluster, chưa đo VIP bên ngoài.",
+        "reflection": "Mọi Pod trong kube-system đều có thể vào backend qua port cho phép. Kiểm tra dương tính từ Traefik sẽ vẫn pass. Kiểm tra phạm vi của rule giúp phát hiện quyền mở rộng quá mức."
+      },
+      "investigation": {
+        "mode": "Cluster thật",
+        "path": "visitor → Traefik → policy ingress → nginx",
+        "steps": [
+          {
+            "title": "Xác định nguồn của kết nối thứ hai",
+            "command": "kubectl -n kube-system get pods -l app.kubernetes.io/name=traefik --show-labels",
+            "observe": "Khi controller proxy request, kết nối TCP đến backend thường xuất phát từ Pod controller. Đối chiếu cả namespace và label của nguồn."
+          },
+          {
+            "title": "Xem tổng các quyền được phép",
+            "command": "kubectl -n edge get networkpolicy -o yaml",
+            "observe": "Tìm các policy chọn cùng đích. Trong một peer, hai selector phải đồng thời khớp. Nhiều peer cho phép hợp của các nguồn."
+          },
+          {
+            "title": "Kiểm tra từ đúng client",
+            "command": "kubectl -n edge exec visitor -- wget -T 5 -O- --header='Host: orders.lab.test' http://traefik.kube-system.svc.cluster.local",
+            "observe": "Sau đó gọi trực tiếp api:8080 từ cùng visitor. Nếu cả hai đều timeout, kiểm tra DNS và endpoint trước khi mở rộng policy."
+          }
+        ],
+        "predict": "Nếu chỉ xét namespaceSelector, điều gì thay đổi?"
+      },
+      "knowledge": {
+        "title": "Hai phiên TCP và cách đọc NetworkPolicy",
+        "mechanism": "Reverse proxy tạo kết nối mới tới backend. Nguồn mà bộ lọc mạng của Pod đích thấy thường là Pod proxy. Header X-Forwarded-For ở lớp HTTP không biến client gốc thành nguồn IP của kết nối thứ hai. Trong k3s mặc định, controller thực thi policy dùng thư viện netpol của kube-router.",
+        "example": "Muốn chỉ nhận Pod role=gateway trong namespace có env=prod, đặt podSelector và namespaceSelector trong cùng một phần tử from. Tách ra hai phần tử là hai lựa chọn riêng, trong đó podSelector đứng riêng chọn Pod trong namespace của policy.",
+        "diagnosis": "Kiểm tra cả luồng được phép lẫn luồng phải bị từ chối. Xem mọi policy chọn cùng Pod vì quyền cho phép được cộng lại. Nếu nguồn bị cô lập egress thì chiều ra cũng phải cho phép. DNS thất bại không phải bằng chứng ingress đã chặn.",
+        "sources": [
+          {
+            "label": "Kubernetes · Cách kết hợp selector",
+            "url": "https://kubernetes.io/docs/concepts/services-networking/network-policies/#behavior-of-to-and-from-selectors"
+          },
+          {
+            "label": "K3s · Networking Services",
+            "url": "https://docs.k3s.io/networking/networking-services"
+          }
+        ]
+      }
+    }
+  ]
+}

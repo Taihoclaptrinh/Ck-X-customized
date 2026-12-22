@@ -1,0 +1,20 @@
+{
+  "lab": "onprem-003",
+  "workerNodes": 1,
+  "answers": "assets/exams/onprem/003/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "On-prem 03 • Linux • Còn 38 GiB vẫn ENOSPC",
+    "problem": "Lần theo partition, LVM và mount bị sai sau reboot. Sửa fstab mẫu và quyền đọc file cho tiến trình non-root.",
+    "flow": [
+      "Khoanh vùng filesystem",
+      "Khôi phục điểm gắn",
+      "Cho phép đọc, cấm liệt kê"
+    ],
+    "takeaway": "Trên ckad9999, chạy `cd /tmp/exam`. Làm theo thứ tự và giữ kết quả để chấm lại. Topology và lỗi inode là dữ liệu mẫu. Quyền file thực hành thật trong /tmp/exam."
+  }
+}

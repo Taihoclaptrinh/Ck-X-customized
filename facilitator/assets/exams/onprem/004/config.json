@@ -1,0 +1,20 @@
+{
+  "lab": "onprem-004",
+  "workerNodes": 1,
+  "answers": "assets/exams/onprem/004/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "On-prem 04 • Runtime • Từ kubelet đến containerd",
+    "problem": "Sửa lỗi kéo image rồi nối Pod UID với sandbox và container thật. Phân biệt lỗi CNI, OOM và eviction.",
+    "flow": [
+      "Tách lỗi registry khỏi scheduling",
+      "Ghép ba định danh",
+      "Cùng 137, hai cơ chế khác nhau"
+    ],
+    "takeaway": "Trên ckad9999, chạy `cd /tmp/exam`. Làm theo thứ tự và giữ kết quả để chấm lại. Dùng ./cri để đọc containerd trên node của Pod. Các sự cố cũ là mẫu."
+  }
+}

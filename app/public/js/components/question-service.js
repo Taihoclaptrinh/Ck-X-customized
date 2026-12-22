@@ -69,6 +69,14 @@ function getStudyLinks(concepts = []) {
         return unique.length ? unique.slice(0, 3) : [{ label: 'Kubernetes Documentation', url: 'https://kubernetes.io/docs/' }];
     };
 
+    add(has(/^cgroup v2$/), 'Linux cgroup v2', 'https://docs.kernel.org/admin-guide/cgroup-v2.html');
+    add(has(/^systemd$/), 'systemd.unit', 'https://man7.org/linux/man-pages/man5/systemd.unit.5.html');
+    add(has(/^fstab$/), 'fstab', 'https://man7.org/linux/man-pages/man5/fstab.5.html');
+    add(has(/^ip route$/), 'ip route', 'https://man7.org/linux/man-pages/man8/ip-route.8.html');
+    add(has(/^crictl$/), 'crictl', 'https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/');
+    add(has(/^k3s networking$/), 'K3s networking', 'https://docs.k3s.io/networking/networking-services');
+    add(has(/^drain$/), 'Drain a node', 'https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/');
+    add(has(/^etcd recovery$/), 'etcd v3.5 recovery', 'https://etcd.io/docs/v3.5/op-guide/recovery/');
     add(has(/^informer$/), 'Client-go SharedInformer', 'https://pkg.go.dev/k8s.io/client-go/tools/cache#SharedInformer');
     add(has(/^watch$/), 'API Watch', 'https://kubernetes.io/docs/reference/using-api/api-concepts/');
     add(has(/^gc$/), 'Garbage collection', 'https://kubernetes.io/docs/concepts/architecture/garbage-collection/');
@@ -204,6 +212,40 @@ function getStudyLinks(concepts = []) {
     return finish();
 }
 
+function knowledgePanel(lesson, escapeHtml) {
+    if (!lesson) return '';
+    const sources = lesson.sources
+        .filter(source => source.url.startsWith('https://'))
+        .map(source => `<li><a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(source.label)}</a></li>`)
+        .join('');
+    return `
+        <details class="question-knowledge">
+            <summary>Kiến thức nền và tài liệu chính thức</summary>
+            <h6>${escapeHtml(lesson.title)}</h6>
+            <p>${escapeHtml(lesson.mechanism)}</p>
+            <p><strong>Ví dụ</strong> · ${escapeHtml(lesson.example)}</p>
+            <p><strong>Khi điều tra</strong> · ${escapeHtml(lesson.diagnosis)}</p>
+            <strong>Đọc sâu hơn</strong>
+            <ul class="mb-0">${sources}</ul>
+        </details>`;
+}
+
+function investigationGuide(guide, escapeHtml) {
+    const steps = guide.steps.map(step => `
+        <li>
+            <strong>${escapeHtml(step.title)}</strong>
+            <button type="button" class="inline-code" title="Sao chép lệnh">${escapeHtml(step.command)}</button>
+            ${escapeHtml(step.observe)}
+        </li>`).join('');
+    return `
+        <details class="investigation">
+            <summary>Điều tra từng bước</summary>
+            <ol>${steps}</ol>
+        </details>
+        <p class="mt-3 mb-1"><strong>Tự giải thích trước khi Verify</strong></p>
+        <p>${escapeHtml(guide.predict)}</p>`;
+}
+
 function generateQuestionContent(question) {
     try {
         // Get original data
@@ -216,11 +258,13 @@ function generateQuestionContent(question) {
         const concepts = originalData.concepts || [];
         const conceptsString = concepts.join(', ');
         const learningFlow = originalData.learningFlow;
+        const guide = originalData.investigation;
         const criteria = (originalData.verification || []).map(check =>
             `<li>${escapeHtml(check.description)} (${escapeHtml(check.weightage)} điểm)</li>`
         ).join('');
         const learningSteps = (learningFlow?.flow || []).map(step => `<li>${escapeHtml(step)}</li>`).join('');
-        const studyLinks = getStudyLinks(concepts).map(({ label, url }) =>
+        const lesson = guide && originalData.knowledge;
+        const studyLinks = (lesson ? [] : getStudyLinks(concepts)).map(({ label, url }) =>
             `<li><a href="${url}" target="_blank" rel="noopener noreferrer">${label}</a></li>`
         ).join('');
         
@@ -229,11 +273,25 @@ function generateQuestionContent(question) {
         
         // Create formatted content with minimal layout
         return `
-            <div class="d-flex flex-column" style="height: 100%;">
+            <div class="d-flex flex-column ${guide ? 'guided-question' : ''}" style="min-height: 100%;">
                 <div class="question-header">
-                    
+                    ${guide ? `
+                    <div class="guided-context">
+                        <span class="inline-code">ssh ${escapeHtml(machineHostname)}</span>
+                        <span>${escapeHtml(guide.mode)}</span>
+                        <span id="questionVerifyStatus" class="badge text-bg-secondary">Not verified</span>
+                    </div>
+                    <div class="guided-path">${escapeHtml(guide.path)}</div>
+                    <details class="small">
+                        <summary>${lesson ? 'Lộ trình lab' : 'Lộ trình lab và tài liệu'}</summary>
+                        <p class="mt-2">${escapeHtml(learningFlow?.problem)}</p>
+                        <ol>${learningSteps}</ol>
+                        <p>${escapeHtml(learningFlow?.takeaway)}</p>
+                        <p class="text-secondary">${escapeHtml(conceptsString)}</p>
+                        ${studyLinks ? `<ul>${studyLinks}</ul>` : ''}
+                    </details>` : `
                     <div class="mb-3">
-                        <strong>Solve this question on instance:</strong> <span class="inline-code">ssh ${machineHostname}</span></span>
+                        <strong>Solve this question on instance:</strong> <span class="inline-code">ssh ${machineHostname}</span>
                     </div>
                     
                     <div class="mb-3">
@@ -263,30 +321,32 @@ function generateQuestionContent(question) {
                         </div>
                     </details>` : ''}
                     
-                    <hr class="my-3">
+                    <hr class="my-3">`}
                 </div>
                 
                 <div class="question-body">
                     ${formattedQuestionContent}
+                    ${knowledgePanel(lesson, escapeHtml)}
+                    ${guide ? investigationGuide(guide, escapeHtml) : ''}
                     ${criteria ? `<details class="mt-3 mb-2">
                         <summary><strong>Verify sẽ kiểm tra những gì?</strong></summary>
                         <ul class="mt-2 mb-0">${criteria}</ul>
                     </details>` : ''}
                 </div>
                 
+                <div id="verifyResult" class="mb-2" aria-live="polite"></div>
                 <div class="action-buttons-container mt-auto">
-                    <div id="verifyResult" class="mb-2" aria-live="polite"></div>
-                    <div class="d-flex justify-content-between py-2">
+                    <div class="d-flex flex-wrap gap-2 justify-content-between py-2">
                         <button class="btn ${question.flagged ? 'btn-warning' : 'btn-outline-warning'}" id="flagQuestionBtn">
                             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-flag${question.flagged ? '-fill' : ''} me-2" viewBox="0 0 16 16">
                                 <path d="M14.778.085A.5.5 0 0 1 15 .5V8a.5.5 0 0 1-.314.464L14.5 8l.186.464-.003.001-.006.003-.023.009a12.435 12.435 0 0 1-.397.15c-.264.095-.631.223-1.047.35-.816.252-1.879.523-2.71.523-.847 0-1.548-.28-2.158-.525l-.028-.01C7.68 8.71 7.14 8.5 6.5 8.5c-.7 0-1.638.23-2.437.477A19.626 19.626 0 0 0 3 9.342V15.5a.5.5 0 0 1-1 0V.5a.5.5 0 0 1 1 0v.282c.226-.079.496-.17.79-.26C4.606.272 5.67 0 6.5 0c.84 0 1.524.277 2.121.519l.043.018C9.286.788 9.828 1 10.5 1c.7 0 1.638-.23 2.437-.477a19.587 19.587 0 0 0 1.349-.476l.019-.007.004-.002h.001"/>
                             </svg>
-                            ${question.flagged ? 'Flagged' : 'Flag for review'}
+                            ${question.flagged ? 'Flagged' : guide ? 'Đánh dấu' : 'Flag for review'}
                         </button>
                         <div class="d-flex gap-2">
                             <button class="btn btn-outline-primary" id="verifyQuestionBtn">Verify</button>
                             <button class="btn btn-success" id="nextQuestionBtn">
-                                Satisfied with answer
+                                ${guide ? 'Tiếp' : 'Satisfied with answer'}
                                 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-right ms-2" viewBox="0 0 16 16">
                                     <path fill-rule="evenodd" d="M1 8a.5.5 0 0 1 .5-.5h11.793l-3.147-3.146a.5.5 0 0 1 .708-.708l4 4a.5.5 0 0 1 0 .708l-4 4a.5.5 0 0 1-.708-.708L13.293 8.5H1.5A.5.5 0 0 1 1 8z"/>
                                 </svg>

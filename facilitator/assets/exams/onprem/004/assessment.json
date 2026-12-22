@@ -1,0 +1,224 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "runtime",
+      "machineHostname": "ckad9999",
+      "question": "**Tách lỗi registry khỏi scheduling**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `runtime`. Xem Events của worker và image trong ReplicaSet lỗi. Ghi `registry` theo tên miền chuẩn của Docker Hub và `tag` hỏng vào `q1.txt`. Sửa Deployment worker dùng `busybox:1.36`, giữ lệnh và đợi 1 replica Ready.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "crictl",
+        "Images",
+        "Deployments",
+        "CRI"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng registry và tag ban đầu",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đã rollout image đúng",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "scheduler → kubelet → CRI ImageService → registry",
+        "explanation": "Pod đã có node. ImagePullBackOff là thời gian chờ thử lại. Dùng message của lần Failed để phân biệt manifest không tồn tại với lỗi DNS, xác thực hay giới hạn lượt tải.",
+        "reflection": "ReplicaSet tạo bản thay thế từ cùng template lỗi. Thay đổi Deployment tạo template mới. Nếu lỗi thực tế là registry không truy cập được, đổi tag hợp lệ cũng chưa giải quyết được mạng."
+      },
+      "investigation": {
+        "mode": "Cluster thật",
+        "path": "Deployment → ReplicaSet → node → kubelet → registry",
+        "steps": [
+          {
+            "title": "Xác định lần chuyển trạng thái cuối",
+            "command": "kubectl -n runtime get pods -o wide",
+            "observe": "Nếu Pod đã có NODE, tìm sự kiện sau Scheduled. Pending vẫn có thể là đang chờ kubelet tải image."
+          },
+          {
+            "title": "Tìm lỗi gốc",
+            "command": "kubectl -n runtime describe pods -l app=worker",
+            "observe": "Đọc thông báo Failed trước BackOff. Phân biệt lỗi tên tag, DNS, quyền truy cập và rate limit. Thay đổi template của controller sở hữu Pod."
+          },
+          {
+            "title": "So hai revision",
+            "command": "kubectl -n runtime get rs -o wide",
+            "observe": "Đối chiếu DESIRED, READY và IMAGES. Đợi revision cũ về 0 để không lấy nhầm UID ở câu tiếp."
+          }
+        ],
+        "predict": "Nếu chỉ xóa Pod đang BackOff, tại sao Pod mới lặp lại lỗi?"
+      },
+      "knowledge": {
+        "title": "Một lần pull image đi qua những thành phần nào?",
+        "mechanism": "Deployment tạo ReplicaSet, ReplicaSet tạo Pod. Khi Pod đã được gán cho node, kubelet yêu cầu runtime chuẩn bị image qua CRI. Runtime liên hệ registry theo tham chiếu image và chính sách pull. Thời gian chờ giữa các lần thử khiến một Pod có thể ở trạng thái chờ rất lâu.",
+        "example": "Thông báo manifest unknown gợi ý xem tên repository, tag và manifest. Unauthorized hướng sang thông tin xác thực. Lỗi phân giải tên registry trên node cần kiểm tra DNS và mạng mà runtime dùng, dù DNS trong một Pod khác vẫn tốt.",
+        "diagnosis": "Đọc Events từ lỗi Failed đầu tiên tới BackOff, đối chiếu image trong template của ReplicaSet. Tag có thể trỏ sang nội dung khác về sau. Digest giúp xác định đúng phiên bản nội dung cần triển khai.",
+        "sources": [
+          {
+            "label": "Kubernetes · Images",
+            "url": "https://kubernetes.io/docs/concepts/containers/images/#imagepullbackoff"
+          },
+          {
+            "label": "Kubernetes · CRI",
+            "url": "https://kubernetes.io/docs/concepts/architecture/cri/"
+          },
+          {
+            "label": "Kubernetes · Rollback Deployment",
+            "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "runtime",
+      "machineHostname": "ckad9999",
+      "question": "**Ghép ba định danh**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `runtime`. Sau rollout, dùng `./cri pods`, `./cri ps`, `./cri images`. Đây là crictl trên node của worker. Ghi `uid` Pod, `sandbox` và `container` (ID đầy đủ, bỏ prefix runtime) vào `q2.txt`. So sánh imageRef với tag.\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "crictl",
+        "CRI",
+        "Pods",
+        "Containers"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "UID và container khớp API",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Sandbox đúng container đang chạy",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "Pod UID → RunPodSandbox → CreateContainer → StartContainer",
+        "explanation": "Sandbox giữ ngữ cảnh chung như mạng. Một container restart có thể có ID mới trong cùng sandbox. Đối chiếu lại sau khi Pod bị thay thế. Tag có thể đổi đích, còn digest nhận diện nội dung.",
+        "reflection": "Thông thường có một sandbox hoạt động cho Pod đó và ba ID container. Nếu chỉ một container bị restart, restartCount tăng và ID của nó thay đổi trong khi UID Pod có thể giữ nguyên."
+      },
+      "investigation": {
+        "mode": "Node thật",
+        "path": "Pod UID → sandbox Ready → container đang chạy → image",
+        "steps": [
+          {
+            "title": "Lấy khóa từ API",
+            "command": "kubectl -n runtime get pods -l app=worker -o json | jq '.items[]|{uid:.metadata.uid,node:.spec.nodeName,containers:.status.containerStatuses}'",
+            "observe": "Ghi node và UID của Pod Ready. Tách tiền tố containerd khỏi ID. Không dùng tên Pod làm khóa lịch sử."
+          },
+          {
+            "title": "Tìm sandbox trên đúng node",
+            "command": "./cri pods | jq '.items[]|select(.metadata.namespace==\"runtime\")|{id,state,metadata}'",
+            "observe": "Ghép metadata.uid. Có thể còn sandbox từ lần trước, nên đối chiếu cả trạng thái Ready."
+          },
+          {
+            "title": "Nối tới tiến trình runtime",
+            "command": "./cri ps | jq '.containers[]|{id,podSandboxId,imageRef}'",
+            "observe": "So podSandboxId với bước trên và id với containerID của API. Dùng ./cri images để phân biệt tên tag với digest."
+          }
+        ],
+        "predict": "Một Pod có ba container thì cần bao nhiêu sandbox ở trạng thái ổn định?"
+      },
+      "knowledge": {
+        "title": "Ghép dữ liệu từ API với containerd",
+        "mechanism": "Kubelet gọi RuntimeService để tạo sandbox cho Pod và khởi chạy container. Một sandbox có thể phục vụ nhiều container. ImageService quản lý image. crictl chỉ thấy runtime endpoint mà nó kết nối nên cần chọn đúng node trước khi ghép dữ liệu.",
+        "example": "Pod UID A có sandbox S và hai container C1, C2. Sau lỗi ứng dụng, C1 có thể đổi thành C3 trong khi C2, S và A giữ nguyên. Nếu controller tạo Pod khác trùng tên, UID sẽ khác.",
+        "diagnosis": "Ghép metadata.uid của sandbox với UID của Pod, rồi nối podSandboxId với sandbox.id. Bỏ tiền tố containerd:// khi so containerID. Trong CK-X, ./cri chạy truy vấn ở node của worker, khác với Docker trên jumphost.",
+        "sources": [
+          {
+            "label": "Kubernetes · Debug với crictl",
+            "url": "https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/"
+          },
+          {
+            "label": "Kubernetes · CRI",
+            "url": "https://kubernetes.io/docs/concepts/architecture/cri/"
+          },
+          {
+            "label": "Kubernetes · Images",
+            "url": "https://kubernetes.io/docs/concepts/containers/images/#imagepullbackoff"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "runtime",
+      "machineHostname": "ckad9999",
+      "question": "**Cùng 137, hai cơ chế khác nhau**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `runtime`. Đọc `history.txt`. Ghi `a` là tầng thiếu IP (IPAM/DNS/registry), `plugin`, `b_limit_mib`, `b_delta` số lần oom_kill tăng, `c_resource` theo event và `c_reason` theo Pod.\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "crictl",
+        "CNI",
+        "Eviction",
+        "Memory"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng tầng sandbox và plugin",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Dùng counter và điều kiện node để phân loại",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "sandbox → CNI ADD | cgroup OOM | kubelet eviction",
+        "explanation": "A chưa đến lúc chạy ứng dụng. B có bằng chứng OOM trong cgroup, kiểm tra working set và limit. C phải xử lý disk pressure và kiểm tra Pod thay thế. Riêng exit 137 không xác định ai đã gửi SIGKILL.",
+        "reflection": "Không. Eviction kết thúc Pod cũ. Controller có thể tạo Pod UID mới với restartCount bắt đầu lại. Muốn đếm eviction phải giữ events và trạng thái của các UID cũ."
+      },
+      "investigation": {
+        "mode": "Hồ sơ runtime",
+        "path": "RunPodSandbox → CNI → chạy container → kết thúc hoặc eviction",
+        "steps": [
+          {
+            "title": "Tìm điểm dừng",
+            "command": "head -n 3 history.txt",
+            "observe": "Nếu mạng sandbox chưa tạo được, log ứng dụng chưa tồn tại. Tìm plugin gọi ADD và khâu cấp địa chỉ trước khi điều tra CoreDNS."
+          },
+          {
+            "title": "Phân biệt hai lần dừng",
+            "command": "tail -n 4 history.txt",
+            "observe": "So phạm vi của counter oom_kill với condition trên node. Tách lastState của container khỏi phase và reason của cả Pod."
+          }
+        ],
+        "predict": "Có thể dùng restartCount để đếm số lần Pod bị eviction không?"
+      },
+      "knowledge": {
+        "title": "Sự cố xảy ra trước hay sau khi container chạy?",
+        "mechanism": "Runtime chuẩn bị mạng sandbox qua plugin CNI. IPAM phụ trách cấp địa chỉ. Khi workload đã chạy, kernel có thể xử lý áp lực bộ nhớ trong cgroup, hoặc kubelet chủ động thu hồi tài nguyên khi node vượt ngưỡng áp lực. Ba tình huống để lại dấu vết ở ba nơi.",
+        "example": "Một container thoát 137 có thể đã nhận SIGKILL. Nếu oom_kill tăng cùng lúc và lastState báo OOMKilled, giả thuyết OOM mạnh hơn. Nếu cả Pod Failed với reason Evicted, xem thông báo về tài nguyên thiếu và node conditions.",
+        "diagnosis": "Khi chưa có container ứng dụng, bắt đầu ở FailedCreatePodSandBox. Khi có restart, xem logs --previous và delta memory.events. Với eviction, lưu UID Pod cũ vì Pod thay thế có bộ đếm riêng. Không suy ra vượt limit chỉ từ một exit code.",
+        "sources": [
+          {
+            "label": "CNI · ADD và IPAM",
+            "url": "https://www.cni.dev/docs/spec/"
+          },
+          {
+            "label": "Linux Kernel · Memory controller",
+            "url": "https://docs.kernel.org/admin-guide/cgroup-v2.html#memory"
+          },
+          {
+            "label": "Kubernetes · Node-pressure eviction",
+            "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/"
+          }
+        ]
+      }
+    }
+  ]
+}

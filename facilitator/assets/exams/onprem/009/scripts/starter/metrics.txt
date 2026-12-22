@@ -1,0 +1,2 @@
+Two Pods, stable and Ready. CPU consumed 180m and 120m, requests 200m each.
+Target average utilization 60%. Ignore tolerance, missing metrics and stabilization for this calculation.

@@ -1,0 +1,20 @@
+{
+  "lab": "onprem-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/onprem/001/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "On-prem 01 • Linux • Load cao, CPU rảnh",
+    "problem": "Phân biệt nghẽn I/O và quota CPU. Đọc cgroup, PID namespace và nạp lại cấu hình không làm mất tiến trình.",
+    "flow": [
+      "Tách hai nút thắt",
+      "Từ PodSpec xuống kernel",
+      "Đổi mức thu thập khi đang chạy"
+    ],
+    "takeaway": "Trên ckad9999, chạy `cd /tmp/exam`. Làm theo thứ tự và giữ kết quả để chấm lại. Số liệu node là mẫu. Pod collector chạy thật."
+  }
+}

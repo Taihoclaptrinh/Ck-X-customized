@@ -1,0 +1,26 @@
+Inventory
+  DNS orders.dc.test A 192.0.2.45 TTL 60 owner=dns
+  VIP 192.0.2.45:443 appliance=adc7 owner=netops pool=workers:30443
+  Service edge type=LoadBalancer clusterIP=10.96.7.8 port=443 nodePort=30443 externalTrafficPolicy=Local owner=platform
+  EndpointSlice edge ready: 10.244.3.7:8443 on w3
+  Service api ClusterIP 10.96.7.9:80 -> 10.244.4.10:8080 on w4
+  cluster-cidr 10.244.0.0/16 service-cluster-ip-range 10.96.0.0/12
+$ ip -d link show
+  bond0 mode 802.3ad mtu 1500 slaves eno1 eno2
+  ops@bond0 vlan protocol 802.1Q id 217 mtu 1500
+  vxlan0 dstport 4789
+$ ip -br addr: w3 ops UP 172.18.17.70/26; w4 ops UP 172.18.17.71/26
+$ ip route show (w3)
+  default via 172.18.17.65 dev ops
+  10.244.0.0/16 via 172.18.17.66 dev ops
+  10.244.4.0/24 via 10.244.4.0 dev vxlan0 onlink
+$ ss -lnt (w3 host): 0.0.0.0:22 0.0.0.0:10250
+$ ACL flow counters from adc7 during health checks:
+  seq 40 allow tcp to workers dport 443 hits +0
+  seq 50 deny  tcp to workers dport 30000-32767 hits +60
+After temporary exception, w3 responds and w4 has no local edge endpoint.
+Pod w3 -> Pod w4 trace (no extra encapsulation)
+  underlay IPv4 PMTU 1500, VXLAN overhead 50 bytes, Pod eth0 MTU 1500
+  ping -4 -M do -s 1422: success
+  ping -4 -M do -s 1423: timeout
+  firewall drops ICMP type 3 code 4

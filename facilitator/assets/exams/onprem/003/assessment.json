@@ -1,0 +1,216 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Khoanh vùng filesystem**\n\n`cd /tmp/exam` trên `ckad9999`. Dùng `storage.txt`. Ghi `source` đang chứa file mới dưới /srv/orders, `exhausted` (bytes/inodes/extents), `partition` backing cho LV đích (đường dẫn /dev), `free_gib` còn trong VG và `dir` chứa nhiều inode nhất theo hồ sơ.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "fstab",
+        "Storage",
+        "Volume mounts"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng filesystem hiện tại và nguyên nhân",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Phân biệt partition và phần trống trong VG",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "mount lỗi → ghi vào root → cạn inode",
+        "explanation": "df -h chỉ đo block. df -i và findmnt -T xác nhận nơi ghi thật. Mở rộng LV khác sẽ không cấp thêm inode cho root. Giữ file cần khôi phục và đối chiếu dữ liệu ở cả hai cây trước khi mount.",
+        "reflection": "Với file thường chỉ có một hard link và không còn mở, xóa file lớn chỉ thu lại một inode. Kiểm tra chính sách giữ session và tránh dọn nhầm dữ liệu chưa được chuyển về volume."
+      },
+      "investigation": {
+        "mode": "Hồ sơ đĩa",
+        "path": "Đường dẫn → mount đang dùng → filesystem → inode và block",
+        "steps": [
+          {
+            "title": "Tìm backing device",
+            "command": "grep -E 'findmnt|/dev/' storage.txt",
+            "observe": "Bắt đầu từ file ứng dụng thực sự ghi. Đọc cột target của findmnt -T, chú ý khi thư mục con rơi về mount cha."
+          },
+          {
+            "title": "Phân biệt ba ngân sách",
+            "command": "grep -E 'pvs|lvs|df |du ' storage.txt",
+            "observe": "VG còn extent, filesystem còn block và filesystem còn inode là ba câu hỏi riêng. So df -i với du --inodes cùng filesystem."
+          }
+        ],
+        "predict": "Nếu xóa một file 10 GiB thay vì 100.000 file nhỏ thì giải phóng bao nhiêu inode?"
+      },
+      "knowledge": {
+        "title": "Theo đường dẫn tới đúng nơi cấp phát",
+        "mechanism": "Khi ghi file, kernel chọn filesystem theo cây mount hiệu lực. Một thư mục mount bị bỏ trống vẫn có thể nhận dữ liệu ở filesystem cha. Block chứa dữ liệu, inode giữ metadata. Extent còn trong volume group chỉ là dung lượng LVM có thể cấp phát thêm.",
+        "example": "Ổ gốc còn 12 GiB nhưng IFree bằng 0. Một triệu file rỗng có thể làm hết inode trước khi hết block. Kéo dài LV chứa kho dữ liệu sẽ không giúp nếu writer đang ghi vào thư mục trên ổ gốc.",
+        "diagnosis": "Dùng findmnt -T trên đường ứng dụng ghi, rồi chạy df -h và df -i cho chính đường đó. Đối chiếu với du --inodes -x. Nếu inode và block còn nhiều, kiểm tra quota và việc ứng dụng có đang nhìn cùng mount namespace hay không.",
+        "sources": [
+          {
+            "label": "util-linux · findmnt(8)",
+            "url": "https://man7.org/linux/man-pages/man8/findmnt.8.html"
+          },
+          {
+            "label": "GNU Coreutils · df(1)",
+            "url": "https://man7.org/linux/man-pages/man1/df.1.html"
+          },
+          {
+            "label": "Ubuntu Server · LVM",
+            "url": "https://documentation.ubuntu.com/server/explanation/storage/about-lvm/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Khôi phục điểm gắn**\n\n`cd /tmp/exam` trên `ckad9999`. Chỉnh `fstab` mẫu, giữ root. Dùng UUID filesystem của LV, mount bắt buộc /srv/orders với ext4, đúng ba option defaults,nodev,nosuid, dump 0 và fsck pass 2. Đọc `storage.txt` để biết mount cứu hộ. Không mount thật.",
+      "concepts": [
+        "fstab",
+        "Storage",
+        "Volume mounts"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Root nguyên vẹn, chỉ hai mục",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "UUID, option và thứ tự fsck đúng",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "partition → PV LVM → VG → LV → ext4 → mount",
+        "explanation": "Dùng UUID ext4 chứ không dùng UUID PV LVM. Trên máy thật dừng writer, sao lưu và hợp nhất file phát sinh ở root, tháo mount cứu hộ trước khi gắn lại. Thêm RequiresMountsFor=/srv/orders vào unit của writer để tránh ghi nhầm.",
+        "reflection": "Mount che các file phía dưới nhưng chúng vẫn chiếm inode trên root. Phải dừng writer, lưu và hợp nhất các bản ghi trước khi đưa mount vào sử dụng. Tránh ghi đồng thời qua đường cứu hộ."
+      },
+      "investigation": {
+        "mode": "Bản sao fstab",
+        "path": "Partition → LVM PV → VG → LV → UUID ext4 → mount",
+        "steps": [
+          {
+            "title": "Xác định lớp để mount",
+            "command": "head -n 9 storage.txt",
+            "observe": "Dựng cây cha con từ lsblk. Dòng LVM2_member là vùng chứa cho LVM. Chọn UUID có kiểu filesystem đúng với fstab."
+          },
+          {
+            "title": "Đối chiếu cấu hình dự kiến",
+            "command": "findmnt --fstab --tab-file ./fstab",
+            "observe": "Đọc source, target và options sau khi sửa. Parser đọc được dòng chưa đảm bảo UUID tồn tại trên máy mẫu. Kiểm tra thủ công với inventory."
+          }
+        ],
+        "predict": "Mount lại ngay sẽ làm gì với file đã ghi nhầm ở root?"
+      },
+      "knowledge": {
+        "title": "Từ partition đến mục fstab",
+        "mechanism": "Partition có thể chứa một LVM physical volume. Volume group gom vùng lưu trữ từ các PV và cấp extent cho logical volume. Filesystem trên LV có UUID riêng. fstab gắn filesystem đó vào đường dẫn dùng bởi ứng dụng. PV của LVM và PersistentVolume của Kubernetes là hai khái niệm khác nhau.",
+        "example": "Một LV đổi tên thiết bị khi dò đĩa nhưng UUID ext4 còn nguyên. Dùng UUID của ext4 giữ được ý nghĩa nguồn. Hai trường cuối của fstab là dump và fsck pass. Root thường dùng pass 1, các filesystem cần kiểm tra tiếp dùng 2.",
+        "diagnosis": "So lsblk -f, lvs và findmnt. Xem bản sao bằng findmnt --fstab --tab-file ./fstab. Cú pháp hợp lệ không chứng minh máy có thiết bị. Khi mount đè thư mục, file cũ bị che và vẫn chiếm chỗ bên dưới.",
+        "sources": [
+          {
+            "label": "util-linux · fstab(5)",
+            "url": "https://man7.org/linux/man-pages/man5/fstab.5.html"
+          },
+          {
+            "label": "Ubuntu Server · LVM",
+            "url": "https://documentation.ubuntu.com/server/explanation/storage/about-lvm/"
+          },
+          {
+            "label": "util-linux · findmnt(8)",
+            "url": "https://man7.org/linux/man-pages/man8/findmnt.8.html"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Cho phép đọc, cấm liệt kê**\n\n`cd /tmp/exam` trên `ckad9999`. File `spool/queue` do UID 1200 quản lý. Nhóm GID 2300 chỉ được đi xuyên thư mục và đọc file đã biết tên, không được liệt kê hoặc ghi. Owner có toàn quyền thư mục và rw trên file. Others không có quyền. Đặt owner và group cho cả hai, giữ nguyên dữ liệu.",
+      "concepts": [
+        "fstab",
+        "Security context",
+        "Volume mounts"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Thư mục đúng UID, GID và mode",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "File thường đúng quyền và nội dung",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "UID/GID → traverse → read",
+        "explanation": "Bit x trên thư mục cho phép tra tên, bit r cho phép liệt kê. Với volume trong Pod cần đối chiếu cả UID, nhóm bổ sung, fsGroup và cách driver áp quyền. Kiểm tra bằng tài khoản root có thể che lỗi.",
+        "reflection": "Cần quyền traverse ở mọi thư mục cha và đúng nhóm thực tế trong tiến trình. Có thể kiểm tra bằng namei -l trên máy có công cụ, đối chiếu /proc/PID/status và ACL nếu có."
+      },
+      "investigation": {
+        "mode": "File thật",
+        "path": "UID và GID → duyệt thư mục → mở file → đọc nội dung",
+        "steps": [
+          {
+            "title": "Xác định từng lớp quyền",
+            "command": "stat -c '%a %u:%g %n' spool spool/queue",
+            "observe": "Đánh giá quyền trên thư mục và file riêng biệt. Dùng ID số để không phụ thuộc vào tên user trong container."
+          },
+          {
+            "title": "Phân biệt đọc tên và tra tên",
+            "command": "ls -ldn spool spool/queue",
+            "observe": "Trên thư mục, quyền x cho phép tra một tên đã biết. Đọc danh sách tên cần r. Trên file thường, chỉ cần r để đọc nội dung."
+          },
+          {
+            "title": "Xác nhận dữ liệu",
+            "command": "cmp original spool/queue",
+            "observe": "Exit 0 và không có output nghĩa là byte giống nhau. Đây là kiểm tra nội dung, chưa chứng minh quyền của user ứng dụng."
+          }
+        ],
+        "predict": "Vì sao file có mode 0640 nhưng tiến trình đúng nhóm vẫn có thể nhận Permission denied?"
+      },
+      "knowledge": {
+        "title": "Cần quyền nào để mở một file đã biết tên?",
+        "mechanism": "Kernel kiểm tra quyền tìm kiếm trên từng thư mục cha trước khi kiểm tra file đích. Trên thư mục, x cho phép tra tên, r cho phép liệt kê và w kết hợp x có thể cho phép thêm hoặc xóa mục. Trên file, r cho phép đọc byte.",
+        "example": "Với thư mục mode 0750 và file 0640, thành viên nhóm có thể liệt kê và đọc. Bỏ bit đọc của nhóm ở thư mục nhưng giữ x vẫn cho phép mở tên đã biết. Nếu bỏ x, file có quyền đọc cũng chưa đủ.",
+        "diagnosis": "Xem UID, GID số và nhóm bổ sung của tiến trình đang mở file. Các bit owner, group, other được chọn theo danh tính chứ không cộng cả ba cột. ACL, capability và chính sách bảo mật có thể thay đổi kết quả thực tế.",
+        "sources": [
+          {
+            "label": "Linux man-pages · path_resolution(7)",
+            "url": "https://man7.org/linux/man-pages/man7/path_resolution.7.html"
+          },
+          {
+            "label": "Linux man-pages · inode(7)",
+            "url": "https://man7.org/linux/man-pages/man7/inode.7.html"
+          },
+          {
+            "label": "Linux man-pages · acl(5)",
+            "url": "https://man7.org/linux/man-pages/man5/acl.5.html"
+          }
+        ]
+      }
+    }
+  ]
+}

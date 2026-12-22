@@ -434,8 +434,15 @@ document.addEventListener('DOMContentLoaded', function() {
             explanation.className = 'mb-0';
             explanation.textContent = flow.explanation;
             section.append(heading, path, explanation);
+            if (flow.reflection) {
+                const reflection = document.createElement('p');
+                reflection.className = 'mt-2 mb-0';
+                reflection.textContent = flow.reflection;
+                section.append(reflection);
+            }
             container.append(section);
         }
+        if (justChecked) container.scrollIntoView({ block: 'nearest' });
     }
 
     // Update question content
@@ -461,8 +468,10 @@ document.addEventListener('DOMContentLoaded', function() {
                     
                     // Update content
                     questionContent.innerHTML = formattedContent;
+                    questionContent.scrollTop = 0;
                     
                     // Hide action buttons in completed exam review mode
+                    if (question.verificationResult) renderVerificationResult(question, question.verificationResult);
                     if (isCompletedExamMode) {
                         const actionButtonsContainer = document.querySelector('.action-buttons-container');
                         if (actionButtonsContainer) {
@@ -492,7 +501,6 @@ document.addEventListener('DOMContentLoaded', function() {
 
                     const verifyQuestionBtn = document.getElementById('verifyQuestionBtn');
                     if (verifyQuestionBtn) {
-                        if (question.verificationResult) renderVerificationResult(question, question.verificationResult);
                         verifyQuestionBtn.addEventListener('click', function() {
                             verifyQuestionBtn.disabled = true;
                             verifyQuestionBtn.textContent = 'Verifying...';
@@ -519,6 +527,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                         if (container) {
                                             container.className = 'alert alert-danger mb-2';
                                             container.textContent = `Could not verify this question: ${error.message}`;
+                                            container.scrollIntoView({ block: 'nearest' });
                                         }
                                     }
                                 })

@@ -1,0 +1,20 @@
+{
+  "lab": "onprem-007",
+  "workerNodes": 1,
+  "answers": "assets/exams/onprem/007/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "On-prem 07 • Network • Điều tra 503 qua Ingress",
+    "problem": "Khôi phục đường từ DNS tới Pod qua Traefik, EndpointSlice và NetworkPolicy. Chứng minh client ngoài phạm vi bị chặn.",
+    "flow": [
+      "Service có DNS nhưng không có backend",
+      "Đưa route về đúng controller",
+      "Mở đúng một đường HTTP"
+    ],
+    "takeaway": "Trên ckad9999, chạy `cd /tmp/exam`. Làm theo thứ tự và giữ kết quả để chấm lại. Dùng Traefik và network policy controller mặc định của k3s. Đợi kube-system/traefik Ready."
+  }
+}

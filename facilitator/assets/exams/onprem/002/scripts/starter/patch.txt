@@ -1,0 +1,10 @@
+uname -r: 6.8.0-44-generic
+dpkg-query:
+ii linux-image-6.8.0-44-generic
+ii linux-image-6.8.0-49-generic
+rc linux-image-6.8.0-51-generic
+/var/run/reboot-required: present
+approved boot target: newest installed generic kernel
+systemctl is-active chrony: active
+journalctl -b -k -p err: nvme0: I/O timeout
+policy: node must pass disk diagnostics and time sync before receiving Pods

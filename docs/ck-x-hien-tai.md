@@ -52,7 +52,9 @@ git diff --cached --no-color | gitleaks stdin --redact
 
 ## Tiến độ tại ngày cập nhật
 
-CK-X có **53 lab, 254 câu, 576 tiêu chí Verify**. So với mốc gốc, đã bổ sung **46 lab, 143 câu**. Trạng thái phiên thay đổi theo thời điểm. Kiểm tra bằng các lệnh ở phần vận hành.
+CK-X có **65 lab, 290 câu, 648 tiêu chí Verify**. So với mốc gốc, đã bổ sung **58 lab, 179 câu**. Trạng thái phiên thay đổi theo thời điểm. Kiểm tra bằng các lệnh ở phần vận hành.
+
+[Lộ trình Linux và Kubernetes on-prem](#onprem) gồm 12 lab Hard, 36 câu, 72 tiêu chí Verify.
 
 | Lab | Điểm cao nhất đã ghi nhận | Nội dung đã thực hành |
 |---|---:|---|
@@ -111,7 +113,7 @@ kubectl get --raw /api/v1/namespaces/metrics/services/collector:http/proxy/metri
 | CKA | 6 | 45 | 4 |
 | CKAD | 2 | 41 | 0 |
 | CKS | 1 | 12 | 0 |
-| Other | 44 | 156 | 42 |
+| Other | 56 | 192 | 54 |
 
 Tên lab mở trực tiếp file đề bài. **Gốc** nghĩa là ID đã có ở mốc so sánh, kể cả khi nội dung đã được chỉnh sửa. Cột worker chỉ tính node agent, mỗi lab còn có một server k3d. Bài có 2 worker cần thêm tài nguyên. Mức độ lấy từ danh mục CK-X.
 
@@ -211,6 +213,47 @@ Elastic dùng phiên bản 8.17.3 cho môi trường học nội bộ. Elasticse
 **Helm 05** dùng Argo CD Core và Git nội bộ tạm thời. Repo nằm trong `/tmp/exam/repo`. Chạy `./publish.sh` từ `/tmp/exam` để gửi commit main vào Pod source và yêu cầu Argo CD refresh. AppProject giới hạn nguồn, đích và loại tài nguyên. Repo-server đọc chart và values từ Git, gọi Helm template rồi trả manifest cho Application controller. Controller so sánh với trạng thái thật và đồng bộ qua Kubernetes API. Thử scale tay để quan sát self-heal. Muốn thay đổi lâu dài, tạo commit mới trong Git.
 
 Sau khi Verify đạt từng câu trong 12 lab mới, mục **Luồng hoạt động** hiện sơ đồ và giải thích riêng cho câu đó. Có thể thu gọn hoặc mở lại khi xem câu đã đạt.
+
+<a id="onprem"></a>
+
+### Other — Linux và Kubernetes on-prem
+
+Nếu lâu rồi chưa ôn mạng, bắt đầu với [12 bài ôn mạng Linux và Kubernetes](network-labs.md). Bốn buổi đi từ subnet, ARP và socket tới DNS, Service và NetworkPolicy, sau đó dùng lại On-prem 06 và 07 để điều tra sự cố.
+
+[Sổ tay kiến thức và nguồn chính thức cho 36 câu](onprem-knowledge.md) có thể đọc khi chưa mở phiên. Trong giao diện, mở **Kiến thức nền và tài liệu chính thức** ngay dưới đề để xem cơ chế, ví dụ và cách đọc bằng chứng của câu hiện tại.
+
+Mở **Start Practice → Other → On-prem 01**. Mỗi lab độc lập, có 3 câu theo thứ tự và tổng 100 điểm. Vào `ckad9999`, chạy `cd /tmp/exam` và đọc `README.md`. Nếu đề yêu cầu `qN.txt`, mỗi dòng ghi một cặp `key=value` đúng chữ hoa, chữ thường, không có khoảng trắng quanh dấu bằng. Giữ file, workload và lịch sử đến cuối lab.
+
+| Lab | Worker | Sự cố và bằng chứng cần thu |
+|---|---:|---|
+| [On-prem 01](../facilitator/assets/exams/onprem/001/assessment.json) | 1 | Phân tích load, I/O, swap và CPU throttling từ hai mẫu. So sánh namespace thật, gửi signal cho PID 1 và kiểm tra log. |
+| [On-prem 02](../facilitator/assets/exams/onprem/002/assessment.json) | 1 | Đọc journal hai lần boot, sửa drop-in systemd mẫu, truy lỗi TLS do lệch giờ, kiểm tra sudo và kế hoạch vá kernel. |
+| [On-prem 03](../facilitator/assets/exams/onprem/003/assessment.json) | 1 | Lần theo partition, LVM, inode và fstab mẫu. Sửa UID, GID và quyền truy cập file thật. |
+| [On-prem 04](../facilitator/assets/exams/onprem/004/assessment.json) | 1 | Sửa image pull, dùng crictl nối Pod UID với sandbox và container. Phân biệt CNI, OOM và eviction trên hồ sơ cũ. |
+| [On-prem 05](../facilitator/assets/exams/onprem/005/assessment.json) | 1 | Tìm lỗi admission và lỗi cấu hình. Sửa CronJob, tạo Job mới, kiểm tra ownerReference và kết quả đối soát. |
+| [On-prem 06](../facilitator/assets/exams/onprem/006/assessment.json) | 1 | Đọc hồ sơ DC mô phỏng, tính subnet, route và MTU. Xác định chủ VIP, NodePort, VLAN, bond và ACL. |
+| [On-prem 07](../facilitator/assets/exams/onprem/007/assessment.json) | 1 | Sửa Service, Ingress và NetworkPolicy. So sánh HTTP qua Traefik với kết nối trực tiếp bị chặn. |
+| [On-prem 08](../facilitator/assets/exams/onprem/008/assessment.json) | 1 | Phục hồi file từ StatefulSet sang PVC thứ hai, so checksum. Đọc hồ sơ CSI và tính cửa sổ mất dữ liệu. |
+| [On-prem 09](../facilitator/assets/exams/onprem/009/assessment.json) | 2 | Xử lý Pending, taint, anti-affinity và ba probe. Tính HPA từ số liệu mẫu, đối chiếu với sức chứa thật. |
+| [On-prem 10](../facilitator/assets/exams/onprem/010/assessment.json) | 2 | Bảo trì worker có PDB và DaemonSet. Drain có lọc, đối chiếu UID trước và sau, kiểm tra node rồi uncordon. |
+| [On-prem 11](../facilitator/assets/exams/onprem/011/assessment.json) | 1 | Tính quorum và phân tích chứng chỉ từ hồ sơ HA. Snapshot và restore etcd thật trong hai Pod riêng. |
+| [On-prem 12](../facilitator/assets/exams/onprem/012/assessment.json) | 1 | Xử lý sự cố checkout từ DNS đến quyền file. Lưu log trước rollback rồi đối chiếu HTTP body từng byte. |
+
+**Cách luyện điều tra** — Đọc đường đi ngay trên đề. Trước khi sửa, ghi một giả thuyết và một quan sát có thể bác bỏ nó. Mở **Điều tra từng bước** khi cần, bấm lệnh để sao chép, rồi đối chiếu kết quả với hướng dẫn bên dưới lệnh. Sau khi sửa, lặp lại request ban đầu từ cùng client. Verify chỉ chấm bằng chứng và trạng thái ghi trong từng câu. Tự trả lời câu hỏi mở, rồi đối chiếu với **Luồng hoạt động** sau khi đạt.
+
+Ví dụ trong On-prem 12, nếu client ban đầu không kết nối được rồi nhận 403 sau khi sửa Service, hãy ghi lại hai lần gọi và thời điểm. Xem log cả hai Pod để tìm request tương ứng. Chỉ khi thấy lỗi mở file trên đúng backend mới chuyển sang kiểm tra UID và quyền truy cập. Sau rollback, đối chiếu cả nội dung trả về để xác nhận người dùng nhận đúng trang.
+
+| Câu hỏi khi trực | Lệnh nên luyện trên máy Linux tương ứng |
+|---|---|
+| CPU bận hay tác vụ chờ I/O? | `top -b -n1`, `ps -eo pid,stat,wchan:24,comm`, `free -m`, `vmstat 1 5`, `cat /proc/1/cgroup` |
+| Lần boot nào bắt đầu lỗi? | `systemctl cat kubelet`, `systemctl list-dependencies kubelet`, `journalctl -b -1 -u kubelet`, `journalctl -b -k`, `dmesg -T` |
+| File thuộc ổ nào, hết block hay inode? | `lsblk -f`, `findmnt -T /srv/orders`, `df -h`, `df -i`, `pvs`, `vgs`, `lvs`, `stat` |
+| Tắc ở DNS, đường đi hay socket? | `getent hosts orders.dc.test`, `ip -br a`, `ip -d link`, `ip route get 10.244.4.10`, `ss -lntp` |
+| Node có đủ điều kiện nhận tải? | `ssh -G ops-w2`, `sudo -l`, `uname -r`, `timedatectl`, `chronyc tracking`, `kubectl describe node` |
+
+Node k3d chạy trong container. Với bài mô phỏng, đọc output đã cấp trong thư mục lab. Các thao tác boot, LVM, thay kernel, thay thành viên HA và nâng cấp cluster được phân tích trên hồ sơ hoặc trong lời giải. Không chạy các lệnh quản trị đó lên máy cá nhân. On-prem 11 dùng chung PVC cho hai thư mục dữ liệu riêng, chỉ nhằm diễn tập khôi phục. Không dùng bản sao này để bảo vệ cluster thật.
+
+**Học tiếp** — Dùng `hpa-001` để thử tải, `csi-001` để thực hành VolumeSnapshot và `packets-001` để xem NAT. Đối chiếu [crictl](https://kubernetes.io/docs/tasks/debug/debug-cluster/crictl/), [mạng k3s](https://docs.k3s.io/networking/networking-services), [drain node](https://kubernetes.io/docs/tasks/administer-cluster/safely-drain-node/) và [phục hồi etcd](https://etcd.io/docs/v3.5/op-guide/recovery/).
 
 ## Ghi chú từ các bài đã làm
 
@@ -378,7 +421,7 @@ curl -sS "$api/exams/current" | jq '{id,status,lab:.info.assetPath,message}'
 
 ### Giới hạn cần nhớ
 
-- Các con số trong danh mục cho biết tài nguyên đã đăng ký và tiêu chí có trong repo. Chưa chạy trọn 254 câu trên cluster thật. Lab dùng chart, CRD hoặc image bên ngoài có thể phụ thuộc mạng và phiên bản.
+- Các con số trong danh mục cho biết tài nguyên đã đăng ký và tiêu chí có trong repo. Chưa chạy trọn 290 câu trên cluster thật. Lab dùng chart, CRD hoặc image bên ngoài có thể phụ thuộc mạng và phiên bản.
 - `dataplane-001` đọc trace, không cài Cilium. `pressure-001` dùng số liệu sự cố mẫu cùng workload thật. `control-001` Q3 và `runtime-001` Q3 dùng hồ sơ mô phỏng. `csi-001` dùng hostpath để học snapshot nội bộ.
 - Docker Q5 kiểm tra file bằng `dockerd --validate`. Q16 mô phỏng lệnh Docker Content Trust. Với bài cần daemon thật, kiểm tra `docker info` trong terminal lab trước. Đã từng gặp tình trạng daemon trên jumphost không phản hồi dù Docker bên trong `kind-cluster` vẫn hoạt động.
 - K3s phục vụ thực hành thao tác và xử lý lỗi. Môi trường hiện tại không bao phủ toàn bộ vận hành kubeadm, HA control plane hoặc điều kiện thi chính thức.

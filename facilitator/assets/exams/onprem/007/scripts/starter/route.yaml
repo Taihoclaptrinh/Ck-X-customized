@@ -1,0 +1,20 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata: {name: orders}
+spec:
+  ingressClassName: unused
+  rules:
+  - host: orders.lab.test
+    http:
+      paths:
+      - path: /
+        pathType: Prefix
+        backend:
+          service: {name: api, port: {number: 80}}
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: isolate}
+spec:
+  podSelector: {matchLabels: {app: api}}
+  policyTypes: [Ingress]

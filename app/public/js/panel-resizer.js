@@ -28,10 +28,14 @@ class PanelResizer {
         
         // Try to restore previous panel width from localStorage
         const savedWidth = localStorage.getItem(this.storageKey);
-        if (savedWidth) {
-            this.leftPanel.style.width = savedWidth;
-            if (this.debug) console.log('Restored width from localStorage:', savedWidth);
-        }
+        const defaultWidth = this.container.clientWidth * 0.45;
+        const requestedWidth = savedWidth
+            ? (savedWidth.trim().endsWith('%')
+                ? this.container.clientWidth * parseFloat(savedWidth) / 100
+                : parseFloat(savedWidth))
+            : defaultWidth;
+        this.leftPanel.style.width = this.clampWidth(requestedWidth) + 'px';
+        if (this.debug && savedWidth) console.log('Restored width from localStorage:', this.leftPanel.style.width);
         
         this.divider.addEventListener('pointerdown', this.startDrag.bind(this));
         this.divider.addEventListener('pointermove', this.drag.bind(this));
@@ -59,9 +63,16 @@ class PanelResizer {
     drag(e) {
         if (!this.isDragging || e.pointerId !== this.pointerId) return;
 
-        const maxWidth = this.container.clientWidth - this.divider.offsetWidth - this.minRightWidth;
         const width = this.startLeftWidth + e.clientX - this.startX;
-        this.leftPanel.style.width = Math.max(this.minLeftWidth, Math.min(width, maxWidth)) + 'px';
+        this.leftPanel.style.width = this.clampWidth(width) + 'px';
+    }
+
+    clampWidth(width) {
+        const maxWidth = Math.min(
+            this.container.clientWidth * 0.7,
+            this.container.clientWidth - this.divider.offsetWidth - this.minRightWidth
+        );
+        return Math.max(this.minLeftWidth, Math.min(Number.isFinite(width) ? width : this.container.clientWidth * 0.45, maxWidth));
     }
 
     stopDrag() {
@@ -81,9 +92,9 @@ class PanelResizer {
     }
     
     resetPanels() {
-        // Reset to default width (30%)
-        this.leftPanel.style.width = '30%';
-        localStorage.setItem(this.storageKey, '30%');
+        // Reset to the roomier default width (45%).
+        this.leftPanel.style.width = this.clampWidth(this.container.clientWidth * 0.45) + 'px';
+        localStorage.setItem(this.storageKey, this.leftPanel.style.width);
         
         if (this.debug) {
             console.log('Panels reset to default width');
@@ -99,7 +110,7 @@ document.addEventListener('DOMContentLoaded', function() {
         leftPanelId: 'questionPanel',
         rightPanelId: 'vncPanel',
         containerId: 'mainContainer',
-        minLeftWidth: 200, // Minimum width for question panel
+        minLeftWidth: 280, // Keep long task descriptions readable
         minRightWidth: 300, // Minimum width for VNC panel
         storageKey: 'examPanelWidth',
     });

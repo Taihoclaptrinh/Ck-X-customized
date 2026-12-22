@@ -1,0 +1,8 @@
+Incident remote-site (independent of local-path)
+PV db-13 csi.driver=rbd.csi.ceph.com volumeHandle=rbd-13 accessModes=ReadWriteOnce
+VolumeAttachment node=w2 attached=true
+node-plugin w2 NodeStageVolume OK
+node-plugin w2 NodePublishVolume failed PermissionDenied target=/var/lib/kubelet/pods/abc/volumes/...
+kubelet FailedMount
+Recovery inventory: etcd snapshot 11:00; app-consistent database backup 10:15; no WAL archive.
+failure 11:23 UTC

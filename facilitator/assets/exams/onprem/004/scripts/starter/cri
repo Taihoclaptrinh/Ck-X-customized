@@ -1,0 +1,9 @@
+#!/bin/bash
+set -euo pipefail
+node=$(kubectl -n runtime get pods -l app=worker -o json | jq -er '[.items[] | select(.status.phase=="Running" and .metadata.deletionTimestamp==null)] | first.spec.nodeName')
+[[ $node =~ ^k3d-[a-z0-9-]+$ ]]
+case "$1" in
+  pods|ps|images) ;;
+  *) echo "Usage: ./cri pods|ps|images"; exit 2 ;;
+esac
+ssh -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null candidate@k8s-api-server docker exec "$node" k3s crictl "$1" -o json

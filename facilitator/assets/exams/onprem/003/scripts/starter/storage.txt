@@ -1,0 +1,16 @@
+lsblk -o NAME,TYPE,FSTYPE,UUID
+vda disk
+  vda1 part ext4 aa00-1111
+vdb disk
+  vdb2 part LVM2_member pvs-881
+    vg0-data lvm ext4 9a101337-2244-4175-88aa-01aa11224455
+pvs: /dev/vdb2 vg0 80g 16g
+lvs: data vg0 64g
+findmnt -T /srv/orders: / /dev/vda1 ext4 rw
+findmnt -T /mnt/rescue: /mnt/rescue /dev/mapper/vg0-data ext4 rw
+df -h: /dev/vda1 60G 19G 38G 34% /
+       /dev/mapper/vg0-data 64G 8G 53G 14% /mnt/rescue
+df -i: /dev/vda1 1000000 1000000 0 100% /
+       /dev/mapper/vg0-data 4000000 10000 3990000 1% /mnt/rescue
+du --inodes -x /srv/orders: 910002 /srv/orders/sessions
+journal: srv-orders.mount failed looking up UUID=old

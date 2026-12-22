@@ -1,0 +1,16 @@
+worker-7  4 vCPU   top -b -n1
+load average: 12.80, 9.92, 6.70
+Cpu(s): 7 us, 5 sy, 33 id, 55 wa
+PID S COMMAND   WCHAN
+708 D uploader  io_schedule   (11 threads in D)
+709 S agent     ep_poll
+710 R top       -
+free -m: Mem total=8192 used=5900 available=2075   Swap total=2048 used=318
+vmstat 1: r b si so wa
+          1 11 0 0 55
+          1 11 0 0 57
+dmesg -T: blk_update_request: I/O error, dev vdb, sector 1352
+collector (separate cgroup, two samples 10 s apart)
+cpu.stat    nr_periods=401 nr_throttled=58
+cpu.stat    nr_periods=501 nr_throttled=133
+memory.events oom=0 oom_kill=0

@@ -1,0 +1,20 @@
+{
+  "lab": "onprem-012",
+  "workerNodes": 1,
+  "answers": "assets/exams/onprem/012/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "On-prem 12 • Capstone • Pod xanh, checkout vẫn lỗi",
+    "problem": "Đi từ DNS và EndpointSlice tới quyền file trong container. Dùng bằng chứng để rollback đúng revision rồi xác minh từ client.",
+    "flow": [
+      "Từ DNS đến EndpointSlice",
+      "Từ HTTP status xuống Linux",
+      "Phục hồi và chứng minh đúng nội dung"
+    ],
+    "takeaway": "Trên ckad9999, chạy `cd /tmp/exam`. Làm theo thứ tự và giữ kết quả để chấm lại. Các lỗi nằm trong workload thật. Setup tạo lần lượt hai revision. Đợi file incident.json xuất hiện."
+  }
+}

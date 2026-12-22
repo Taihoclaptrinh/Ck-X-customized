@@ -1,0 +1,20 @@
+{
+  "lab": "onprem-009",
+  "workerNodes": 2,
+  "answers": "assets/exams/onprem/009/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "On-prem 09 • Scheduling • Rollout không có Ready",
+    "problem": "Gỡ FailedScheduling, tách startup khỏi readiness và tính số replica HPA từ request.",
+    "flow": [
+      "Có máy rảnh, Pod vẫn Pending",
+      "Kubelet có đang tự tạo vòng lặp restart?",
+      "HPA đề xuất nhiều hơn sức chứa"
+    ],
+    "takeaway": "Trên ckad9999, chạy `cd /tmp/exam`. Làm theo thứ tự và giữ kết quả để chấm lại. Dùng hai worker. HPA được chấm theo spec và mẫu metrics cố định."
+  }
+}

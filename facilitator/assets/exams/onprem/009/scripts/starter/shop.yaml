@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata: {name: shop}
+spec:
+  replicas: 2
+  strategy:
+    rollingUpdate: {maxSurge: 0, maxUnavailable: 2}
+  selector: {matchLabels: {app: shop}}
+  template:
+    metadata: {labels: {app: shop}}
+    spec:
+      nodeSelector: {pool: shop}
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+          - topologyKey: kubernetes.io/hostname
+            labelSelector: {matchLabels: {app: shop}}
+      containers:
+      - name: web
+        image: nginx:1.27-alpine
+        resources:
+          requests: {cpu: 90, memory: 32Mi}
+          limits: {cpu: 90, memory: 96Mi}
+        livenessProbe:
+          httpGet: {path: /live, port: 80}
+          periodSeconds: 5
+        readinessProbe:
+          httpGet: {path: /ready, port: 80}
+          periodSeconds: 3

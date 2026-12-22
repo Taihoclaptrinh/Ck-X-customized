@@ -529,6 +529,126 @@
         "warmUpTimeInSeconds": 300,
         "difficulty": "Hard",
         "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-001",
+        "assetPath": "assets/exams/onprem/001",
+        "name": "On-prem 01 • Linux • Load cao, CPU rảnh",
+        "category": "Other",
+        "description": "Phân biệt nghẽn I/O và quota CPU. Đọc cgroup, PID namespace và nạp lại cấu hình không làm mất tiến trình.",
+        "warmUpTimeInSeconds": 300,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-002",
+        "assetPath": "assets/exams/onprem/002",
+        "name": "On-prem 02 • Linux • Node mất liên lạc sau reboot",
+        "category": "Other",
+        "description": "Đọc hai lần boot, sửa thứ tự khởi động runtime, phân biệt lệch giờ với certificate hết hạn và lên kế hoạch vá kernel.",
+        "warmUpTimeInSeconds": 300,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-003",
+        "assetPath": "assets/exams/onprem/003",
+        "name": "On-prem 03 • Linux • Còn 38 GiB vẫn ENOSPC",
+        "category": "Other",
+        "description": "Lần theo partition, LVM và mount bị sai sau reboot. Sửa fstab mẫu và quyền đọc file cho tiến trình non-root.",
+        "warmUpTimeInSeconds": 300,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-004",
+        "assetPath": "assets/exams/onprem/004",
+        "name": "On-prem 04 • Runtime • Từ kubelet đến containerd",
+        "category": "Other",
+        "description": "Sửa lỗi kéo image rồi nối Pod UID với sandbox và container thật. Phân biệt lỗi CNI, OOM và eviction.",
+        "warmUpTimeInSeconds": 300,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-005",
+        "assetPath": "assets/exams/onprem/005",
+        "name": "On-prem 05 • Core • Job tồn tại nhưng không có Pod",
+        "category": "Other",
+        "description": "Khôi phục lịch đối soát bằng ServiceAccount, ConfigMap và Secret. Lần từ CronJob qua Job controller tới output.",
+        "warmUpTimeInSeconds": 300,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-006",
+        "assetPath": "assets/exams/onprem/006",
+        "name": "On-prem 06 • Network • VIP vào được, tải lớn bị treo",
+        "category": "Other",
+        "description": "Đọc route, bond, VLAN và bộ đếm ACL. Tính MTU cho VXLAN và xác định ai vận hành từng chặng.",
+        "warmUpTimeInSeconds": 300,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-007",
+        "assetPath": "assets/exams/onprem/007",
+        "name": "On-prem 07 • Network • Điều tra 503 qua Ingress",
+        "category": "Other",
+        "description": "Khôi phục đường từ DNS tới Pod qua Traefik, EndpointSlice và NetworkPolicy. Chứng minh client ngoài phạm vi bị chặn.",
+        "warmUpTimeInSeconds": 300,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-008",
+        "assetPath": "assets/exams/onprem/008",
+        "name": "On-prem 08 • Storage • Khôi phục sổ giao dịch",
+        "category": "Other",
+        "description": "Bảo vệ PV của StatefulSet, sao lưu dữ liệu tĩnh và khôi phục sang volume độc lập. Đọc lỗi CSI sau attach.",
+        "warmUpTimeInSeconds": 300,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-009",
+        "assetPath": "assets/exams/onprem/009",
+        "name": "On-prem 09 • Scheduling • Rollout không có Ready",
+        "category": "Other",
+        "description": "Gỡ FailedScheduling, tách startup khỏi readiness và tính số replica HPA từ request.",
+        "warmUpTimeInSeconds": 360,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-010",
+        "assetPath": "assets/exams/onprem/010",
+        "name": "On-prem 10 • Maintenance • Drain bị chặn",
+        "category": "Other",
+        "description": "Di chuyển workload khỏi một worker, giữ PDB và DaemonSet, đưa node trở lại sau bảo trì.",
+        "warmUpTimeInSeconds": 360,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-011",
+        "assetPath": "assets/exams/onprem/011",
+        "name": "On-prem 11 • Control plane • Quorum và phục hồi etcd",
+        "category": "Other",
+        "description": "Tính quorum, kiểm tra hạn certificate rồi tạo snapshot thật và phục hồi sang một instance độc lập.",
+        "warmUpTimeInSeconds": 300,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "onprem-012",
+        "assetPath": "assets/exams/onprem/012",
+        "name": "On-prem 12 • Capstone • Pod xanh, checkout vẫn lỗi",
+        "category": "Other",
+        "description": "Đi từ DNS và EndpointSlice tới quyền file trong container. Dùng bằng chứng để rollback đúng revision rồi xác minh từ client.",
+        "warmUpTimeInSeconds": 300,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
       }
     ]
   }

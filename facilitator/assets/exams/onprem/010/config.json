@@ -1,0 +1,20 @@
+{
+  "lab": "onprem-010",
+  "workerNodes": 2,
+  "answers": "assets/exams/onprem/010/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "On-prem 10 • Maintenance • Drain bị chặn",
+    "problem": "Di chuyển workload khỏi một worker, giữ PDB và DaemonSet, đưa node trở lại sau bảo trì.",
+    "flow": [
+      "Tạo dư địa trước khi bảo trì",
+      "Di chuyển theo Eviction API",
+      "Mở lại node và chuẩn bị thay worker"
+    ],
+    "takeaway": "Trên ckad9999, chạy `cd /tmp/exam`. Làm theo thứ tự và giữ kết quả để chấm lại. Chỉ drain Pod có label app=pay trên worker được chỉ định. Không dừng k3s."
+  }
+}

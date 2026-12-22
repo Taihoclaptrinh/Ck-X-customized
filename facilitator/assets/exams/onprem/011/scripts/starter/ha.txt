@@ -1,0 +1,12 @@
+Planned upgrade, kubeadm cluster, UTC 2026-12-22 10:00
+LB /readyz: cp1 OK, cp2 OK, cp3 timeout
+etcd member list: cp1 voter, cp2 voter, cp3 voter, cp4 learner
+endpoint health: cp1 healthy, cp2 healthy, cp3 timeout, cp4 catching up
+requested: stop cp2 for upgrade before recovering cp3
+cp3 journal: etcd rejected peer connection x509 certificate has expired
+cp3 openssl x509 -enddate:
+  apiserver.crt 2027-05-01
+  etcd/peer.crt 2026-12-20
+  etcd/server.crt 2027-01-01
+  etcd/ca.crt 2030-05-01
+NTP all nodes synchronized

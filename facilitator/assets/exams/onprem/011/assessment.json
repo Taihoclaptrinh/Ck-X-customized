@@ -1,0 +1,218 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "drill",
+      "machineHostname": "ckad9999",
+      "question": "**Có hai API server khỏe, được dừng một máy?**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `drill`. Đọc `ha.txt`. Ghi `voters`, `quorum`, `budget` số voter khỏe có thể dừng thêm, `cert` đường dẫn tương đối certificate gây lỗi và `decision` (go/hold) cho đề xuất nâng cấp.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "etcd recovery",
+        "TLS",
+        "Logging"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Loại learner khi tính đa số",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đúng certificate và quyết định",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "peer TLS → số voter khỏe → quorum → khả năng ghi",
+        "explanation": "Learner chưa có phiếu. Dừng cp2 chỉ còn một voter khỏe. Khôi phục peer certificate của cp3 theo quy trình PKI, kiểm tra endpoint health, member list và sao lưu trước khi nâng cấp lần lượt control plane rồi worker. API server truy cập etcd, controller manager và scheduler dùng API server.",
+        "reflection": "API không thể cam kết thay đổi mới vào etcd khi mất quorum. Controller không có desired state mới bền vững để tạo ReplicaSet hay Pod. Pod cũ có thể vẫn chạy trên worker."
+      },
+      "investigation": {
+        "mode": "Hồ sơ HA",
+        "path": "Peer TLS → Raft quorum → API ghi trạng thái → controller",
+        "steps": [
+          {
+            "title": "Đếm đúng người bỏ phiếu",
+            "command": "head -n 5 ha.txt",
+            "observe": "Tách member list khỏi endpoint health. Đa số là floor(tổng voter / 2) + 1. Đừng tính trên số máy hiện đang trả lời hoặc cộng learner."
+          },
+          {
+            "title": "Tìm đường TLS bị lỗi",
+            "command": "tail -n 7 ha.txt",
+            "observe": "Phân biệt peer giữa các thành viên với server phục vụ client và chứng chỉ API. Kiểm tra đồng hồ trước khi kết luận cert hết hạn."
+          }
+        ],
+        "predict": "Nếu LB vẫn thấy API server đang chạy nhưng etcd mất đa số thì một lần scale Deployment sẽ kẹt ở đâu?"
+      },
+      "knowledge": {
+        "title": "Quorum phụ thuộc tập thành viên có quyền biểu quyết",
+        "mechanism": "Raft cần đa số voter để cam kết thay đổi. Learner nhận dữ liệu nhưng chưa bỏ phiếu. Một đường TLS giữa peer bị lỗi có thể làm thành viên mất liên lạc ngay cả khi endpoint phục vụ client khác còn phản hồi. Số API server qua được health check không thay thế phép tính quorum.",
+        "example": "Với 5 voter, đa số là 3. Nếu 4 voter liên lạc tốt trong cùng nhóm, có thể mất thêm tối đa 1 voter trong nhóm đó trước khi mất đa số. Thêm một learner chưa tăng khả năng chịu lỗi.",
+        "diagnosis": "Ghép member list, trạng thái learner, endpoint health và log kết nối peer. Phân biệt cert giữa peer với cert cho client kết nối tới etcd. Đối chiếu hạn, CA, SAN và đồng hồ rồi đánh giá lại nhóm có thể đạt đồng thuận trước khi bảo trì.",
+        "sources": [
+          {
+            "label": "etcd 3.5 · Quorum",
+            "url": "https://etcd.io/docs/v3.5/faq/#what-is-failure-tolerance"
+          },
+          {
+            "label": "etcd 3.5 · Learner",
+            "url": "https://etcd.io/docs/v3.5/learning/design-learner/"
+          },
+          {
+            "label": "Kubernetes · Các chứng chỉ PKI",
+            "url": "https://kubernetes.io/docs/setup/best-practices/certificates/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "drill",
+      "machineHostname": "ckad9999",
+      "question": "**Chốt mốc trước triển khai**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `drill`. Dùng etcdctl trong Pod source đọc key /orders/release. Tạo snapshot `/work/before.db` bằng etcdctl snapshot save, xem etcdutl snapshot status với JSON. Ghi `revision` và `value` gốc vào `q2.txt`. Chỉ sau khi có snapshot, đặt key trên source thành `broken`.\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "etcd recovery",
+        "Storage",
+        "Pods"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Snapshot có revision khớp báo cáo",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Giữ giá trị cũ, source đã đổi",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "etcdctl → snapshot có hash → revision → ghi thay đổi",
+        "explanation": "Revision là mốc của keyspace, khác với số key hay phiên bản Kubernetes. Snapshot ở cùng PVC chỉ phục vụ diễn tập. Backup vận hành cần bản sao độc lập và kiểm tra khả năng restore.",
+        "reflection": "Chưa. Metadata giúp nhận diện mốc, kiểm tra hash khi restore giúp phát hiện hỏng file. Phải mở một instance từ dữ liệu đã khôi phục rồi đọc lại key mong đợi."
+      },
+      "investigation": {
+        "mode": "etcd độc lập",
+        "path": "Client → keyspace → snapshot có hash → thay đổi sau backup",
+        "steps": [
+          {
+            "title": "Xác nhận đúng đích",
+            "command": "kubectl -n drill exec source -- etcdctl endpoint status -w table",
+            "observe": "Lệnh chạy trong Pod source với loopback của Pod. Tránh nhắm vào control plane. Đọc key hiện hành và lưu value trước khi thay đổi."
+          },
+          {
+            "title": "Kiểm tra file vừa tạo",
+            "command": "kubectl -n drill exec source -- etcdutl snapshot status /work/before.db -w json",
+            "observe": "Ghi revision của bản sao. Phân biệt trường này với hash, tổng key và dung lượng. Chỉ ghi giá trị lỗi sau khi bước đọc snapshot thành công."
+          },
+          {
+            "title": "So mốc sau thay đổi",
+            "command": "kubectl -n drill exec source -- etcdctl get /orders/release -w json",
+            "observe": "So header.revision với revision snapshot. Dùng get --print-value-only để lấy giá trị thuần thay cho chuỗi base64 trong JSON."
+          }
+        ],
+        "predict": "Có hash và revision rồi, bạn đã biết chắc dịch vụ khởi động được từ backup chưa?"
+      },
+      "knowledge": {
+        "title": "Snapshot ghi lại trạng thái ở một revision",
+        "mechanism": "etcdctl nói chuyện với endpoint đang chạy. etcdutl đọc file snapshot ngoại tuyến để xem metadata. Revision phản ánh thứ tự các thay đổi của keyspace, khác với số key còn tồn tại, phiên bản phần mềm và Raft term.",
+        "example": "Nếu liên tục ghi đè cùng một key, revision vẫn tăng dù số key người dùng thấy không tăng. Một snapshot tạo trước lần ghi tiếp theo giữ trạng thái cũ tại thời điểm chụp. Ghi kèm giá trị chứng kiến để có cách kiểm tra sau phục hồi.",
+        "diagnosis": "Chọn đúng endpoint, ghi revision và hash của file, rồi so giá trị đọc được sau restore. Việc liệt kê metadata chưa chứng minh dữ liệu dùng được. Bản sao lưu chung một PVC với nguồn chỉ phục vụ diễn tập.",
+        "sources": [
+          {
+            "label": "etcd 3.5 · Snapshot",
+            "url": "https://etcd.io/docs/v3.5/tutorials/how-to-save-database/"
+          },
+          {
+            "label": "etcd 3.5 · Endpoint status và health",
+            "url": "https://etcd.io/docs/v3.5/tutorials/how-to-check-cluster-status/"
+          },
+          {
+            "label": "Kubernetes · Sao lưu etcd",
+            "url": "https://kubernetes.io/docs/tasks/administer-cluster/configure-upgrade-etcd/#backing-up-an-etcd-cluster"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "drill",
+      "machineHostname": "ckad9999",
+      "question": "**Khởi động bản phục hồi riêng**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `drill`. Đọc `recovery.yaml` trước. Từ source, dùng etcdutl restore snapshot vào đúng data-dir trống `/work/new` rồi mới apply recovery.yaml. Hai Pod dùng chung PVC nhưng data-dir khác nhau. Không thay /work/live. So sánh endpoint status và cùng key giữa hai Pod.",
+      "concepts": [
+        "etcd recovery",
+        "Storage",
+        "PVC",
+        "Pods"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Recovery có đúng giá trị trước thay đổi, source giữ broken",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Hai endpoint khỏe, đường dẫn và revision phục hồi đúng",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "snapshot → kiểm tra hash → data-dir mới → đọc độc lập",
+        "explanation": "Không chạy recovery trước khi restore vì etcd sẽ tự tạo data-dir. Hai tiến trình có loopback riêng và có thể cùng dùng cổng 2379. Với control plane thật còn phải xử lý membership, TLS và cache của watcher theo phiên bản etcd. Đây là khôi phục một keyspace độc lập.",
+        "reflection": "Controller có thể giữ cache từ revision mới hơn bản khôi phục. Cần kế hoạch xử lý watch, revision và membership theo phiên bản. Lab chỉ phục hồi instance riêng và không thao tác với datastore của k3s."
+      },
+      "investigation": {
+        "mode": "etcd độc lập",
+        "path": "Snapshot → data-dir trống → instance mới → đối chiếu key",
+        "steps": [
+          {
+            "title": "Xác nhận hai đường dữ liệu",
+            "command": "grep -E 'data-dir|claimName|mountPath' source.yaml recovery.yaml",
+            "observe": "Cùng PVC cho phép đọc file snapshot. Data-dir phải tách biệt. Hoàn thành restore trước khi Pod recovery tự khởi tạo thư mục."
+          },
+          {
+            "title": "Đọc tình trạng phục hồi",
+            "command": "kubectl -n drill get pods -o wide",
+            "observe": "Hai Pod phải dùng được cùng PVC local-path trên node tương thích. Nếu Pending xem Events, nếu CrashLoop xem logs recovery trước khi xử lý dữ liệu."
+          },
+          {
+            "title": "Đối chiếu hai nguồn đọc",
+            "command": "for p in source recovery; do echo \"$p\"; kubectl -n drill exec \"$p\" -- etcdctl get /orders/release --print-value-only; done",
+            "observe": "Đọc cùng tên key tại hai endpoint, sau đó so revision. Hai kết quả giống nhau có thể báo hiệu đã chụp sau khi ghi lỗi."
+          }
+        ],
+        "predict": "Điều gì quan trọng hơn khi phục hồi etcd của Kubernetes có nhiều client watch?"
+      },
+      "knowledge": {
+        "title": "Đưa snapshot vào một cluster logic mới",
+        "mechanism": "Restore dựng data directory từ snapshot và tái lập metadata thành viên để cụm phục hồi không vô tình gia nhập cụm cũ. Tiến trình phải khởi động từ đúng thư mục đã phục hồi. Mỗi Pod trong bài có loopback riêng nên có thể cùng dùng cổng client.",
+        "example": "Nguồn đã nhận thay đổi sau khi sao lưu. Nếu cả hai lệnh đọc cùng trả giá trị mới, hãy kiểm tra endpoint, thư mục và thời điểm tạo snapshot. Một endpoint healthy vẫn có thể là một database trống mới khởi tạo.",
+        "diagnosis": "So key, revision và endpoint health ở cả hai instance. Với Kubernetes thật, controller có thể đã thấy revision cao hơn bản phục hồi. Cần xử lý watch và cache theo quy trình của phiên bản etcd đang dùng, bên cạnh membership và TLS.",
+        "sources": [
+          {
+            "label": "etcd 3.5 · Disaster recovery",
+            "url": "https://etcd.io/docs/v3.5/op-guide/recovery/#restoring-a-cluster"
+          },
+          {
+            "label": "etcd 3.5 · Endpoint status và health",
+            "url": "https://etcd.io/docs/v3.5/tutorials/how-to-check-cluster-status/"
+          }
+        ]
+      }
+    }
+  ]
+}

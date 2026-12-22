@@ -1,0 +1,7 @@
+A kubelet FailedCreatePodSandBox: failed to setup network for sandbox:
+  plugin type="flannel" failed (add): failed to allocate for range 0: no IP addresses available in range set
+  crictl ps: no application container
+B Pod UID 12b restartCount=4 lastState.terminated.exitCode=137 reason=OOMKilled
+  memory.max=134217728; memory.events oom_kill: 3 -> 4; node MemoryPressure=False
+C Pod UID 60e phase=Failed reason=Evicted message="The node was low on resource: ephemeral-storage"
+  container exitCode=137; memory.events oom_kill: 0 -> 0; node DiskPressure=True

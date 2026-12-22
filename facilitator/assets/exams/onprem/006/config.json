@@ -1,0 +1,20 @@
+{
+  "lab": "onprem-006",
+  "workerNodes": 1,
+  "answers": "assets/exams/onprem/006/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "On-prem 06 • Network • VIP vào được, tải lớn bị treo",
+    "problem": "Đọc route, bond, VLAN và bộ đếm ACL. Tính MTU cho VXLAN và xác định ai vận hành từng chặng.",
+    "flow": [
+      "Ba mạng trên một node",
+      "Health check không tới controller",
+      "PMTU black hole giữa hai worker"
+    ],
+    "takeaway": "Trên ckad9999, chạy `cd /tmp/exam`. Làm theo thứ tự và giữ kết quả để chấm lại. Hồ sơ mạng mô phỏng của một DC riêng. Không thay đổi mạng máy thật."
+  }
+}

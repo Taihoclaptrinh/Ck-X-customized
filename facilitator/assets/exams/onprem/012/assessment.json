@@ -1,0 +1,230 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "checkout",
+      "machineHostname": "ckad9999",
+      "question": "**Từ DNS đến EndpointSlice**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `checkout`. Đợi `incident.json`. Từ client phân giải checkout.checkout.svc.cluster.local. Sửa duy nhất selector của Service checkout, giữ ClusterIP. Ghi `ip` ClusterIP, `port` cổng backend và `ready` số địa chỉ Ready vào `q1.txt`. HTTP còn lỗi, giữ hiện trạng cho Q2.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "DNS",
+        "Services",
+        "Readiness"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Service đúng, báo cáo đúng IP và port",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Có đúng hai địa chỉ Ready",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "DNS → ClusterIP → selector → 2 endpoints",
+        "explanation": "DNS chứng minh tên phân giải được. TCP probe chỉ xác nhận cổng mở. Hai địa chỉ Ready chưa chứng minh worker đọc được file.",
+        "reflection": "Có phản hồi HTTP nghĩa là đã đến một HTTP server. Đối chiếu log nginx với client và thời điểm gọi để biết có đúng backend. Phân biệt từ chối của ứng dụng với timeout tầng mạng."
+      },
+      "investigation": {
+        "mode": "Cluster thực hành",
+        "path": "Client → CoreDNS → Service → EndpointSlice → Pod",
+        "steps": [
+          {
+            "title": "Xác định có thể phân giải tên không",
+            "command": "kubectl -n checkout exec client -- nslookup checkout.checkout.svc.cluster.local",
+            "observe": "So IP nhận được với ClusterIP. Nếu khớp, không cần chỉnh CoreDNS để sửa selector."
+          },
+          {
+            "title": "Lần theo đích",
+            "command": "kubectl -n checkout get svc,pods -o wide --show-labels",
+            "observe": "So selector Service với label hiện tại của Pod. Hạn chế thay đổi ở tầng định tuyến, tránh vô tình rollout trước khi thu đủ bằng chứng."
+          },
+          {
+            "title": "So trạng thái trước và sau",
+            "command": "kubectl -n checkout get endpointslice -l kubernetes.io/service-name=checkout -o yaml",
+            "observe": "Đếm addresses có conditions.ready, đối chiếu với Pod IP. Chỉ sau khi có backend mới dùng HTTP status để phân tích bước tiếp."
+          }
+        ],
+        "predict": "Nếu request chuyển từ lỗi kết nối sang HTTP 403 sau sửa selector, đã có tiến bộ gì?"
+      },
+      "knowledge": {
+        "title": "Dùng một request để tìm tầng đầu tiên hoạt động sai",
+        "mechanism": "Tên DNS, danh sách backend và trạng thái của ứng dụng là các bằng chứng riêng. Với đường Service thông thường, client kết nối tới IP và port đã phân giải. Dataplane chọn một endpoint từ thông tin đã đồng bộ. TCP readiness chỉ cho thấy có thể mở kết nối tới cổng.",
+        "example": "Cùng một URL chuyển từ connection refused sang HTTP 500 sau khi sửa đường đi. Điều mới biết là có bên trả HTTP. Chưa thể khẳng định ứng dụng đích đã nhận request vì proxy trung gian cũng có thể sinh lỗi.",
+        "diagnosis": "Giữ nguyên client, Host, path và thời điểm đo. So ClusterIP, port, endpoint và access log. Nếu có nhiều replica, kiểm tra tất cả trước khi kết luận. Ghi lại quan sát trước khi thay đổi tiếp để không mất dấu lỗi ban đầu.",
+        "sources": [
+          {
+            "label": "Kubernetes · Debug Service",
+            "url": "https://kubernetes.io/docs/tasks/debug/debug-application/debug-service/"
+          },
+          {
+            "label": "Kubernetes · EndpointSlice",
+            "url": "https://kubernetes.io/docs/concepts/services-networking/endpoint-slices/#conditions"
+          },
+          {
+            "label": "Kubernetes · Cơ chế probe",
+            "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "checkout",
+      "machineHostname": "ckad9999",
+      "question": "**Từ HTTP status xuống Linux**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `checkout`. Trước rollback, từ client dùng wget -S gọi `http://checkout/index.html`. Lưu log lỗi nginx chứa tên file và lỗi hệ điều hành vào `error.txt`. Dùng stat theo symlink và ps kiểm tra UID của worker. Ghi `status` HTTP, `errno` dạng số, `mode` bát phân ba chữ số, `owner` UID file, `worker` tên user tiến trình con vào `q2.txt`.\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "Logs",
+        "ConfigMaps",
+        "Security context"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng HTTP status, errno và log thực tế",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đúng quyền, UID và worker",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "TCP Ready → GET → open(2) → EACCES → 403",
+        "explanation": "Master có thể chạy root nhưng worker đọc file bằng user nginx. 384 thập phân là 0600, chỉ owner đọc được. Không chmod trực tiếp volume ConfigMap. Cần sửa Pod template hoặc quay lại revision tốt.",
+        "reflection": "Shell exec có thể chạy bằng UID 0 trong khi nginx worker đã hạ quyền. Cùng đường dẫn và mount, hai UID khác nhau dẫn tới hai kết quả kiểm tra quyền khác nhau."
+      },
+      "investigation": {
+        "mode": "Cluster thực hành",
+        "path": "GET → nginx worker → symlink → kiểm tra quyền Linux",
+        "steps": [
+          {
+            "title": "Thu bằng chứng ở client",
+            "command": "kubectl -n checkout exec client -- wget -S -O- http://checkout/index.html",
+            "observe": "Lỗi HTTP ở bước này là dữ liệu cần giữ. So thời điểm gọi với log cả hai replica, không chỉ xem Pod đầu tiên."
+          },
+          {
+            "title": "Tìm system call lỗi",
+            "command": "kubectl -n checkout logs -l app=web --prefix --tail=100",
+            "observe": "Tìm path, errno và process liên quan. Ghi log vào file trước khi rollback. Nếu không thấy request, đối chiếu lại Service và Pod IP."
+          },
+          {
+            "title": "Tách link và file đích",
+            "command": "kubectl -n checkout exec deploy/web -- sh -c 'ps; ls -la /usr/share/nginx/html; stat -Lc \"%a %u\" /usr/share/nginx/html/index.html'",
+            "observe": "So user của master và worker. Mode hiển thị ở symlink không đại diện cho file đích. Đối chiếu bát phân với defaultMode thập phân."
+          }
+        ],
+        "predict": "Vì sao kubectl exec rồi cat được nội dung nhưng request người dùng lại bị từ chối?"
+      },
+      "knowledge": {
+        "title": "Từ request HTTP đến kiểm tra quyền trong kernel",
+        "mechanism": "Master NGINX và worker phục vụ request có thể mang UID khác nhau. Khi worker mở file, kernel lần theo các thư mục và symlink đến inode đích, xét quyền theo danh tính tiến trình. Quyền hiển thị trên symlink không nói đủ về file được đọc.",
+        "example": "Mode thập phân 416 trong JSON tương ứng 0640 bát phân. Owner có đọc ghi, nhóm có đọc. Một tiến trình khác nhóm có thể thất bại dù shell quản trị đọc được. Cần kiểm tra thêm quyền x trên tất cả thư mục cha.",
+        "diagnosis": "Đối chiếu user trong ps, UID và GID thực, stat -L và thông báo lỗi nginx có path tương ứng. Phân biệt quyền truy cập filesystem với lỗi do luật HTTP. Không kết luận chỉ từ mã trạng thái trình duyệt.",
+        "sources": [
+          {
+            "label": "NGINX · user của worker",
+            "url": "https://nginx.org/en/docs/ngx_core_module.html#user"
+          },
+          {
+            "label": "Linux man-pages · path_resolution(7)",
+            "url": "https://man7.org/linux/man-pages/man7/path_resolution.7.html"
+          },
+          {
+            "label": "Linux man-pages · inode(7)",
+            "url": "https://man7.org/linux/man-pages/man7/inode.7.html"
+          },
+          {
+            "label": "Kubernetes · Security context",
+            "url": "https://kubernetes.io/docs/tasks/configure-pod-container/security-context/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "checkout",
+      "machineHostname": "ckad9999",
+      "question": "**Phục hồi và chứng minh đúng nội dung**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `checkout`. Xem lịch sử và so sánh template các ReplicaSet. Ghi `good` là số revision tốt ban đầu vào `q3.txt`. Dùng rollout undo về revision đó, giữ hai replica và ConfigMap page. Từ client tải /index.html qua Service rồi lưu body nguyên byte vào `response.txt`. Nêu điểm mù của probe hiện tại.\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "Rollback",
+        "Deployments",
+        "ConfigMaps"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Khôi phục template tốt trong revision mới",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Kết quả lưu và request mới khớp dữ liệu ConfigMap",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "rollout undo → Pod template 0644 → GET → so sánh byte",
+        "explanation": "Rollback Deployment không hoàn tác Service hay nội dung ConfigMap. HTTP readiness cho đúng URL sẽ phát hiện 403. Smoke test so sánh body còn phát hiện được bản sai nội dung nhưng trả 200.",
+        "reflection": "Đối chiếu ConfigMap, file thực tế trên từng Pod, cách mount, cache và endpoint. Deployment rollback khôi phục Pod template, không tua ngược nội dung của object khác có cùng tên."
+      },
+      "investigation": {
+        "mode": "Cluster thực hành",
+        "path": "Revision tốt → ReplicaSet → rollout → request → so byte",
+        "steps": [
+          {
+            "title": "Tìm thay đổi nhỏ nhất",
+            "command": "kubectl -n checkout get rs -o json | jq '.items[] | {name:.metadata.name,revision:.metadata.annotations[\"deployment.kubernetes.io/revision\"],volumes:.spec.template.spec.volumes}'",
+            "observe": "Sắp xếp theo revision, so mode với kết quả stat. Không dựa vào thứ tự kubectl liệt kê. Ghi revision tốt trước khi undo."
+          },
+          {
+            "title": "Đợi rollout hoàn tất",
+            "command": "kubectl -n checkout rollout status deploy/web --timeout=180s",
+            "observe": "Theo dõi việc thay thế cả hai replica. Rollback có thể tái sử dụng ReplicaSet cũ nhưng số revision của Deployment tiếp tục tăng."
+          },
+          {
+            "title": "Đo lại từ nơi phát hiện lỗi",
+            "command": "kubectl -n checkout exec client -- wget -T 5 -qO- http://checkout/index.html",
+            "observe": "Lưu nguyên byte output, tránh echo tự thêm newline. So nội dung ConfigMap mà ứng dụng phải trả. Kiểm tra endpoint vẫn đúng sau đổi Pod."
+          }
+        ],
+        "predict": "Nếu sau rollback trả 200 nhưng nội dung cũ thì kiểm tra tiếp lớp nào?"
+      },
+      "knowledge": {
+        "title": "Rollback khôi phục phần nào của hệ thống?",
+        "mechanism": "Deployment lưu lịch sử qua ReplicaSet. Khi quay lại revision cũ, controller áp lại Pod template tương ứng. Những object có vòng đời riêng như Service và ConfigMap tham chiếu theo tên không tự quay lại nội dung cũ.",
+        "example": "Revision tốt từng dùng ConfigMap page với nội dung A. Nếu page bị sửa thành B rồi mới rollback, Pod mới có thể vẫn nhận B. HTTP 200 chỉ xác nhận request được xử lý thành công ở mức giao thức.",
+        "diagnosis": "Đợi rollout hoàn tất, đối chiếu EndpointSlice, đọc file trong từng replica và gọi lại từ client ban đầu. So byte với dữ liệu mong đợi, chú ý newline. Để rollback cấu hình có thể dự đoán hơn, cân nhắc dùng tên ConfigMap gắn với từng phiên bản.",
+        "sources": [
+          {
+            "label": "Kubernetes · Rollback Deployment",
+            "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-back-a-deployment"
+          },
+          {
+            "label": "Kubernetes · ConfigMap volume",
+            "url": "https://kubernetes.io/docs/concepts/configuration/configmap/#mounted-configmaps-are-updated-automatically"
+          },
+          {
+            "label": "Kubernetes · Cơ chế probe",
+            "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/"
+          }
+        ]
+      }
+    }
+  ]
+}

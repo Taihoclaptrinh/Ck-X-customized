@@ -1,0 +1,20 @@
+{
+  "lab": "onprem-005",
+  "workerNodes": 1,
+  "answers": "assets/exams/onprem/005/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "On-prem 05 • Core • Job tồn tại nhưng không có Pod",
+    "problem": "Khôi phục lịch đối soát bằng ServiceAccount, ConfigMap và Secret. Lần từ CronJob qua Job controller tới output.",
+    "flow": [
+      "FailedCreate trước khi vào scheduler",
+      "Sửa nguồn cấu hình đúng tầng",
+      "Chứng minh bản sửa bằng lần chạy mới"
+    ],
+    "takeaway": "Trên ckad9999, chạy `cd /tmp/exam`. Làm theo thứ tự và giữ kết quả để chấm lại. Chạy Job thủ công từ template, giữ lịch ở trạng thái suspend."
+  }
+}

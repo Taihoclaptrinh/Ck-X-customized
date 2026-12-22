@@ -1,0 +1,229 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "scale",
+      "machineHostname": "ckad9999",
+      "question": "**Có máy rảnh, Pod vẫn Pending**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `scale`. Đọc Events, node labels và taints. Sửa `shop.yaml` rồi apply. Dùng request CPU 200m, limit 500m, giữ memory, nodeSelector và hard anti-affinity theo hostname. Thêm toleration Equal chỉ cho dedicated=shop:NoSchedule. Hai Pod phải được gán lên hai worker khác nhau. Chưa cần Ready.",
+      "concepts": [
+        "Scheduling",
+        "Taints",
+        "Anti affinity"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng ngân sách CPU, selector và toleration hẹp",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Giữ ràng buộc và phân bố trên hai worker",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "nodeSelector → taint → request → anti-affinity",
+        "explanation": "Toleration chỉ cho phép xếp lịch. Request được so với phần allocatable còn lại sau các request đã đặt. Anti-affinity bắt buộc tách hostname. Lab bắt đầu với maxUnavailable 2 để thay được cả hai Pod lỗi. Câu sau sẽ thu hẹp ngân sách gián đoạn.",
+        "reflection": "Node trong pool vẫn từ chối Pod không có toleration phù hợp. Toleration mở khả năng vào node, còn selector và anti-affinity tiếp tục giới hạn vị trí."
+      },
+      "investigation": {
+        "mode": "Hai worker",
+        "path": "Pod Pending → scheduler lọc node → request → phân bố",
+        "steps": [
+          {
+            "title": "Đọc từng lý do bị loại",
+            "command": "kubectl -n scale describe pods -l app=shop",
+            "observe": "Tìm FailedScheduling. Số node trong các nhóm lý do không nhất thiết cộng lại thành tổng node. Một node có thể vi phạm nhiều điều kiện."
+          },
+          {
+            "title": "Dựng bảng node khả dụng",
+            "command": "kubectl get nodes -o json | jq '.items[]|{node:.metadata.name,pool:.metadata.labels.pool,taints:.spec.taints,cpu:.status.allocatable.cpu}'",
+            "observe": "Lọc pool rồi kiểm tra taint và toleration. Allocatable là trần, cần trừ request đã đặt. 1 CPU bằng 1000m."
+          },
+          {
+            "title": "Xác nhận scheduler đã xong",
+            "command": "kubectl -n scale get pods -l app=shop -o wide",
+            "observe": "Đối chiếu cột NODE của hai Pod mới. Node đã gán nhưng READY 0/1 là một lỗi ở bước sau. Đợi Pod cũ Terminating biến mất."
+          }
+        ],
+        "predict": "Nếu chỉ tăng CPU của máy mà bỏ qua taint thì điều gì còn chặn?"
+      },
+      "knowledge": {
+        "title": "Scheduler loại node trước khi chấm điểm",
+        "mechanism": "Scheduler lọc các node không đáp ứng ràng buộc bắt buộc, sau đó mới chấm điểm các ứng viên còn lại. nodeSelector yêu cầu nhãn phù hợp, toleration cho phép đi qua taint tương ứng, còn hard anti-affinity có thể loại cả miền topology đã chứa Pod cùng nhóm.",
+        "example": "Ba node có tổng cộng 6 CPU trống nhưng chỉ một node có nhãn zone=blue. Nếu hai replica cần zone đó và bắt buộc khác hostname, tối đa một replica chạy được. Thêm CPU vào node blue hiện tại không tạo thêm hostname.",
+        "diagnosis": "Lập bảng mỗi node một dòng với nhãn, taint, request đã cấp và Pod đang chiếm miền topology. So request mới với allocatable còn lại. Đọc FailedScheduling theo từng node, vì số lượng theo các lý do có thể chồng lên nhau.",
+        "sources": [
+          {
+            "label": "Kubernetes · Scheduler",
+            "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/kube-scheduler/"
+          },
+          {
+            "label": "Kubernetes · Taints và tolerations",
+            "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/taint-and-toleration/"
+          },
+          {
+            "label": "Kubernetes · Pod anti-affinity",
+            "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#inter-pod-affinity-and-anti-affinity"
+          },
+          {
+            "label": "Kubernetes · Requests và limits",
+            "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-requests-are-scheduled"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "scale",
+      "machineHostname": "ckad9999",
+      "question": "**Kubelet có đang tự tạo vòng lặp restart?**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `scale`. Dựa trên Events và log nginx, sửa cả liveness và readiness về HTTP / port 80. Thêm startupProbe cùng URL, periodSeconds 2, failureThreshold 15. Giữ maxSurge 0, hạ maxUnavailable xuống 1 và giải thích vì sao không dùng 0 unavailable với hai hostname hiện có.",
+      "concepts": [
+        "Probes",
+        "Rolling updates"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Ba probe đúng và đủ ngân sách startup",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Rollout hoàn tất trên hai replica",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "startup → liveness và readiness → rollout",
+        "explanation": "Startup cho phép khoảng 30 giây trước khi kết luận lỗi. Liveness thất bại liên tiếp dẫn đến restart. Readiness sai làm backend mất điều kiện phục vụ. Khi chỉ có hai vị trí, cần giải phóng một vị trí trước khi tạo bản thay thế.",
+        "reflection": "Pod có thể chạy liên tục mà vẫn không Ready. Service thông thường loại endpoint đó khỏi traffic. Liveness thất bại đủ ngưỡng mới khiến kubelet khởi động lại container."
+      },
+      "investigation": {
+        "mode": "Hai worker",
+        "path": "Container start → startup gate → liveness và readiness → rollout",
+        "steps": [
+          {
+            "title": "Tìm bên chủ động dừng container",
+            "command": "kubectl -n scale get events --sort-by=.lastTimestamp",
+            "observe": "Ghép Unhealthy với Killing theo cùng tên Pod. Phân biệt probe trả mã HTTP với timeout hoặc connection refused."
+          },
+          {
+            "title": "Kiểm tra đường dẫn thật",
+            "command": "kubectl -n scale logs -l app=shop --tail=12 --prefix",
+            "observe": "Tìm user agent kube-probe và path lỗi. Chọn path phục vụ được. Khi startup probe chưa pass, kubelet trì hoãn liveness và readiness."
+          },
+          {
+            "title": "Theo dõi hai revision",
+            "command": "kubectl -n scale get rs,pods -o wide",
+            "observe": "So số Pod cũ còn hoạt động với số Pod mới Ready. Với hard anti-affinity, mỗi hostname chỉ chứa một Pod cùng nhãn dù CPU còn dư."
+          }
+        ],
+        "predict": "Nếu readiness sai nhưng liveness đúng thì restartCount và traffic thay đổi thế nào?"
+      },
+      "knowledge": {
+        "title": "Phân biệt khởi động chậm, mất khả năng phục vụ và tiến trình bị treo",
+        "mechanism": "Nếu có startup probe, kubelet đợi nó thành công rồi mới thực hiện liveness và readiness. Readiness quyết định điều kiện phục vụ traffic thông thường. Liveness hoặc startup thất bại đủ số lần có thể khiến container bị khởi động lại theo chính sách.",
+        "example": "Probe mỗi 4 giây với ngưỡng 10 lần cho ngân sách khởi động xấp xỉ 40 giây. Sau khi khởi động, nếu readiness gọi một URL sai còn liveness đúng, Pod vẫn có thể Running, không Ready và không tăng restartCount.",
+        "diagnosis": "Ghép event Unhealthy và Killing với access log của cùng Pod. Khi rollout, xem maxSurge, maxUnavailable và số vị trí thực sự khả dụng. Nếu không có chỗ đặt bản mới và cấm mất dù chỉ một replica, rollout có thể phải đợi vô hạn.",
+        "sources": [
+          {
+            "label": "Kubernetes · Cơ chế probe",
+            "url": "https://kubernetes.io/docs/concepts/configuration/liveness-readiness-startup-probes/"
+          },
+          {
+            "label": "Kubernetes · RollingUpdate",
+            "url": "https://kubernetes.io/docs/concepts/workloads/controllers/deployment/#rolling-update-deployment"
+          },
+          {
+            "label": "Kubernetes · Pod anti-affinity",
+            "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#inter-pod-affinity-and-anti-affinity"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "scale",
+      "machineHostname": "ckad9999",
+      "question": "**HPA đề xuất nhiều hơn sức chứa**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `scale`. Theo `metrics.txt` ghi `avg_pct`, `desired` (làm tròn lên trước giới hạn), `capacity` theo hard anti-affinity vào `q3.txt`. Tạo HPA shop nhắm Deployment shop, CPU Utilization 60%, min 2, max bằng capacity hiện tại để tránh Pod Pending.\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "Autoscaling",
+        "Resource requests",
+        "Scheduling"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng phép tính và trần vật lý",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "HPA đúng target và giới hạn",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "300m / 400m → 75% → ceil(2 × 75/60) → 3 → giới hạn 2",
+        "explanation": "CPU utilization lấy request làm mẫu số. Trần tạm này khóa số replica ở 2, chưa có khả năng scale out. Muốn mở trần phải bổ sung worker phù hợp hoặc thay đổi ràng buộc phân bố sau khi đánh giá rủi ro.",
+        "reflection": "Utilization giảm một nửa còn 37,5%. Phép tính thô ra ceil(2 × 37,5 / 60) = 2. Tuy vậy request lớn hơn có thể khiến scheduler khó tìm node hơn."
+      },
+      "investigation": {
+        "mode": "Metrics mẫu · HPA thật",
+        "path": "CPU dùng → chia request → HPA đề xuất → giới hạn → scheduler",
+        "steps": [
+          {
+            "title": "Đọc mẫu cố định",
+            "command": "cat metrics.txt",
+            "observe": "Đổi về millicore trước. Với các Pod có cùng request, lấy tổng CPU dùng chia tổng request rồi đổi sang phần trăm. Limit không nằm ở mẫu số."
+          },
+          {
+            "title": "Tính nhu cầu chưa chặn",
+            "command": "kubectl -n scale get deploy shop -o yaml",
+            "observe": "Tính ceil(số replica hiện tại × utilization thực / target). Kiểm tra số hostname hợp lệ trước khi chọn maxReplicas."
+          },
+          {
+            "title": "Đọc quyết định của HPA",
+            "command": "kubectl -n scale describe hpa shop",
+            "observe": "Tìm AbleToScale, ScalingActive và ScalingLimited. HPA đang đọc số liệu thật nên có thể khác mẫu tính tay. Unknown khác với 0%."
+          }
+        ],
+        "predict": "Nếu tăng gấp đôi CPU request, cùng mức dùng, tỷ lệ sẽ thay đổi ra sao?"
+      },
+      "knowledge": {
+        "title": "Từ utilization tới replica thực sự chạy được",
+        "mechanism": "Với HPA CPU kiểu Utilization, mức sử dụng được so với CPU request. Khi mẫu hợp lệ và bỏ qua các cơ chế làm dịu, số replica đề xuất là làm tròn lên của số replica hiện tại nhân tỷ lệ giữa chỉ số đo được và mục tiêu.",
+        "example": "Bốn replica có cùng request 250m và dùng trung bình 200m. Utilization là 80%. Mục tiêu 50% cho đề xuất làm tròn lên của 4 × 80 / 50, tức 7. Nếu maxReplicas là 6 và chỉ có 5 vị trí hợp lệ, mong muốn và số Pod chạy được sẽ khác nhau.",
+        "diagnosis": "So currentMetrics, desiredReplicas, điều kiện ScalingLimited và Events của Pod Pending. Nếu chỉ số Unknown, kiểm tra nguồn metrics và request trước. Mẫu tĩnh trong bài không dự đoán chính xác quyết định tức thời của HPA đang chạy.",
+        "sources": [
+          {
+            "label": "Kubernetes · Thuật toán HPA",
+            "url": "https://kubernetes.io/docs/concepts/workloads/autoscaling/horizontal-pod-autoscale/#algorithm-details"
+          },
+          {
+            "label": "Kubernetes · Requests và limits",
+            "url": "https://kubernetes.io/docs/concepts/configuration/manage-resources-containers/#how-pods-with-resource-requests-are-scheduled"
+          },
+          {
+            "label": "Kubernetes · Pod anti-affinity",
+            "url": "https://kubernetes.io/docs/concepts/scheduling-eviction/assign-pod-node/#inter-pod-affinity-and-anti-affinity"
+          }
+        ]
+      }
+    }
+  ]
+}

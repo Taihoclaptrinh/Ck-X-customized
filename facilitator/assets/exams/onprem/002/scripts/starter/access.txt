@@ -1,0 +1,10 @@
+UTC at bastion: 2026-12-22T10:00:00Z
+ssh -G ops-w2: hostname=10.7.0.12 user=ops port=2222
+ss -lnt: LISTEN 0 128 10.7.0.12:2222
+sudo -l -U ops: (root) /usr/bin/systemctl restart chrony.service
+journalctl -b -u kubelet after manual restart:
+x509: certificate has expired or is not yet valid: current time 2026-12-22T09:48:00Z is before 2026-12-22T09:55:00Z
+openssl x509: notBefore=Dec 22 09:55:00 2026 GMT  notAfter=Dec 22 09:55:00 2027 GMT
+timedatectl: System clock synchronized: no
+chronyc sources: ^? 10.7.0.2 reach 0
+ACL: deny udp from 10.7.0.12 to 10.7.0.2 port 123

@@ -1,0 +1,221 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Race khi boot**\n\n`cd /tmp/exam` trên `ckad9999`. So sánh hai lần boot trong `boot.txt`. Viết drop-in `10-runtime.conf` có [Unit] với quan hệ phụ thuộc bắt buộc và thứ tự với containerd.service. Thêm [Service] để tự khởi động lại khi lỗi sau 5s. Dùng một dòng riêng cho mỗi directive. Trong `q1.txt` ghi `gap_ms` từ lúc dial lỗi đến runtime ready và `reload` là động từ systemctl để đọc lại unit.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "systemd",
+        "Logging",
+        "CRI"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng dependency, thứ tự và retry",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Đúng khoảng thời gian và thao tác nạp unit",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "boot → dependency → READY=1 → kubelet",
+        "explanation": "Requires kéo service vào transaction. After quy định thứ tự. Type=notify khiến systemd đợi thông báo sẵn sàng. Trên máy thật cần daemon-reload rồi start lại kubelet và đọc journal của boot hiện tại. Retry không sửa được endpoint sai.",
+        "reflection": "After không tự yêu cầu start containerd. Requires cùng After giúp kéo dependency vào và chờ startup. Nếu runtime khởi động nhưng sai đường dẫn socket, vẫn cần sửa endpoint chứ không chỉ retry."
+      },
+      "investigation": {
+        "mode": "Hồ sơ Ubuntu",
+        "path": "Boot → systemd transaction → runtime socket → kubelet",
+        "steps": [
+          {
+            "title": "Đọc quan hệ phụ thuộc",
+            "command": "head -n 9 boot.txt",
+            "observe": "Phân biệt kéo một unit vào cùng transaction với xếp thứ tự sau khi cả hai đã được yêu cầu. Kiểm tra cách containerd báo đã sẵn sàng."
+          },
+          {
+            "title": "Dựng timeline",
+            "command": "grep -E 'journalctl|^\\[' boot.txt",
+            "observe": "Chia log theo boot, dùng mốc monotonic trong cùng boot. So thời điểm dial với thời điểm runtime ready. Một service active bây giờ vẫn có thể khởi động quá trễ."
+          },
+          {
+            "title": "Chọn cách phục hồi",
+            "command": "grep -E 'Restart|Active|status' boot.txt",
+            "observe": "Xác định vì sao kubelet không tự thử lại sau khi socket xuất hiện. Tách việc đọc lại unit khỏi việc khởi động tiến trình."
+          }
+        ],
+        "predict": "Nếu chỉ thêm After mà containerd bị disable, lần boot sau có chắc chạy được không?"
+      },
+      "knowledge": {
+        "title": "Ba câu hỏi riêng khi một service khởi động",
+        "mechanism": "Requires xác định unit nào cần được kích hoạt cùng. After sắp xếp thứ tự khi cả hai unit có mặt trong giao dịch. Type quyết định lúc systemd coi khởi động xong. Với notify, tiến trình phải báo READY=1. Restart điều khiển việc thử lại sau lỗi.",
+        "example": "Nếu A gọi socket lúc 1,8 giây còn B báo sẵn sàng lúc 3,0 giây, cửa sổ lỗi là 1.200 ms. Việc B hiện active khi bạn đăng nhập sau đó không giải thích được A đã thấy gì lúc boot.",
+        "diagnosis": "Dùng journalctl -b -u kubelet -u containerd -o short-monotonic để ghép timeline trong một boot. Chọn -b -1 khi cần so boot trước và journal còn lưu. Sau daemon-reload, kiểm tra lại unit hiệu lực và trạng thái tiến trình riêng biệt.",
+        "sources": [
+          {
+            "label": "systemd.unit · Requires và After",
+            "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html#After="
+          },
+          {
+            "label": "systemd.service · Service readiness",
+            "url": "https://www.freedesktop.org/software/systemd/man/latest/systemd.service.html#Type="
+          },
+          {
+            "label": "journalctl · Chọn boot",
+            "url": "https://www.freedesktop.org/software/systemd/man/latest/journalctl.html#--boot="
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**TLS sau khi kubelet lên lại**\n\n`cd /tmp/exam` trên `ckad9999`. Đọc `access.txt`. Ghi `ssh_port`, `unit` được phép restart qua sudo (gồm .service), `offset_s` = giờ node trừ giờ chuẩn tính bằng giây, `protocol` (tcp/udp) và `port` của luồng phải mở tới time server.\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "systemd",
+        "TLS",
+        "Logging"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng SSH và phạm vi sudo",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Xác định lệch giờ và ACL",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "ACL → NTP → clock → hiệu lực TLS",
+        "explanation": "Node chậm 12 phút. Chứng chỉ đã có hiệu lực theo bastion. Mở đúng luồng, xác minh chronyc tracking và timedatectl trước khi nghĩ tới rotate. Restart chrony đơn thuần không thay đổi ACL.",
+        "reflection": "Certificate mới thường cũng có mốc bắt đầu hiệu lực. Nếu node còn chậm giờ, nó vẫn có thể từ chối cert mới. Sau khi khôi phục NTP, kiểm tra offset và log TLS cùng lúc."
+      },
+      "investigation": {
+        "mode": "Hồ sơ Ubuntu",
+        "path": "SSH → quyền sudo → NTP → đồng hồ → TLS",
+        "steps": [
+          {
+            "title": "Phân biệt kết nối và đặc quyền",
+            "command": "head -n 4 access.txt",
+            "observe": "Ghép user và port trong cấu hình client với địa chỉ listen. So command được sudo cho phép đến mức đường dẫn executable và tên unit."
+          },
+          {
+            "title": "Đặt hai đồng hồ lên cùng trục UTC",
+            "command": "grep -E 'bastion|x509|notBefore' access.txt",
+            "observe": "So thời gian thực với cả hai biên hiệu lực. Khi tính độ lệch, chú ý chiều phép trừ mà đề yêu cầu."
+          },
+          {
+            "title": "Kiểm tra nguồn giờ",
+            "command": "tail -n 3 access.txt",
+            "observe": "Reach bằng 0 cho biết không có phản hồi hợp lệ gần đây. So IP server với rule ACL, xét cả giao thức và chiều gói."
+          }
+        ],
+        "predict": "Vì sao đổi certificate ngay lúc này có thể tái diễn lỗi?"
+      },
+      "knowledge": {
+        "title": "Kiểm tra đường thời gian trước khi thay certificate",
+        "mechanism": "Khi xác minh chứng chỉ, máy kiểm tra so đồng hồ của chính nó với notBefore và notAfter. SSH vào được chỉ chứng minh một đường quản trị hoạt động. NTP dùng đường riêng, còn sudo chỉ cấp quyền chạy đúng lệnh trong chính sách.",
+        "example": "Đồng hồ chuẩn đang là 08:00 UTC, node ghi 07:56, certificate bắt đầu lúc 07:58. Node chậm 240 giây và thấy cert còn 120 giây mới hợp lệ. Hai khoảng này trả lời hai câu hỏi khác nhau.",
+        "diagnosis": "Trong chronyc sources, Reach là thanh ghi 8 bit hiển thị bát phân. 377 nghĩa là tám lần gần nhất đều có phản hồi hợp lệ. Reach 0 cần đối chiếu đường đi, ACL, dịch vụ và log. Dùng chronyc tracking để đánh giá đồng bộ sau sửa.",
+        "sources": [
+          {
+            "label": "chrony · sources và tracking",
+            "url": "https://chrony-project.org/doc/4.6/chronyc.html"
+          },
+          {
+            "label": "OpenSSL · Kiểm tra hiệu lực chứng chỉ",
+            "url": "https://docs.openssl.org/3.0/man1/openssl-verification-options/"
+          },
+          {
+            "label": "OpenBSD · ssh(1), tùy chọn -G",
+            "url": "https://man.openbsd.org/ssh.1#G"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "default",
+      "machineHostname": "ckad9999",
+      "question": "**Cửa sổ vá kernel**\n\n`cd /tmp/exam` trên `ckad9999`. Đọc `patch.txt`. Ghi `running`, `target` (đầy đủ phiên bản), `reboot` (yes/no để chạy target theo quy trình boot), `device` đang báo lỗi, `return` (cordoned/uncordoned ngay khi thấy lỗi).\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "systemd",
+        "Logging",
+        "Eviction"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Phân biệt package đã cài và kernel đang chạy",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Quyết định bảo trì theo kernel log",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "package → boot → kernel log → quyết định nhận tải",
+        "explanation": "rc chỉ còn cấu hình. Kiểm tra repository và bản vá bằng apt-cache policy, mô phỏng apt-get -s upgrade trước cửa sổ bảo trì. Sau drain và reboot, đối chiếu uname -r, journalctl -b -k, dmesg, đồng bộ giờ và trạng thái Ready. Khoanh vùng lỗi NVMe trước uncordon.",
+        "reflection": "Giữ cordon. Ready chỉ phản ánh các kiểm tra kubelet đang báo. Cần đánh giá đường lưu trữ, log lỗi theo khoảng thời gian và kiểm tra đọc ghi trên vùng thử riêng trước khi trả tải."
+      },
+      "investigation": {
+        "mode": "Hồ sơ Ubuntu",
+        "path": "Package → bootloader → kernel đang chạy → node nhận tải",
+        "steps": [
+          {
+            "title": "Đọc trạng thái gói",
+            "command": "head -n 7 patch.txt",
+            "observe": "Tách dòng uname đang chạy khỏi danh sách dpkg. Chỉ so phiên bản của những package có trạng thái installed. Đừng chọn số lớn nhất ngay lập tức."
+          },
+          {
+            "title": "Đọc cửa kiểm soát sau boot",
+            "command": "tail -n 4 patch.txt",
+            "observe": "Dịch vụ time sync active chưa đủ xác nhận đồng hồ đã đồng bộ. So kernel log với yêu cầu trả node cho scheduler."
+          }
+        ],
+        "predict": "Nếu kubelet báo Ready nhưng I/O timeout lặp lại thì nên đưa workload dữ liệu trở về chưa?"
+      },
+      "knowledge": {
+        "title": "Kernel được cài và kernel đang phục vụ workload",
+        "mechanism": "Package manager ghi nhận các phiên bản đã cài trên đĩa. Bootloader chọn kernel khi máy khởi động. uname -r cho biết kernel hiện chạy. Trạng thái ii của dpkg cho biết đã cài, rc thường là đã gỡ nhưng còn cấu hình.",
+        "example": "Nếu máy đang dùng bản 40, bản 42 có trạng thái ii, bản 44 là rc thì không thể chọn bản 44 chỉ vì số lớn hơn. Ngay cả sau reboot, cần đối chiếu lại phiên bản thực với đích đã phê duyệt.",
+        "diagnosis": "Tách ba quyết định gồm có cần reboot, có đủ khả năng di chuyển tải và có an toàn để nhận tải lại. Đọc journalctl -b -k hoặc dmesg, kiểm tra đồng bộ giờ và Node conditions. Trong container, uname có thể phản ánh kernel dùng chung của host.",
+        "sources": [
+          {
+            "label": "Ubuntu · dpkg-query(1)",
+            "url": "https://manpages.ubuntu.com/manpages/jammy/en/man1/dpkg-query.1.html"
+          },
+          {
+            "label": "Ubuntu Server · Cập nhật tự động",
+            "url": "https://documentation.ubuntu.com/server/how-to/software/automatic-updates/"
+          },
+          {
+            "label": "Kubernetes · Node status",
+            "url": "https://kubernetes.io/docs/reference/node/node-status/"
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,221 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "ledger",
+      "machineHostname": "ckad9999",
+      "question": "**FailedCreate trước khi vào scheduler**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `ledger`. Xem `kubectl -n ledger describe job incident`, Events và `reconcile.yaml`. Khôi phục danh tính thiếu, tắt tự mount token trên ServiceAccount. Không cấp Role hay sửa Job. Giữ Job incident để tìm lỗi kế tiếp.",
+      "concepts": [
+        "Jobs",
+        "Service accounts",
+        "Pods"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng ServiceAccount và tắt automount",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Controller tạo được Pod của incident",
+          "verificationScriptFile": "q1_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        }
+      ],
+      "afterVerify": {
+        "path": "Job controller → API admission → Pod → scheduler",
+        "explanation": "Controller gửi yêu cầu tạo Pod nhưng admission không tìm thấy ServiceAccount. Chưa có Pod để scheduler xếp lịch. Controller sẽ thử lại. Token API không cần cho việc kubelet nạp biến môi trường từ Secret.",
+        "reflection": "Scheduler cần một Pod đã được API chấp nhận và chưa bind. Ở đây admission từ chối ngay yêu cầu tạo Pod của Job controller, nên scheduler chưa có đối tượng để xử lý."
+      },
+      "investigation": {
+        "mode": "Cluster thật",
+        "path": "Job → controller → admission → Pod → scheduler",
+        "steps": [
+          {
+            "title": "Tìm object chưa xuất hiện",
+            "command": "kubectl -n ledger get cronjob,job,pods",
+            "observe": "Đừng giả định có Pod để lấy log. Nếu Job tồn tại mà danh sách Pod trống, đọc Events trên Job."
+          },
+          {
+            "title": "Đọc lý do API từ chối",
+            "command": "kubectl -n ledger describe job incident",
+            "observe": "Xem FailedCreate và đối chiếu serviceAccountName trong template với danh tính namespace. Kiểm tra service account thật trước khi cấp bất kỳ quyền nào."
+          },
+          {
+            "title": "Quan sát vòng lặp controller",
+            "command": "kubectl -n ledger get pods -l job-name=incident -o wide",
+            "observe": "Sau khi khôi phục danh tính, controller thử lại với backoff. Có Pod là tiến bộ dù container chưa chạy."
+          }
+        ],
+        "predict": "Vì sao xem log scheduler đầu tiên sẽ không tìm được lỗi này?"
+      },
+      "knowledge": {
+        "title": "Khi Job tồn tại nhưng chưa có Pod để xếp lịch",
+        "mechanism": "API server lưu Job rồi Job controller tạo yêu cầu tạo Pod từ template. Trên cluster dùng ServiceAccount admission, danh tính được kiểm tra trong namespace của Pod trước khi lưu. Chỉ sau khi có Pod chưa gán node thì scheduler mới có việc để làm.",
+        "example": "Một ServiceAccount tên audit trong namespace test không thỏa tham chiếu audit của Pod namespace live. Tắt automountServiceAccountToken giúp tránh tự gắn token, nhưng Pod vẫn cần ServiceAccount hợp lệ.",
+        "diagnosis": "Nếu không tìm thấy Pod, xem Events của Job và phân biệt FailedCreate với FailedScheduling. Nếu Pod đã xuất hiện sau khi sửa, chuyển sang Events của Pod. Đừng cấp quyền API rộng chỉ vì ứng dụng cần nhận một biến từ Secret.",
+        "sources": [
+          {
+            "label": "Kubernetes · ServiceAccount admission",
+            "url": "https://kubernetes.io/docs/reference/access-authn-authz/service-accounts-admin/#serviceaccount-admission-controller"
+          },
+          {
+            "label": "Kubernetes · Job",
+            "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/"
+          },
+          {
+            "label": "Kubernetes · Cluster architecture",
+            "url": "https://kubernetes.io/docs/concepts/architecture/"
+          }
+        ]
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "ledger",
+      "machineHostname": "ckad9999",
+      "question": "**Sửa nguồn cấu hình đúng tầng**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `ledger`. So sánh Pod incident với các key hiện có. Sửa `reconcile.yaml` rồi apply vào CronJob. REGION phải đọc key có sẵn của schedule, TOKEN từ bank. Cấm chạy chồng lịch, giữ suspend và backoffLimit 0. Không sửa dữ liệu để chiều theo template cũ.",
+      "concepts": [
+        "ConfigMaps",
+        "Secrets",
+        "CronJobs"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "REGION và TOKEN đều tham chiếu đúng key",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Giữ lịch tạm dừng, không chồng lấn hoặc retry",
+          "verificationScriptFile": "q2_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "Pod đã được xếp lịch → kubelet tra key → CreateContainerConfigError",
+        "explanation": "Đến đây scheduler đã làm xong. Sửa CronJob chỉ ảnh hưởng Job mới. Forbid kiểm soát những lần chạy do cùng CronJob lên lịch, không khóa mọi Job do người vận hành tạo thủ công.",
+        "reflection": "Job đang tồn tại giữ template riêng. Kubelet vẫn tìm key mà Pod cũ yêu cầu. Tạo một lần chạy mới từ CronJob vừa sửa để kiểm tra đúng bản thay đổi."
+      },
+      "investigation": {
+        "mode": "Cluster thật",
+        "path": "CronJob template → Job template → kubelet → env → process",
+        "steps": [
+          {
+            "title": "Tìm key bị yêu cầu",
+            "command": "kubectl -n ledger describe pods -l job-name=incident",
+            "observe": "Đọc Waiting reason và message, đối chiếu tên object với key bên trong. Missing key khác missing object."
+          },
+          {
+            "title": "Kiểm tra dữ liệu mà không in token",
+            "command": "kubectl -n ledger get cm/schedule secret/bank -o json | jq '.items[] | {name:.metadata.name,keys:(.data|keys)}'",
+            "observe": "Phân biệt ConfigMap và Secret. Không in giá trị token khi chỉ cần xác nhận tên key. Sửa nguồn sinh ra các Job tiếp theo."
+          },
+          {
+            "title": "Đối chiếu hai bản sao",
+            "command": "kubectl -n ledger get cronjob reconcile -o yaml",
+            "observe": "Theo đường jobTemplate.spec.template.spec đến env và serviceAccountName. concurrencyPolicy nằm trên CronJob, backoffLimit nằm trên Job."
+          }
+        ],
+        "predict": "Nếu chỉ sửa CronJob, vì sao Pod của incident chưa tự đổi biến môi trường?"
+      },
+      "knowledge": {
+        "title": "Từ khóa cấu hình tới biến trong tiến trình",
+        "mechanism": "Template của CronJob được chép khi tạo Job. Job lại tạo Pod từ template của mình. Trên node, kubelet giải quyết các tham chiếu env trước khi khởi động container. Với key bắt buộc, object tồn tại nhưng sai tên key vẫn có thể làm container chờ.",
+        "example": "ConfigMap có key zone, ứng dụng muốn biến tên AREA. env.name là AREA, còn configMapKeyRef.key phải là zone. Hai tên này có thể khác. Với Secret, xem danh sách tên key là đủ cho bước đối chiếu.",
+        "diagnosis": "Xác định object nào phải thay đổi để lần chạy sau đúng. Sửa CronJob không viết lại Job cũ. concurrencyPolicy kiểm soát các Job do cùng lịch tạo, còn backoffLimit thuộc từng Job và xử lý thất bại theo cơ chế riêng.",
+        "sources": [
+          {
+            "label": "Kubernetes · ConfigMap trong Pod",
+            "url": "https://kubernetes.io/docs/concepts/configuration/configmap/#using-configmaps-as-environment-variables"
+          },
+          {
+            "label": "Kubernetes · Secret",
+            "url": "https://kubernetes.io/docs/concepts/configuration/secret/#using-secrets-as-environment-variables"
+          },
+          {
+            "label": "Kubernetes · CronJob",
+            "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#concurrency-policy"
+          }
+        ]
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "ledger",
+      "machineHostname": "ckad9999",
+      "question": "**Chứng minh bản sửa bằng lần chạy mới**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `ledger`. Tạo Job `replay` từ CronJob đã sửa. Đợi hoàn thành. Ghi `job_uid` lấy từ controller ownerReference của Pod replay và `node` thực thi vào `q3.txt`. Giữ log duy nhất dòng settled:sg. Vì sao incident vẫn lỗi?\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "concepts": [
+        "CronJobs",
+        "Jobs",
+        "Logs"
+      ],
+      "verification": [
+        {
+          "id": "1",
+          "description": "Job hoàn thành, đúng cấu hình và output",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 15
+        },
+        {
+          "id": "2",
+          "description": "Owner UID và node khớp",
+          "verificationScriptFile": "q3_s2.sh",
+          "expectedOutput": "0",
+          "weightage": 20
+        }
+      ],
+      "afterVerify": {
+        "path": "CronJob template → Job mới → Pod → node → log",
+        "explanation": "Job cũ giữ bản sao Pod template trước khi sửa. Job thủ công lấy bản sao mới ngay cả khi lịch bị suspend. Đối chiếu UID tránh nhầm giữa hai Job trùng tên đã bị tạo lại.",
+        "reflection": "So ownerReference.uid với UID của Job hiện tại và ghi nhận thời gian tạo. Tên có thể dùng lại. Completed chỉ xác nhận tiến trình kết thúc thành công theo quy tắc Job."
+      },
+      "investigation": {
+        "mode": "Cluster thật",
+        "path": "CronJob → Job chạy tay → Pod UID → node → stdout",
+        "steps": [
+          {
+            "title": "Đọc template trước khi chạy",
+            "command": "kubectl -n ledger create job replay --from=cronjob/reconcile --dry-run=client -o yaml",
+            "observe": "So env, ServiceAccount, restartPolicy và backoffLimit. Đây mới là YAML dự kiến, chưa tạo Job."
+          },
+          {
+            "title": "Theo vết từ kết quả",
+            "command": "kubectl -n ledger get pod -l job-name=replay -o json | jq '.items[] | {phase:.status.phase,node:.spec.nodeName,owners:.metadata.ownerReferences}'",
+            "observe": "Chọn Pod Succeeded, so UID của controller owner với metadata.uid của Job. Đọc log để kiểm tra kết quả nghiệp vụ."
+          }
+        ],
+        "predict": "Nếu cùng tên replay được tạo lại, bằng chứng nào giúp tránh dùng log cũ?"
+      },
+      "knowledge": {
+        "title": "Tách bằng chứng controller khỏi kết quả nghiệp vụ",
+        "mechanism": "Một lần chạy có ba lớp bằng chứng. Job lưu số lần hoàn thành, Pod mang ownerReference và tên node, tiến trình tạo output. Tạo Job thủ công từ CronJob lấy template hiện hành mà không cần đợi lịch định kỳ.",
+        "example": "Hai Job có thể lần lượt mang tên report. Pod từ lượt trước còn trong hệ thống thu log có thể khiến truy vấn theo tên trả nhầm kết quả. UID trong ownerReference xác định chính xác đời Job đã tạo Pod.",
+        "diagnosis": "Từ Pod Succeeded, tìm owner có controller=true và so UID với Job hiện tại. Đối chiếu log mong đợi và miền dữ liệu đã xử lý. Exit 0 vẫn có thể đi cùng báo cáo rỗng hoặc sai môi trường.",
+        "sources": [
+          {
+            "label": "Kubernetes · Owner references",
+            "url": "https://kubernetes.io/docs/concepts/overview/working-with-objects/owners-dependents/#owner-references-in-object-specifications"
+          },
+          {
+            "label": "Kubernetes · Job",
+            "url": "https://kubernetes.io/docs/concepts/workloads/controllers/job/"
+          },
+          {
+            "label": "Kubernetes · CronJob",
+            "url": "https://kubernetes.io/docs/concepts/workloads/controllers/cron-jobs/#concurrency-policy"
+          }
+        ]
+      }
+    }
+  ]
+}

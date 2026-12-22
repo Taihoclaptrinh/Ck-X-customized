@@ -1,0 +1,20 @@
+{
+  "lab": "onprem-002",
+  "workerNodes": 1,
+  "answers": "assets/exams/onprem/002/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "On-prem 02 • Linux • Node mất liên lạc sau reboot",
+    "problem": "Đọc hai lần boot, sửa thứ tự khởi động runtime, phân biệt lệch giờ với certificate hết hạn và lên kế hoạch vá kernel.",
+    "flow": [
+      "Race khi boot",
+      "TLS sau khi kubelet lên lại",
+      "Cửa sổ vá kernel"
+    ],
+    "takeaway": "Trên ckad9999, chạy `cd /tmp/exam`. Làm theo thứ tự và giữ kết quả để chấm lại. Hồ sơ Ubuntu mô phỏng. Chỉ sửa bản sao trong thư mục bài tập."
+  }
+}
