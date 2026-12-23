@@ -390,7 +390,23 @@ function updateQuestionDropdown(questionsArray, dropdownMenu, currentId, onQuest
         a.className = 'dropdown-item';
         a.href = '#';
         a.dataset.question = question.id;
-        a.textContent = `Question ${question.id}`;
+        const label = document.createElement('span');
+        label.className = 'd-block fw-semibold';
+        label.textContent = `Question ${question.id}`;
+        a.appendChild(label);
+
+        const summary = String(question.content || '')
+            .split(/\n\s*\n/)
+            .map(block => block.replace(/<[^>]*>/g, ' ').replace(/[*#`]/g, '').replace(/\s+/g, ' ').trim())
+            .filter(block => block && !/^(Tự kiểm tra|Phỏng vấn)\b/i.test(block))
+            .slice(0, 2)
+            .join(' · ');
+        if (summary) {
+            const summaryElement = document.createElement('span');
+            summaryElement.className = 'd-block small text-muted text-wrap';
+            summaryElement.textContent = summary.length > 180 ? `${summary.slice(0, 177)}…` : summary;
+            a.appendChild(summaryElement);
+        }
         
         // Add flag icon if question is flagged
         if (question.flagged) {

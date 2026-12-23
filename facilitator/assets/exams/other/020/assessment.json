@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "services",
       "machineHostname": "ckad9999",
-      "question": "**DNS đúng nhưng gọi thất bại**\n\n**Mục tiêu trong namespace `services`**\nSo sánh Service api, Pod labels và EndpointSlice trong services. Sửa selector của Service để chọn app=api, giữ cổng 5678. Từ clients/front kiểm tra response api qua FQDN.\n\n**Bắt đầu**\nĐọc `kubectl -n services get pods --show-labels` và `kubectl -n services describe svc api`. Tên DNS có thể phân giải được ngay cả khi Service chưa trỏ đến Pod nào.\n\n**Tự kiểm tra**\nKiểm tra `kubectl -n services get endpointslice -l kubernetes.io/service-name=api`. Sau đó chạy `kubectl -n clients exec front -- curl -fsS --max-time 4 http://api.services.svc.cluster.local:5678`.",
+      "question": "**DNS đúng nhưng gọi thất bại**\n\n**Yêu cầu trong `services`**\n• So sánh Service api, Pod labels và EndpointSlice trong services.\n• Sửa selector của Service để chọn app=api, giữ cổng 5678.\n• Từ clients/front kiểm tra response api qua FQDN.\n\n**Cách thực hiện**\nĐọc `kubectl -n services get pods --show-labels` và `kubectl -n services describe svc api`. Tên DNS có thể phân giải được ngay cả khi Service chưa trỏ đến Pod nào.\n\n**Tự kiểm tra**\nKiểm tra `kubectl -n services get endpointslice -l kubernetes.io/service-name=api`. Sau đó chạy `kubectl -n clients exec front -- curl -fsS --max-time 4 http://api.services.svc.cluster.local:5678`.\n\n**Phỏng vấn** — Khi nào bạn sẽ điều tra CoreDNS trước selector?",
+      "afterVerify": {"path": "DNS → ClusterIP → EndpointSlice → Pod api", "explanation": "DNS có thể trả đúng địa chỉ Service khi selector chưa chọn được backend. EndpointSlice giúp tách hai lỗi này."},
       "concepts": [
         "services",
         "DNS",
@@ -31,7 +32,8 @@
       "id": "2",
       "namespace": "services",
       "machineHostname": "ckad9999",
-      "question": "**Chặn nhầm namespace**\n\n**Mục tiêu trong namespace `services`**\nTạo NetworkPolicy protect ở services, chọn app=api. Chỉ cho role=frontend từ clients vào TCP 5678. Guest đúng namespace nhưng sai role, impostor đúng role nhưng sai namespace đều phải bị chặn.\n\n**Bắt đầu**\nXem `kubectl get ns --show-labels`. Dùng NetworkPolicy loại Ingress tại namespace đích. Đặt namespaceSelector và podSelector trong cùng một phần tử from.\n\n**Tự kiểm tra**\nChạy `kubectl -n clients exec front -- curl -fsS --max-time 4 http://api.services.svc.cluster.local:5678`. Thử lại từ clients/guest và services/impostor. Chỉ front nhận được nội dung api.",
+      "question": "**Chặn nhầm namespace**\n\n**Yêu cầu trong `services`**\n• Tạo NetworkPolicy protect ở services, chọn app=api.\n• Chỉ cho role=frontend từ clients vào TCP 5678.\n• Guest đúng namespace nhưng sai role, impostor đúng role nhưng sai namespace đều phải bị chặn.\n\n**Cách thực hiện**\nTrong cùng một phần tử `spec.ingress[].from[]`, kết hợp namespaceSelector và podSelector. Dùng label `kubernetes.io/metadata.name` để chọn tên namespace.\n\nXem `kubectl get ns --show-labels`. Dùng NetworkPolicy loại Ingress tại namespace đích. Đặt namespaceSelector và podSelector trong cùng một phần tử from.\n\n**Tự kiểm tra**\nChạy `kubectl -n clients exec front -- curl -fsS --max-time 4 http://api.services.svc.cluster.local:5678`. Thử lại từ clients/guest và services/impostor. Chỉ front nhận được nội dung api.\n\n**Phỏng vấn** — Guest và impostor giúp phát hiện hai lỗi nào?",
+      "afterVerify": {"path": "Nguồn đúng namespace và role → TCP 5678 → api", "explanation": "Hai selector cùng một phần tử from là điều kiện AND. Tách thành hai phần tử sẽ mở rộng tập nguồn."},
       "concepts": [
         "network policies",
         "labels"
@@ -57,7 +59,8 @@
       "id": "3",
       "namespace": "clients",
       "machineHostname": "ckad9999",
-      "question": "**Giữ DNS khi khóa egress**\n\n**Mục tiêu trong namespace `clients`**\nTạo outbound tại clients cho role=frontend. Chỉ cho TCP 5678 đến app=api trong services và DNS UDP/TCP 53 tới k8s-app=kube-dns ở kube-system. front không được gọi other. guest vẫn phải gọi được other để loại trừ lỗi backend.\n\n**Bắt đầu**\nGiữ protect. Tạo NetworkPolicy loại Egress cho Pod nguồn. Tách rule DNS và rule API để tránh mở port cho sai đích.\n\n**Tự kiểm tra**\nKiểm tra lại `kubectl -n clients exec front -- curl -fsS --max-time 4 http://api.services.svc.cluster.local:5678`. Sau đó chạy `kubectl -n clients exec front -- curl --max-time 4 http://other.services.svc.cluster.local:5678`. Thay front bằng guest để đối chứng.",
+      "question": "**Giữ DNS khi khóa egress**\n\n**Yêu cầu trong `clients`**\n• Tạo outbound tại clients cho role=frontend.\n• Chỉ cho TCP 5678 đến app=api trong services và DNS UDP/TCP 53 tới k8s-app=kube-dns ở kube-system. front không được gọi other. guest vẫn phải gọi được other để loại trừ lỗi backend.\n\n**Cách thực hiện**\nGiữ protect. Tạo NetworkPolicy loại Egress cho Pod nguồn. Tách rule DNS và rule API để tránh mở port cho sai đích.\n\n**Tự kiểm tra**\nKiểm tra lại `kubectl -n clients exec front -- curl -fsS --max-time 4 http://api.services.svc.cluster.local:5678`. Sau đó chạy `kubectl -n clients exec front -- curl --max-time 4 http://other.services.svc.cluster.local:5678`. Thay front bằng guest để đối chứng.\n\n**Phỏng vấn** — Vì sao chỉ cho phép UDP 53 có thể chưa đủ?",
+      "afterVerify": {"path": "front → DNS 53 → api:5678 • guest → other", "explanation": "Egress giới hạn Pod nguồn. Cần giữ đường DNS để tách lỗi phân giải khỏi lỗi kết nối TCP."},
       "concepts": [
         "network policies",
         "DNS"

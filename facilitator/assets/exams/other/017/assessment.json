@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "mesh",
       "machineHostname": "ckad9999",
-      "question": "**Đưa workload vào mesh**\n\n**Mục tiêu trong namespace `mesh`**\nBật injection trên namespace mesh. Recreate Pod của billing, checkout và audit bằng rollout restart. Xác nhận proxy Ready và checkout gọi được billing. Giữ plain không có proxy.\n\n**Bắt đầu**\nXem `kubectl -n mesh get deploy,pods,sa`. Sau khi bật injection trên namespace, chỉ rollout lại ba Deployment đã nêu. Pod plain là đối chứng.\n\n**Tự kiểm tra**\nKiểm tra cột READY của ba workload và chạy `kubectl -n mesh exec deploy/checkout -c checkout -- curl -i http://billing:5678/pay`. Đợi HTTP 200 trước Q2.",
+      "question": "**Đưa workload vào mesh**\n\n**Yêu cầu trong `mesh`**\n• Bật injection trên namespace mesh.\n• Recreate Pod của billing, checkout và audit bằng rollout restart.\n• Xác nhận proxy Ready và checkout gọi được billing.\n• Giữ plain không có proxy.\n\n**Cách thực hiện**\nXem `kubectl -n mesh get deploy,pods,sa`. Sau khi bật injection trên namespace, chỉ rollout lại ba Deployment đã nêu. Pod plain là đối chứng.\n\n**Tự kiểm tra**\nKiểm tra cột READY của ba workload và chạy `kubectl -n mesh exec deploy/checkout -c checkout -- curl -i http://billing:5678/pay`. Đợi HTTP 200 trước Q2.\n\n**Phỏng vấn** — Vì sao chỉ gắn label namespace chưa đủ?",
+      "afterVerify": {"path": "Nhãn mesh → Pod mới → proxy → billing", "explanation": "Proxy được chèn lúc tạo Pod. Giữ client plain ngoài mesh làm đối chứng cho bước kiểm tra mTLS."},
       "concepts": [
         "Istio",
         "sidecar injection"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "mesh",
       "machineHostname": "ckad9999",
-      "question": "**Bắt buộc mTLS**\n\n**Mục tiêu trong namespace `mesh`**\nTạo PeerAuthentication billing chỉ chọn app=billing và đặt STRICT. Checkout phải nhận 200. Dùng Pod plain gọi cùng URL và quan sát kết nối HTTP bị đóng.\n\n**Bắt đầu**\nTạo PeerAuthentication với spec.selector.matchLabels và spec.mtls.mode. Chỉ đổi chế độ của billing.\n\n**Tự kiểm tra**\nSo sánh `kubectl -n mesh exec deploy/checkout -c checkout -- curl -i http://billing:5678/pay` với `kubectl -n mesh exec plain -- curl -i --max-time 6 http://billing:5678/pay`. Kết nối của plain bị đóng trước khi nhận HTTP.",
+      "question": "**Bắt buộc mTLS**\n\n**Yêu cầu trong `mesh`**\n• Tạo PeerAuthentication billing chỉ chọn app=billing và đặt STRICT.\n• Checkout phải nhận 200.\n• Dùng Pod plain gọi cùng URL và quan sát kết nối HTTP bị đóng.\n\n**Cách thực hiện**\nTạo PeerAuthentication với spec.selector.matchLabels và spec.mtls.mode. Chỉ đổi chế độ của billing.\n\n**Tự kiểm tra**\nSo sánh `kubectl -n mesh exec deploy/checkout -c checkout -- curl -i http://billing:5678/pay` với `kubectl -n mesh exec plain -- curl -i --max-time 6 http://billing:5678/pay`. Kết nối của plain bị đóng trước khi nhận HTTP.\n\n**Phỏng vấn** — Làm sao phân biệt lỗi bắt tay TLS và HTTP 403?",
+      "afterVerify": {"path": "Checkout có proxy → mTLS → billing • plain → bị từ chối", "explanation": "STRICT yêu cầu kết nối được xác thực bằng chứng chỉ mesh. Lỗi có thể xuất hiện trước khi có mã trạng thái HTTP."},
       "concepts": [
         "Istio",
         "PeerAuthentication",
@@ -57,7 +59,8 @@
       "id": "3",
       "namespace": "mesh",
       "machineHostname": "ckad9999",
-      "question": "**Giới hạn theo danh tính**\n\n**Mục tiêu trong namespace `mesh`**\nTạo AuthorizationPolicy billing cho app=billing. Chỉ principal cluster.local/ns/mesh/sa/checkout được GET /pay. Audit gọi cùng URL, checkout POST /pay hoặc GET /admin đều phải nhận 403.\n\n**Bắt đầu**\nGiữ STRICT ở Q2. Trong một rule ALLOW, kết hợp from.source.principals với to.operation.methods và paths để giới hạn đồng thời ba điều kiện.\n\n**Tự kiểm tra**\nThử `kubectl -n mesh exec deploy/checkout -c checkout -- curl -i http://billing:5678/pay`. Sau đó đổi checkout thành audit ở cả tên Deployment và container. Thử riêng POST và /admin từ checkout để phân biệt lỗi quyền với lỗi TLS.",
+      "question": "**Giới hạn theo danh tính**\n\n**Yêu cầu trong `mesh`**\n• Tạo AuthorizationPolicy billing cho app=billing.\n• Chỉ principal cluster.local/ns/mesh/sa/checkout được GET /pay.\n• Audit gọi cùng URL, checkout POST /pay hoặc GET /admin đều phải nhận 403.\n\n**Cách thực hiện**\nĐối chiếu ServiceAccount của Pod checkout với principal. Dùng `http://billing:5678/pay` từ cả hai client, chỉ đổi một điều kiện ở mỗi lần thử.\n\nGiữ STRICT ở Q2. Trong một rule ALLOW, kết hợp from.source.principals với to.operation.methods và paths để giới hạn đồng thời ba điều kiện.\n\n**Tự kiểm tra**\nThử `kubectl -n mesh exec deploy/checkout -c checkout -- curl -i http://billing:5678/pay`. Sau đó đổi checkout thành audit ở cả tên Deployment và container. Thử riêng POST và /admin từ checkout để phân biệt lỗi quyền với lỗi TLS.\n\n**Phỏng vấn** — Vì sao audit bị 403 dù đã có sidecar?",
+      "afterVerify": {"path": "mTLS → principal → GET /pay → billing", "explanation": "Principal, method và path phải cùng khớp trong một rule ALLOW. Client khác có chứng chỉ hợp lệ vẫn có thể bị chặn."},
       "concepts": [
         "Istio",
         "AuthorizationPolicy",

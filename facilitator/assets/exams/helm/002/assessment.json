@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Đặt hợp đồng cho values**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nXem chart web và values.yaml. Thêm web/values.schema.json theo JSON Schema draft-07. Bắt buộc replicas nguyên 1–4, stage chỉ dev hoặc prod. Chạy `helm lint web --strict` và thử render với giá trị ngoài miền.\n\n**Verify** — Mặc định và hai biên hợp lệ, từ chối sai kiểu, thiếu giá trị và ngoài miền.",
+      "question": "**Đặt hợp đồng cho values**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Mục tiêu là chặn values sai trước khi gửi manifest lên cluster. Đọc `web/values.yaml` rồi tạo `web/values.schema.json` cạnh nó. Dùng JSON Schema draft-07, root là object.\n\n**2.** Khai báo required gồm replicas và stage. Trong properties đặt replicas kiểu integer từ 1 đến 4, stage kiểu string chỉ nhận dev hoặc prod. Giữ các key mặc định khác.\n\n**Tự kiểm tra** — `helm lint web --strict` và `helm template check web --set replicas=4,stage=prod` phải thành công. Thử riêng `--set replicas=0`, `--set stage=qa`, `--set replicas=null` và `--set-string replicas=2`, đều phải lỗi.\n\n**Phỏng vấn** — Tại sao chuỗi số 2 khác số nguyên 2 trong values?",
       "concepts": [
         "Helm",
         "Charts",
@@ -28,7 +28,7 @@
       "id": "2",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Phát hiện giá trị bị hardcode bằng render**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nSửa web/templates/web.yaml để spec.replicas và env STAGE lấy từ .Values.replicas và .Values.stage. Tạo prod.yaml bên ngoài chart đặt replicas 3 và stage prod. So sánh `helm template blue web` với `helm template green web -f prod.yaml`. Không đổi mặc định.\n\n**Verify** — Render mặc định dev/1, prod/3 và override CLI prod/2.",
+      "question": "**Phát hiện giá trị bị hardcode bằng render**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Trong Deployment của `web/templates/web.yaml`, tìm hai giá trị cố định. Cho spec.replicas đọc `.Values.replicas` dạng số và biến STAGE đọc `.Values.stage` dạng chuỗi. Giữ mặc định trong chart.\n\n**2.** Tạo `/tmp/exam/prod.yaml` với replicas 3, stage prod. So sánh `helm template blue web` và `helm template green web -f prod.yaml`. Chưa deploy.\n\n**Tự kiểm tra** — Mặc định là 1/dev, prod là 3/prod. Thêm `--set replicas=2` vào lệnh green phải cho 2/prod.\n\n**Phỏng vấn** — Nếu helm get values đúng nhưng Deployment sai thì kiểm tra phần nào của chart?",
       "concepts": [
         "Helm",
         "Values files"
@@ -51,7 +51,7 @@
       "id": "3",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Promote phiên bản đã đóng gói**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nĐổi version chart thành 1.1.0, giữ appVersion. Lint rồi package ngay tại /tmp/exam. Dùng gói web-1.1.0.tgz để upgrade --install release blue mặc định và green với prod.yaml, trong shop. Dùng --atomic --wait, xem helm get values và rollout.\n\n**Verify** — Gói hợp lệ, hai release deployed đúng phiên bản, Pod sẵn sàng với cấu hình riêng.",
+      "question": "**Promote phiên bản đã đóng gói**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Trong `web/Chart.yaml` đổi version thành 1.1.0, giữ appVersion 1.27.5. Chạy `helm lint web --strict -f prod.yaml` và `helm package web`.\n\n**2.** Dùng cùng file `web-1.1.0.tgz` cho hai release bằng `helm upgrade --install` với `-n shop --atomic --wait`. Blue dùng tên `blue` và mặc định. Green dùng tên `green` và thêm `-f prod.yaml`.\n\n**Tự kiểm tra** — Xem `helm list -n shop` rồi `kubectl -n shop get deploy blue green`. Cần blue 1/1, green 3/3, STAGE lần lượt dev và prod.\n\n**Phỏng vấn** — Tại sao nên chuyển cùng một gói giữa các môi trường?",
       "concepts": [
         "Helm",
         "Chart packaging",

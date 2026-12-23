@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Kết nối Application với chart và values production**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nĐọc app.yaml và repo/web. AppProject checkout đã giới hạn nguồn và đích. Sửa path trong app.yaml trỏ tới web và helm.valueFiles dùng prod.yaml tương đối từ chart. Giữ main, bật automated.selfHeal. So sánh `helm template checkout repo/web -f repo/web/prod.yaml` với mặc định rồi apply app.yaml trong argocd. Theo dõi `kubectl -n argocd get application checkout -w`. Không cài release bằng Helm.\n\n**Verify** — Argo CD theo đúng nguồn, Synced và Healthy tại commit hiện hành, STAGE prod và selfHeal bật.",
+      "question": "**Kết nối Application với chart và values production**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Lab đã tạo Git nội bộ và AppProject checkout. Trong `app.yaml` sửa `spec.source.path` thành web và `spec.source.helm.valueFiles` thành danh sách chỉ chứa prod.yaml, tính từ thư mục chart. Giữ repoURL, project, main và đích shop.\n\n**2.** Đặt `spec.syncPolicy.automated.selfHeal` bằng true. So sánh `helm template checkout repo/web` với cùng lệnh thêm `-f repo/web/prod.yaml`.\n\n**3.** Chạy `kubectl -n argocd apply -f app.yaml`. Application ở argocd, Deployment và Service ở shop. Không chạy helm install.\n\n**Tự kiểm tra** — `kubectl -n argocd get application checkout` cần Synced và Healthy. Đối chiếu status.sync.revision với `git -C repo rev-parse main`. Deployment có STAGE prod và 2 Pod Ready.\n\n**Phỏng vấn** — Trong luồng này thành phần nào render chart và thành phần nào đồng bộ manifest?",
       "concepts": [
         "Helm",
         "Argo CD",
@@ -28,7 +28,7 @@
       "id": "2",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Phát hành qua Git và quan sát drift**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nĐổi replicas từ 2 thành 3 trong repo/web/prod.yaml. Xem git diff, lint, render và commit vào main. Chạy `./publish.sh` để gửi commit lên Git nội bộ và yêu cầu refresh. Sau khi 3 Pod Ready, thử `kubectl -n shop scale deploy checkout --replicas=1` rồi xem controller phục hồi. Verify kiểm tra lịch sử sync 3 replica kể cả sau Q3.\n\n**Verify** — Lịch sử Argo CD chứa commit đã triển khai cấu hình 3 replica. Cluster đã đồng bộ với HEAD.",
+      "question": "**Phát hành qua Git và quan sát drift**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Trong `repo/web/prod.yaml`, đổi riêng replicas từ 2 thành 3. Xem `git -C repo diff`, lint và render với file này. Tạo đúng một commit trên main chỉ cho thay đổi scale.\n\n**2.** Từ /tmp/exam chạy `./publish.sh`. Chờ Application Synced, Healthy, Deployment có 3 Pod Ready. Ghi lại SHA commit cho Q3.\n\n**3.** Mở `kubectl -n shop get deploy checkout -w` rồi thử `kubectl -n shop scale deploy checkout --replicas=1` ở terminal khác. Không sửa Git trong lúc quan sát.\n\n**Tự kiểm tra** — Đợi controller đưa số replica về 3. Verify kiểm tra SHA trong lịch sử sync và trạng thái hiện tại. Bạn tự quan sát thay đổi tạm thời vì Verify không ghi lại thao tác scale tay.\n\n**Phỏng vấn** — Vì sao selfHeal không cần tạo thêm commit?",
       "concepts": [
         "Helm",
         "Argo CD",
@@ -52,7 +52,7 @@
       "id": "3",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Rollback bằng Git revert và xác nhận revision**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nSau khi thấy Argo CD đưa replicas về 3, dùng git revert --no-edit cho commit scale ở Q2, không reset lịch sử. Chạy lại publish.sh. Đối chiếu `git -C repo log --oneline`, status.sync.revision và Deployment trở về 2 Ready. Xem `helm list -n shop` để giải thích vì sao release trống.\n\n**Verify** — Commit mới hoàn tác bản scale, controller đồng bộ đúng SHA, 2 Pod sẵn sàng và không có Helm release checkout.",
+      "question": "**Rollback bằng Git revert và xác nhận revision**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Chạy `git -C repo log --oneline -3`. Đảm bảo HEAD là commit scale Q2. Không thêm commit trung gian.\n\n**2.** Từ /tmp/exam chạy `git -C repo revert --no-edit HEAD` rồi `./publish.sh`. Giữ thông điệp revert mặc định để Verify xác định SHA được hoàn tác.\n\n**3.** Đợi Synced và Healthy. So sánh `git -C repo rev-parse main` với status.sync.revision của Application checkout ở argocd.\n\n**Tự kiểm tra** — `kubectl -n shop get deploy checkout` phải hiện 2/2. Trong `helm list -n shop --all` không có release checkout.\n\n**Phỏng vấn** — Vì sao dùng Git revert cho ứng dụng này thay vì helm rollback?",
       "concepts": [
         "Helm",
         "Argo CD",

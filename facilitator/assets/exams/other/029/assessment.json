@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "packets",
       "machineHostname": "ckad9999",
-      "question": "**Lần theo NodePort**\n\n**Mục tiêu trong namespace `packets`**\nĐọc service.json và nat.txt. Tạo ConfigMap trace với nodeport là cổng ngoài, endpoint là IP:port sau DNAT trong chain KUBE-SEP và chain là tên KUBE-SVC liên quan. Đối chiếu với kubectl get endpointslice.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/path.txt /tmp/exam/service.json /tmp/exam/nat.txt`. Lần theo chain từ Service đến endpoint. Chỉ đọc bản chụp.\n\n**Tự kiểm tra**\nĐối chiếu `kubectl -n packets get endpointslice -l kubernetes.io/service-name=edge -o wide` với `kubectl -n packets get cm trace -o yaml`. Giữ cả tiền tố KUBE-SVC- trong tên chain.",
+      "question": "**Lần theo NodePort**\n\n**Yêu cầu trong `packets`**\n• Đọc service.json và nat.txt.\n• Tạo ConfigMap trace với nodeport là cổng ngoài, endpoint là IP:port sau DNAT trong chain KUBE-SEP và chain là tên KUBE-SVC liên quan.\n• Đối chiếu với kubectl get endpointslice.\n\n**Cách thực hiện**\nTrong `/tmp/exam/nat.txt`, tìm rule theo nodePort rồi lần theo đích của từng lệnh nhảy. Ghi nguyên tên chain có tiền tố KUBE-SVC. Không sửa bảng NAT.\n\nChạy `cat /tmp/exam/path.txt /tmp/exam/service.json /tmp/exam/nat.txt`. Lần theo chain từ Service đến endpoint. Chỉ đọc bản chụp.\n\n**Tự kiểm tra**\nĐối chiếu `kubectl -n packets get endpointslice -l kubernetes.io/service-name=edge -o wide` với `kubectl -n packets get cm trace -o yaml`. Giữ cả tiền tố KUBE-SVC- trong tên chain.\n\n**Phỏng vấn** — Vì sao NodePort khác cổng container?",
+      "afterVerify": {"path": "NodePort → KUBE-SVC → KUBE-SEP → DNAT", "explanation": "Chain Service chọn backend. Chain endpoint cho biết IP và cổng thật sau khi đổi đích."},
       "concepts": [
         "snat",
         "proxy modes",
@@ -31,7 +32,8 @@
       "id": "2",
       "namespace": "packets",
       "machineHostname": "ckad9999",
-      "question": "**Giữ IP phía ngoài**\n\n**Mục tiêu trong namespace `packets`**\nĐổi externalTrafficPolicy của edge sang Local. Giữ type NodePort và selector. Sau khi kube-proxy cập nhật, Verify gọi lại từ host k3d tới node đang có endpoint.\n\n**Bắt đầu**\nXem `kubectl -n packets get svc edge -o yaml`. Chỉ đổi spec.externalTrafficPolicy của Service đang có.\n\n**Tự kiểm tra**\nSo sánh `kubectl -n packets get pods -o wide` với node trong path.txt. Verify gửi HTTP tới node có endpoint local.",
+      "question": "**Giữ IP phía ngoài**\n\n**Yêu cầu trong `packets`**\n• Đổi externalTrafficPolicy của edge sang Local.\n• Giữ type NodePort và selector.\n• Sau khi kube-proxy cập nhật, Verify gọi lại từ host k3d tới node đang có endpoint.\n\n**Cách thực hiện**\nXem `kubectl -n packets get svc edge -o yaml`. Chỉ đổi spec.externalTrafficPolicy của Service đang có.\n\n**Tự kiểm tra**\nSo sánh `kubectl -n packets get pods -o wide` với node trong path.txt. Verify gửi HTTP tới node có endpoint local.\n\n**Phỏng vấn** — Load balancer bên ngoài nên kiểm tra sức khỏe node ra sao?",
+      "afterVerify": {"path": "Client ngoài → node nhận gói → endpoint local", "explanation": "ExternalTrafficPolicy Local tránh chuyển sang node khác ở chặng Service. Node không có endpoint local có thể không phục vụ được."},
       "concepts": [
         "snat",
         "services"
@@ -57,7 +59,8 @@
       "id": "3",
       "namespace": "packets",
       "machineHostname": "ckad9999",
-      "question": "**Có endpoint ở từng node**\n\n**Mục tiêu trong namespace `packets`**\nBật internalTrafficPolicy Local cho edge. Tạo DaemonSet regional, image nginx:1.27-alpine, matchLabels và template label app=edge để Service có ít nhất một endpoint Ready trên mỗi node. Giữ Deployment cũ.\n\n**Bắt đầu**\nGiữ thay đổi Q2. Đặt internalTrafficPolicy trên Service, selector và template của DaemonSet phải cùng khớp với Service.\n\n**Tự kiểm tra**\nXem `kubectl -n packets get ds regional` và `kubectl -n packets get endpointslice -l kubernetes.io/service-name=edge -o yaml`. Đối chiếu nodeName của endpoint Ready với từng node.",
+      "question": "**Có endpoint ở từng node**\n\n**Yêu cầu trong `packets`**\n• Bật internalTrafficPolicy Local cho edge.\n• Tạo DaemonSet regional, image nginx:1.27-alpine, matchLabels và template label app=edge để Service có ít nhất một endpoint Ready trên mỗi node.\n• Giữ Deployment cũ.\n\n**Cách thực hiện**\nGiữ thay đổi Q2. Đặt internalTrafficPolicy trên Service, selector và template của DaemonSet phải cùng khớp với Service.\n\n**Tự kiểm tra**\nXem `kubectl -n packets get ds regional` và `kubectl -n packets get endpointslice -l kubernetes.io/service-name=edge -o yaml`. Đối chiếu nodeName của endpoint Ready với từng node.\n\n**Phỏng vấn** — Nếu Pod DaemonSet trên một node mất Ready thì client ở đó sẽ thấy gì?",
+      "afterVerify": {"path": "DaemonSet → endpoint mỗi node → internalTrafficPolicy Local", "explanation": "Client nội bộ chỉ dùng endpoint trên node của mình. DaemonSet tạo backend trên mỗi node đủ điều kiện."},
       "concepts": [
         "services",
         "pod distribution"

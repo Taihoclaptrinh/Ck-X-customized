@@ -58,8 +58,8 @@ docker run --rm -v data-volume:/app/data alpine:latest cat /app/data/test.txt
 ```
 FROM golang:1.17-alpine AS builder
 WORKDIR /app
-COPY /tmp/exam/q4/main.go .
-RUN go build -o app .
+COPY main.go .
+RUN CGO_ENABLED=0 go build -o app main.go
 
 FROM alpine:latest
 WORKDIR /root/
@@ -106,7 +106,7 @@ docker inspect logging-test --format '{{.HostConfig.LogConfig}}'
 docker network create --subnet=172.18.0.0/16 app-network
 
 # Run the first container in detached mode
-docker run -d --name app1 --network app-network alpine sleep 1000
+docker run -d --name app1 --network app-network alpine sleep 3600
 
 # Run the second container to ping the first one
 docker run --name app2 --network app-network alpine ping -c 3 app1
@@ -138,8 +138,8 @@ CMD ["nginx", "-g", "daemon off;"]
 Build and run command:
 ```bash
 cd /tmp/exam/q8
-docker build -t healthy-nginx .
-docker run -d --name healthy-app healthy-nginx
+docker build -t healthy-app:lab .
+docker run -d --name healthy-app healthy-app:lab
 
 # Check health status
 docker inspect --format='{{.State.Health.Status}}' healthy-app
@@ -159,7 +159,7 @@ mkdir -p /tmp/exam/q9
 docker manifest inspect nginx:1.21.0 > /tmp/exam/q9/manifest.json
 
 # Extract platforms information
-cat /tmp/exam/q9/manifest.json | grep -A 10 "platform" | grep "architecture\|os" | sort | uniq > /tmp/exam/q9/platforms.txt
+jq -r '.manifests[].platform | "os=\(.os) architecture=\(.architecture)"' /tmp/exam/q9/manifest.json > /tmp/exam/q9/platforms.txt
 ```
 
 ## Question 10: Set container resource limits
@@ -168,10 +168,17 @@ cat /tmp/exam/q9/manifest.json | grep -A 10 "platform" | grep "architecture\|os"
 
 **Solution**:
 ```bash
+if docker image inspect progrium/stress:latest >/dev/null 2>&1; then
+  set -- progrium/stress:latest
+elif docker image inspect polinux/stress:latest >/dev/null 2>&1; then
+  set -- polinux/stress:latest stress
+else
+  set -- stress:latest
+fi
 docker run -d --name limited-resources \
   --cpus=0.5 \
   --memory=256m \
-  stress --cpu 1
+  "$@" --cpu 1
 
 # Verify the limits
 docker inspect limited-resources --format '{{.HostConfig.NanoCpus}}'
@@ -190,7 +197,7 @@ services:
   web:
     image: nginx:alpine
     ports:
-      - "8080:80"
+      - "8081:80"
     networks:
       - app-network
     depends_on:
@@ -229,13 +236,13 @@ docker-compose up -d
 ```bash
 mkdir -p /tmp/exam/q12
 
-# Pull the image if not already available
-docker pull webapp:latest
+# Inspect the locally built lab image
+docker history --no-trunc webapp:latest
 
 # Analyze the image and create the report
 cat > /tmp/exam/q12/image-report.txt << EOF
-Base Image: $(docker inspect webapp:latest --format '{{.Config.Image}}')
-Number of Layers: $(docker history webapp:latest | wc -l)
+Base Image: node:14-alpine (lab Dockerfile, confirm against the available history)
+Number of Layers: $(docker image inspect webapp:latest --format '{{len .RootFS.Layers}}')
 Exposed Ports: $(docker inspect webapp:latest --format '{{.Config.ExposedPorts}}')
 Environment Variables: $(docker inspect webapp:latest --format '{{.Config.Env}}')
 Entrypoint: $(docker inspect webapp:latest --format '{{.Config.Entrypoint}}')
@@ -253,11 +260,11 @@ mkdir -p /tmp/exam/q13
 # Check container logs
 docker logs broken-container > /tmp/exam/q13/container-logs.txt
 
-# Examine the container
-docker exec -it broken-container ls -la /app
-
-# Fix the issue by creating the missing file
-docker exec -it broken-container sh -c 'echo "{\"config\": \"fixed\"}" > /app/config.json'
+docker ps -a --filter name=broken-container
+echo '{"config":"fixed"}' > /tmp/exam/q13/config.json
+docker cp /tmp/exam/q13/config.json broken-container:/app/config.json
+docker start broken-container
+docker exec broken-container cat /app/config.json
 
 # Document the diagnosis
 cat > /tmp/exam/q13/diagnosis.txt << EOF
@@ -282,7 +289,7 @@ RUN useradd -u 1001 -m appuser
 WORKDIR /app
 
 # Copy the application code
-COPY /tmp/exam/q14/app.py .
+COPY app.py .
 
 # Change ownership to the non-root user
 RUN chown -R appuser:appuser /app
@@ -297,8 +304,8 @@ ENTRYPOINT ["python", "app.py"]
 Build and run:
 ```bash
 cd /tmp/exam/q14
-docker build -t secure-app .
-docker run -d --name secure-app secure-app
+docker build -t secure-app:lab .
+docker run -d --name secure-app secure-app:lab
 
 # Verify the user
 docker exec secure-app whoami

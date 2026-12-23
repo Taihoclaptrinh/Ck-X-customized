@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "discovery",
       "machineHostname": "ckad9999",
-      "question": "**Khoanh vùng lỗi resolver**\n\n**Mục tiêu trong namespace `discovery`**\nSo sánh probe và broken. Sửa /tmp/exam/dns.yaml để Pod broken dùng ClusterFirst, bỏ DNS tùy chỉnh rồi tạo lại. Kiểm tra kubernetes.default.svc.cluster.local.\n\n**Bắt đầu**\nSo sánh `kubectl -n discovery exec probe -- cat /etc/resolv.conf` với cùng lệnh trên broken. Kiểm tra file đã sửa rồi chỉ thay Pod broken.\n\n**Tự kiểm tra**\nChạy `kubectl -n discovery exec broken -- nslookup kubernetes.default.svc.cluster.local`. Giữ CoreDNS nguyên trạng.",
+      "question": "**Khoanh vùng lỗi resolver**\n\n**Yêu cầu trong `discovery`**\n• So sánh probe và broken.\n• Sửa /tmp/exam/dns.yaml để Pod broken dùng ClusterFirst, bỏ DNS tùy chỉnh rồi tạo lại.\n• Kiểm tra kubernetes.default.svc.cluster.local.\n\n**Cách thực hiện**\nSo sánh `kubectl -n discovery exec probe -- cat /etc/resolv.conf` với cùng lệnh trên broken. Kiểm tra file đã sửa rồi chỉ thay Pod broken.\n\n**Tự kiểm tra**\nChạy `kubectl -n discovery exec broken -- nslookup kubernetes.default.svc.cluster.local`. Giữ CoreDNS nguyên trạng.\n\n**Phỏng vấn** — Nếu cả hai Pod đều lỗi thì bạn sẽ kiểm tra gì tiếp?",
+      "afterVerify": {"path": "dnsPolicy → resolv.conf → DNS cụm", "explanation": "So sánh với Pod đối chứng giúp xác định lỗi riêng của resolver. Tạo lại Pod để nhận cấu hình DNS mới."},
       "concepts": [
         "DNS",
         "troubleshooting"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "discovery",
       "machineHostname": "ckad9999",
-      "question": "**Tạo bản ghi theo ordinal**\n\n**Mục tiêu trong namespace `discovery`**\nTạo Service peers headless, selector app=shard, TCP 80 với tên port http. Từ probe tra shard-0 và shard-1 dưới peers.discovery.svc.cluster.local.\n\n**Bắt đầu**\nXem spec.serviceName trong `kubectl -n discovery get sts shard -o yaml`. Dùng clusterIP None trên Service peers để trả về IP Pod.\n\n**Tự kiểm tra**\nThử `kubectl -n discovery exec probe -- nslookup shard-0.peers.discovery.svc.cluster.local` rồi đổi sang shard-1. Đối chiếu `kubectl -n discovery get pods -o wide`.",
+      "question": "**Tạo bản ghi theo ordinal**\n\n**Yêu cầu trong `discovery`**\n• Tạo Service peers headless, selector app=shard, TCP 80 với tên port http.\n• Từ probe tra shard-0 và shard-1 dưới peers.discovery.svc.cluster.local.\n\n**Cách thực hiện**\nGiữ StatefulSet shard hiện có. Ở Service, dùng `spec.clusterIP` với giá trị None. Đặt tên cổng trong `spec.ports` rồi kiểm tra từ Pod probe.\n\nXem spec.serviceName trong `kubectl -n discovery get sts shard -o yaml`. Dùng clusterIP None trên Service peers để trả về IP Pod.\n\n**Tự kiểm tra**\nThử `kubectl -n discovery exec probe -- nslookup shard-0.peers.discovery.svc.cluster.local` rồi đổi sang shard-1. Đối chiếu `kubectl -n discovery get pods -o wide`.\n\n**Phỏng vấn** — Service có ClusterIP thường trả về địa chỉ nào?",
+      "afterVerify": {"path": "StatefulSet → Service headless → bản ghi theo ordinal", "explanation": "Service headless công bố địa chỉ endpoint. serviceName của StatefulSet xác định phần tên miền dùng chung."},
       "concepts": [
         "headless services",
         "DNS",
@@ -57,7 +59,8 @@
       "id": "3",
       "namespace": "discovery",
       "machineHostname": "ckad9999",
-      "question": "**Thay Pod nhưng giữ địa chỉ logic**\n\n**Mục tiêu trong namespace `discovery`**\nXóa riêng shard-0, giữ StatefulSet. So sánh UID mới với /tmp/exam/uid. Gọi HTTP tới shard-0.peers.discovery.svc.cluster.local từ probe sau khi Ready.\n\n**Bắt đầu**\nGhi lại UID và tên trước khi thay Pod. Dùng `kubectl -n discovery get pods -w` để theo dõi StatefulSet tái tạo shard-0.\n\n**Tự kiểm tra**\nSo sánh UID mới với file ban đầu. Chạy `kubectl -n discovery exec probe -- wget -qO- http://shard-0.peers.discovery.svc.cluster.local`. Tên DNS ổn định dù UID thay đổi.",
+      "question": "**Thay Pod nhưng giữ địa chỉ logic**\n\n**Yêu cầu trong `discovery`**\n• Xóa riêng shard-0, giữ StatefulSet.\n• So sánh UID mới với /tmp/exam/uid.\n• Gọi HTTP tới shard-0.peers.discovery.svc.cluster.local từ probe sau khi Ready.\n\n**Cách thực hiện**\nGhi lại UID và tên trước khi thay Pod. Dùng `kubectl -n discovery get pods -w` để theo dõi StatefulSet tái tạo shard-0.\n\n**Tự kiểm tra**\nSo sánh UID mới với file ban đầu. Chạy `kubectl -n discovery exec probe -- wget -qO- http://shard-0.peers.discovery.svc.cluster.local`. Tên DNS ổn định dù UID thay đổi.\n\n**Phỏng vấn** — DNS cache ảnh hưởng thế nào sau khi thay Pod?",
+      "afterVerify": {"path": "Pod thay thế → UID mới → cùng FQDN → HTTP", "explanation": "Ordinal và tên Service giữ định danh logic. Địa chỉ IP có thể đổi nên client cần phân giải lại khi kết nối lại."},
       "concepts": [
         "DNS",
         "statefulsets"

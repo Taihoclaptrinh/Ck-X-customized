@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "queue",
       "machineHostname": "ckad9999",
-      "question": "**Nối trigger**\n\n**Mục tiêu trong namespace `queue`**\nTạo ScaledObject orders cho consumer, Redis redis.queue.svc.cluster.local:6379 list orders, listLength 5. Min 0, max 3, pollingInterval 5s, cooldownPeriod 30s. Đợi Ready và HPA xuất hiện.\n\n**Bắt đầu**\nĐọc `kubectl -n queue get deploy,svc,pod`. Đặt scaleTargetRef.name cho Deployment, dùng trigger type redis. Các giá trị metadata của trigger là chuỗi.\n\n**Tự kiểm tra**\nXem `kubectl -n queue get scaledobject,hpa`. Đợi Ready=True. Khi queue trống, consumer có thể ở 0 replica.",
+      "question": "**Nối trigger**\n\n**Yêu cầu trong `queue`**\n• Tạo ScaledObject orders cho consumer, Redis redis.queue.svc.cluster.local:6379 list orders, listLength 5.\n• Min 0, max 3, pollingInterval 5s, cooldownPeriod 30s.\n• Đợi Ready và HPA xuất hiện.\n\n**Cách thực hiện**\nĐặt minReplicaCount, maxReplicaCount, pollingInterval và cooldownPeriod trong spec. Trong triggers chọn type redis, đặt address, listName và listLength dưới metadata dạng chuỗi.\n\nĐọc `kubectl -n queue get deploy,svc,pod`. Đặt scaleTargetRef.name cho Deployment, dùng trigger type redis. Các giá trị metadata của trigger là chuỗi.\n\n**Tự kiểm tra**\nXem `kubectl -n queue get scaledobject,hpa`. Đợi Ready=True. Khi queue trống, consumer có thể ở 0 replica.\n\n**Phỏng vấn** — Ready và Active khác nhau thế nào khi queue trống?",
+      "afterVerify": {"path": "Redis list → KEDA scaler → HPA → consumer", "explanation": "KEDA quản lý kích hoạt từ 0 và tạo HPA cho các mức hoạt động. Kiểm tra cả tình trạng trigger lẫn HPA."},
       "concepts": [
         "keda",
         "autoscaling"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "queue",
       "machineHostname": "ckad9999",
-      "question": "**Tạo backlog**\n\n**Mục tiêu trong namespace `queue`**\nRPUSH 12 phần tử vào orders. Đợi consumer có 3 Pod Ready. Lưu output kubectl get deploy consumer -o json thành key peak.json trong ConfigMap evidence. Verify kiểm tra bản chụp và event scale chứ không đòi giữ tải sau Q3.\n\n**Bắt đầu**\nDùng `kubectl -n queue exec redis -- redis-cli LLEN orders` để kiểm tra trước khi thêm dữ liệu. Chạy RPUSH qua cùng Pod. Worker mô phỏng nên không tự lấy đơn.\n\n**Tự kiểm tra**\nChỉ khi đủ 3 Ready mới chạy `kubectl -n queue get deploy consumer -o json > /tmp/exam/peak.json` rồi `kubectl -n queue create configmap evidence --from-file=/tmp/exam/peak.json`. Verify Q2 trước Q3.",
+      "question": "**Tạo backlog**\n\n**Yêu cầu trong `queue`**\n• RPUSH 12 phần tử vào orders.\n• Đợi consumer có 3 Pod Ready.\n• Lưu output kubectl get deploy consumer -o json thành key peak.json trong ConfigMap evidence.\n• Verify kiểm tra bản chụp và event scale chứ không đòi giữ tải sau Q3.\n\n**Cách thực hiện**\nDùng `kubectl -n queue exec redis -- redis-cli LLEN orders` để kiểm tra trước khi thêm dữ liệu. Chạy RPUSH qua cùng Pod. Worker mô phỏng nên không tự lấy đơn.\n\n**Tự kiểm tra**\nChỉ khi đủ 3 Ready mới chạy `kubectl -n queue get deploy consumer -o json > /tmp/exam/peak.json` rồi `kubectl -n queue create configmap evidence --from-file=/tmp/exam/peak.json`. Verify Q2 trước Q3.\n\n**Phỏng vấn** — Nếu chỉ còn sáu phần tử thì cần bao nhiêu replica theo mục tiêu?",
+      "afterVerify": {"path": "12 phần tử → mục tiêu 5 mỗi replica → 3 Pod", "explanation": "Kết quả làm tròn lên và bị giới hạn bởi maxReplicaCount. Ảnh JSON cùng event lưu bằng chứng sau khi queue được dọn."},
       "concepts": [
         "keda",
         "scaling"
@@ -56,7 +58,8 @@
       "id": "3",
       "namespace": "queue",
       "machineHostname": "ckad9999",
-      "question": "**Scale về 0**\n\n**Mục tiêu trong namespace `queue`**\nLấy 12 phần tử bằng LPOP orders 12. Giữ nguyên consumer và ScaledObject. Đợi Active=False, Ready=True, replica về 0. So sánh cooldown với pollingInterval.\n\n**Bắt đầu**\nĐọc độ dài list trước khi chạy `kubectl -n queue exec redis -- redis-cli LPOP orders 12`. Không scale thủ công hoặc xóa evidence.\n\n**Tự kiểm tra**\nTheo dõi `kubectl -n queue get scaledobject,hpa,deploy`. Chờ hết cooldown và thời gian ổn định của HPA. Ready nói về trigger, không yêu cầu consumer đang chạy.",
+      "question": "**Scale về 0**\n\n**Yêu cầu trong `queue`**\n• Lấy 12 phần tử bằng LPOP orders 12.\n• Giữ nguyên consumer và ScaledObject.\n• Đợi Active=False, Ready=True, replica về 0.\n• So sánh cooldown với pollingInterval.\n\n**Cách thực hiện**\nĐọc độ dài list trước khi chạy `kubectl -n queue exec redis -- redis-cli LPOP orders 12`. Không scale thủ công hoặc xóa evidence.\n\n**Tự kiểm tra**\nTheo dõi `kubectl -n queue get scaledobject,hpa,deploy`. Chờ hết cooldown và thời gian ổn định của HPA. Ready nói về trigger, không yêu cầu consumer đang chạy.\n\n**Phỏng vấn** — Tại sao không nên xóa ScaledObject để dừng worker?",
+      "afterVerify": {"path": "Queue rỗng → Active=False → cooldown → 0 Pod", "explanation": "Polling kiểm tra trigger, cooldown điều khiển thời gian chờ về 0. Ready vẫn có thể đúng khi không còn Pod."},
       "concepts": [
         "keda",
         "autoscaling"

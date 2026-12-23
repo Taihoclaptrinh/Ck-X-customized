@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**Race khi boot**\n\n`cd /tmp/exam` trên `ckad9999`. So sánh hai lần boot trong `boot.txt`. Viết drop-in `10-runtime.conf` có [Unit] với quan hệ phụ thuộc bắt buộc và thứ tự với containerd.service. Thêm [Service] để tự khởi động lại khi lỗi sau 5s. Dùng một dòng riêng cho mỗi directive. Trong `q1.txt` ghi `gap_ms` từ lúc dial lỗi đến runtime ready và `reload` là động từ systemctl để đọc lại unit.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Race khi boot**\n\nSau reboot, kubelet không kết nối được với containerd. Dùng hồ sơ mẫu `boot.txt` để viết cấu hình bổ sung cho kubelet. Chỉ tạo hai file trong thư mục lab.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. So sánh hai lần boot bằng `cat boot.txt`. Ở lần hiện tại, tính từ dòng dial lỗi tới dòng containerd ready.\n2. Tạo `10-runtime.conf`. Trong `[Unit]`, dùng `Requires` và `After` để yêu cầu và chờ `containerd.service`. Trong `[Service]`, đặt `Restart` khi thất bại và `RestartSec` là 5 giây. Mỗi chỉ thị một dòng dạng `Tên=giá_trị`.\n3. Không cài file lên hệ thống hay chạy systemctl.\n\n**Nộp `q1.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `gap_ms` — khoảng chờ tính bằng mili giây\n• `reload` — chỉ ghi động từ của systemctl để đọc lại định nghĩa unit\n\n**Tự kiểm tra** — Xem `cat 10-runtime.conf q1.txt`. Kiểm tra đúng hai section, bốn chỉ thị và mốc bắt đầu là lỗi dial, trước dòng báo service failed.",
       "concepts": [
         "systemd",
         "Logging",
@@ -78,7 +78,7 @@
       "id": "2",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**TLS sau khi kubelet lên lại**\n\n`cd /tmp/exam` trên `ckad9999`. Đọc `access.txt`. Ghi `ssh_port`, `unit` được phép restart qua sudo (gồm .service), `offset_s` = giờ node trừ giờ chuẩn tính bằng giây, `protocol` (tcp/udp) và `port` của luồng phải mở tới time server.\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**TLS sau khi kubelet lên lại**\n\nKubelet đã chạy lại nhưng báo chứng chỉ chưa có hiệu lực. Dùng hồ sơ mẫu `access.txt` để kiểm tra đồng hồ trước khi đề xuất thay chứng chỉ.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Đọc `cat access.txt`. Đối chiếu cổng SSH với socket đang nghe và xem sudo cho phép khởi động lại dịch vụ nào.\n2. So sánh giờ UTC trên node trong lỗi x509 với giờ bastion tại cùng thời điểm. Lần theo nguồn thời gian của chrony tới ACL. Chỉ lập báo cáo, không SSH hay sửa firewall.\n\n**Nộp `q2.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `ssh_port` — số cổng SSH\n• `unit` — tên đầy đủ của dịch vụ được phép restart, gồm .service\n• `offset_s` — giờ node trừ giờ bastion, đổi ra giây và giữ dấu âm nếu node chậm\n• `protocol` — giao thức tới máy chủ thời gian, ghi `tcp` hoặc `udp`\n• `port` — số cổng đích của luồng đồng bộ giờ\n\n**Tự kiểm tra** — Dùng `cat q2.txt`. Cộng offset vào giờ bastion phải ra giờ node. Cổng SSH và cổng đồng bộ giờ phục vụ hai kết nối riêng.",
       "concepts": [
         "systemd",
         "TLS",
@@ -152,7 +152,7 @@
       "id": "3",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**Cửa sổ vá kernel**\n\n`cd /tmp/exam` trên `ckad9999`. Đọc `patch.txt`. Ghi `running`, `target` (đầy đủ phiên bản), `reboot` (yes/no để chạy target theo quy trình boot), `device` đang báo lỗi, `return` (cordoned/uncordoned ngay khi thấy lỗi).\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Cửa sổ vá kernel**\n\nMáy đã cài bản vá kernel. Dựa vào hồ sơ mẫu `patch.txt`, quyết định có thể cho node nhận Pod ngay hay cần tiếp tục bảo trì.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Đọc `cat patch.txt`. So sánh uname với danh sách gói. Chỉ xét các gói generic còn cài đặt theo chính sách trong file.\n2. Đọc lỗi kernel và điều kiện cho phép nhận Pod. Chỉ ghi quyết định, không reboot hoặc đổi trạng thái node thật.\n\n**Nộp `q3.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `running` — phiên bản kernel đang chạy\n• `target` — phiên bản mới nhất đủ điều kiện, giữ hậu tố -generic và bỏ linux-image-\n• `reboot` — `yes` hoặc `no` theo quy trình boot để chạy target\n• `device` — tên thiết bị báo lỗi trong journal\n• `return` — `cordoned` hoặc `uncordoned` ngay khi phát hiện lỗi\n\n**Tự kiểm tra** — Đọc `cat q3.txt`. Kiểm tra target có trạng thái ii và quyết định cho nhận Pod đã xét cả lỗi đĩa lẫn đồng bộ giờ.",
       "concepts": [
         "systemd",
         "Logging",

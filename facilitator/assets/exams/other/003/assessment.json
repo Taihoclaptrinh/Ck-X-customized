@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "sidecar-lab",
       "machineHostname": "ckad9999",
-      "question": "Istio is installed, but the `sidecar-lab` namespace is not enrolled in the mesh. Enable automatic sidecar injection for the namespace and restart the existing `catalog` Deployment so its Pod is recreated with Envoy. Confirm the Pod is Ready with both containers.\n\n**Gợi ý thực hành**\nXem `kubectl get ns sidecar-lab --show-labels`. Đợi `kubectl -n sidecar-lab rollout status deploy/catalog` và tìm container istio-proxy trong Pod mới.",
+      "question": "**Đưa catalog vào mesh**\n\nTrong `sidecar-lab`, gắn nhãn namespace `istio-injection=enabled`. Restart rollout của Deployment `catalog` để tạo Pod mới. Đợi cả container ứng dụng và `istio-proxy` Ready.\n\n**Tự kiểm tra**\nXem `kubectl get ns sidecar-lab --show-labels`. Đợi `kubectl -n sidecar-lab rollout status deploy/catalog` và tìm container istio-proxy trong Pod mới.\n\n**Phỏng vấn** — Vì sao đổi nhãn xong mà Pod vẫn chỉ có một container?",
+      "afterVerify": {"path": "Nhãn namespace → admission webhook → Pod có Envoy", "explanation": "Webhook thêm proxy khi tạo Pod. Thay nhãn không sửa Pod đã tồn tại."},
       "concepts": ["Istio", "sidecar injection", "namespace labels", "rollout restart"],
       "verification": [
         {"id":"1","description":"Namespace enables Istio sidecar injection","verificationScriptFile":"q1_s1_validate_injection_label.sh","expectedOutput":"0","weightage":2},
@@ -15,7 +16,8 @@
       "id": "2",
       "namespace": "routing-lab",
       "machineHostname": "ckad9999",
-      "question": "The `reviews` Service has v1 and v2 backends. Create a `DestinationRule` named `reviews` with subsets `v1` and `v2` selected by their `version` labels. Create a mesh-only `VirtualService` named `reviews` that sends 80% of traffic to v1 and 20% to v2.\n\n**Gợi ý thực hành**\nKiểm tra `kubectl -n routing-lab get pods -L version`. Tên subset trong VirtualService phải trùng DestinationRule. Tổng weight là 100.",
+      "question": "**Chia lưu lượng reviews theo tỷ lệ**\n\nTrong `routing-lab`, tạo DestinationRule `reviews` cho Service reviews. Hai subset `v1` và `v2` chọn label version tương ứng.\n\nTạo VirtualService `reviews` chỉ dùng trong mesh. Dùng một HTTP route với hai đích theo thứ tự v1 weight 80, v2 weight 20.\n\n**Tự kiểm tra**\nKiểm tra `kubectl -n routing-lab get pods -L version`. Tên subset trong VirtualService phải trùng DestinationRule. Tổng weight là 100.\n\n**Phỏng vấn** — Tại sao không cần tăng số Pod v1 lên gấp bốn lần v2?",
+      "afterVerify": {"path": "Envoy → VirtualService chọn subset → DestinationRule chọn endpoint", "explanation": "Trọng số là tỷ lệ xác suất. Một mẫu nhỏ không nhất thiết đúng 80/20."},
       "concepts": ["DestinationRule", "VirtualService", "subsets", "weighted routing", "canary release"],
       "verification": [
         {"id":"1","description":"DestinationRule defines v1 and v2 subsets","verificationScriptFile":"q2_s1_validate_subsets.sh","expectedOutput":"0","weightage":3},
@@ -26,7 +28,8 @@
       "id": "3",
       "namespace": "security-lab",
       "machineHostname": "ckad9999",
-      "question": "Secure the `security-lab` namespace. Require STRICT mutual TLS, then allow the `client` ServiceAccount to call the `api` workload over GET only. Do not grant access to other callers or methods.\n\nĐặt PeerAuthentication tên `default`, AuthorizationPolicy tên `api-access`, selector app=api, action ALLOW. Dùng principal `cluster.local/ns/security-lab/sa/client`. Client hợp lệ gọi GET, stranger nhận HTTP 403.\n\n**Gợi ý thực hành**\nTrong security-lab, áp mTLS trước rồi kiểm tra policy của api. Phân biệt lỗi kết nối TLS với phản hồi HTTP 403.",
+      "question": "**Chỉ cho client đọc API qua mTLS**\n\nTrong `security-lab`, tạo PeerAuthentication `default` toàn namespace với mTLS STRICT.\n\nTạo duy nhất một AuthorizationPolicy `api-access` chọn `app=api`, action ALLOW. Trong cùng rule, chỉ cho principal `cluster.local/ns/security-lab/sa/client` gọi GET.\n\nSo sánh GET tới `http://api:5678/` từ Deployment client và stranger. Mong đợi client thành công và stranger nhận 403.\n\n**Tự kiểm tra**\nTrong security-lab, áp mTLS trước rồi kiểm tra policy của api. Phân biệt lỗi kết nối TLS với phản hồi HTTP 403.\n\n**Phỏng vấn** — Tách điều kiện principal và method thành hai rule có thay đổi quyền không?",
+      "afterVerify": {"path": "mTLS → xác minh danh tính → kiểm tra principal và method", "explanation": "mTLS cho biết phía gọi là ai. Policy giới hạn hành động mà danh tính đó được phép thực hiện."},
       "concepts": ["PeerAuthentication", "mTLS", "AuthorizationPolicy", "least privilege", "workload identity"],
       "verification": [
         {"id":"1","description":"Namespace requires STRICT mutual TLS","verificationScriptFile":"q3_s1_validate_mtls.sh","expectedOutput":"0","weightage":3},
@@ -37,7 +40,8 @@
       "id": "4",
       "namespace": "gateway-lab",
       "machineHostname": "ckad9999",
-      "question": "Debug the ingress route for `shop.example.test`. The Gateway is configured, but the VirtualService points to a misspelled backend. Use `istioctl analyze` or `istioctl proxy-config` to find the issue, then route requests to the `shop` Service on port 80.\n\nTrong `gateway-lab` sửa VirtualService `shop`, giữ Gateway `edge`. Đích route thứ nhất là host `shop`, port 80.\n\n**Gợi ý thực hành**\nDùng `kubectl -n gateway-lab get svc shop` và `kubectl -n gateway-lab get virtualservice shop -o yaml`. So sánh host đích nội bộ với host ngoài.",
+      "question": "**Tìm đích sai tại ingress**\n\nTrong `gateway-lab`, Gateway `edge` đã nhận host `shop.example.test`. Dùng `istioctl analyze` hoặc proxy-config để đối chiếu đích VirtualService với Service. Sửa route đầu của VirtualService `shop` đến host nội bộ `shop` cổng 80. Giữ Gateway và host ngoài.\n\n**Tự kiểm tra**\nDùng `kubectl -n gateway-lab get svc shop` và `kubectl -n gateway-lab get virtualservice shop -o yaml`. So sánh host đích nội bộ với host ngoài.\n\n**Phỏng vấn** — Làm sao phân biệt lỗi ở listener và lỗi ở upstream?",
+      "afterVerify": {"path": "Host ngoài → edge → route → Service shop:80", "explanation": "Gateway tiếp nhận kết nối. VirtualService chọn backend nội bộ. Sai tên backend vẫn có thể qua kiểm tra cú pháp YAML."},
       "concepts": ["Ingress Gateway", "VirtualService", "Envoy route debugging"],
       "verification": [
         {"id":"1","description":"Gateway selects the ingress gateway and serves the required host","verificationScriptFile":"q4_s1_validate_gateway.sh","expectedOutput":"0","weightage":2},
@@ -48,7 +52,8 @@
       "id": "5",
       "namespace": "gateway-lab",
       "machineHostname": "ckad9999",
-      "question": "Add HTTPS termination to Gateway `edge` for `shop.example.test` on port 443. Use TLS mode SIMPLE and the existing `shop-cert` Secret in `istio-system`; keep its HTTP listener.\n\n**Gợi ý thực hành**\nKiểm tra `kubectl -n gateway-lab get gateways.networking.istio.io edge -o yaml`. Giữ cả listener HTTP và HTTPS. Tham chiếu Secret bằng credentialName.",
+      "question": "**Thêm HTTPS mà vẫn giữ HTTP**\n\nTrong `gateway-lab`, thêm server HTTPS 443 cho host `shop.example.test` vào Gateway Istio `edge`. Dùng TLS SIMPLE, đặt credentialName là `shop-cert`. Secret có sẵn ở `istio-system` cùng ingress gateway. Giữ server HTTP hiện tại.\n\n**Tự kiểm tra**\nKiểm tra `kubectl -n gateway-lab get gateways.networking.istio.io edge -o yaml`. Giữ cả listener HTTP và HTTPS. Tham chiếu Secret bằng credentialName.\n\n**Phỏng vấn** — Chứng chỉ ở gateway có chứng minh chặng phía sau dùng TLS không?",
+      "afterVerify": {"path": "Client TLS → ingress gateway đọc shop-cert → shop:80", "explanation": "TLS kết thúc tại ingress. Chặng tới backend có cấu hình bảo mật riêng."},
       "concepts": ["Gateway", "TLS termination", "credentialName", "HTTPS"],
       "verification": [
         {"id":"1","description":"Gateway includes the HTTPS listener with the required host, certificate and TLS mode","verificationScriptFile":"q5_validate_tls.sh","expectedOutput":"0","weightage":3}

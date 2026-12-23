@@ -11,6 +11,8 @@ kubectl rollout status deployment/catalog -n upgrade-lab
 kubectl get pods -n upgrade-lab
 ```
 
+Run Verify for Q1 while the new catalog Pod is Ready on 1-32. This records the namespace UID so Q1 can be graded after the rollback.
+
 Keep the old control plane while workloads are moving. New Pods use the revision selected by the namespace label.
 
 ## 2. Roll back the workload

@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Cho agent đọc cả symlink và file đích**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nSửa `beat.yaml`. Thêm volume hostPath tên logs trỏ /var/log, mount readOnly cùng đường dẫn vào container beat để đọc containers và pods. Apply vào namespace logs. Xem `kubectl -n logs get ds beat`.\n\n**Verify** — DaemonSet sẵn sàng trên các node đủ điều kiện và mount đúng.",
+      "question": "**Cho agent đọc cả symlink và file đích**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Sửa DaemonSet trong `beat.yaml`. Thêm volume logs ở spec.template.spec.volumes, hostPath.path là `/var/log`.\n\n**2.** Trong container beat, thêm volumeMounts trỏ đến logs, mountPath `/var/log`, readOnly true. Chạy `kubectl -n logs apply -f beat.yaml`.\n\n**Tự kiểm tra** — `kubectl -n logs get ds beat` phải có READY bằng DESIRED và lớn hơn 0. Chưa cần thấy log orders trước Q2.\n\n**Phỏng vấn** — Tại sao chỉ mount thư mục containers có thể làm hỏng symlink?",
       "concepts": [
         "Filebeat",
         "DaemonSet"
@@ -27,7 +27,7 @@
       "id": "2",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Giới hạn phạm vi đọc theo Pod và namespace**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nXem `kubectl -n logs logs deploy/orders`. Trong filebeat.yml đổi paths thành `/var/log/containers/orders-*_logs_*.log`. Giữ parser CRI và đọc symlink. Nạp lại ConfigMap beat từ file, restart ds/beat. Xem `./api GET /node-orders/_search` sau 30 giây.\n\n**Verify** — Đúng glob trong ConfigMap và có sự kiện đến từ file của orders.",
+      "question": "**Giới hạn phạm vi đọc theo Pod và namespace**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Đối chiếu `kubectl -n logs logs deploy/orders --tail=3` với input filestream trong `filebeat.yml`. Đổi paths thành danh sách chỉ chứa `/var/log/containers/orders-&#42;_logs_&#42;.log`. Giữ parser CRI và bật đọc symlink.\n\n**2.** `kubectl -n logs create cm beat --from-file=filebeat.yml --dry-run=client -o yaml | kubectl apply -f -`\n`kubectl -n logs rollout restart ds/beat`\n`kubectl -n logs rollout status ds/beat`\n\n**Tự kiểm tra** — Sau khoảng 30 giây, chạy `./api GET /node-orders/_search` và kiểm tra log.file.path chứa tên Pod orders và namespace logs.\n\n**Phỏng vấn** — Parser CRI đã tách được các trường JSON của ứng dụng chưa?",
       "concepts": [
         "Filebeat"
       ],
@@ -49,7 +49,7 @@
       "id": "3",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Giải mã JSON bên trong message**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nThêm processors cho input filestream trong filebeat.yml. Dùng decode_json_fields với fields [message] và target app, giữ message. Cập nhật ConfigMap và restart ds/beat. Kiểm tra app.status là số.\n\n**Verify** — Elasticsearch có event với app.service orders và app.status số 503.",
+      "question": "**Giải mã JSON bên trong message**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Trong `filebeat.yml`, thêm processors cùng cấp với parsers trong input filestream. Dùng decode_json_fields cho danh sách fields chỉ chứa message. Đặt target là app và giữ message gốc.\n\n**2.** `kubectl -n logs create cm beat --from-file=filebeat.yml --dry-run=client -o yaml | kubectl apply -f -`\n`kubectl -n logs rollout restart ds/beat`\n`kubectl -n logs rollout status ds/beat`\n\n**Tự kiểm tra** — `./api GET '/node-orders/_search?q=app.status:503'` phải có app.service orders, app.status là số 503 và message gốc.\n\n**Phỏng vấn** — Lợi ích của việc đưa trường ứng dụng vào nhánh app là gì?",
       "concepts": [
         "Filebeat",
         "Decode JSON"

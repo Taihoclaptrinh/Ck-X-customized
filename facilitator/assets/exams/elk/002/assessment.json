@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Lọc trước khi ghi để tránh rác trong index**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nMở `fluent.conf`. Giữ dummy source, thêm filter grep cho tag checkout chỉ cho level ERROR qua trước match. Chưa sửa endpoint. Cập nhật ConfigMap ship từ file và restart deploy/ship. Xem `kubectl -n logs logs deploy/ship`.\n\n**Verify** — ConfigMap có filter cho checkout, file khớp và đúng rule.",
+      "question": "**Lọc trước khi ghi để tránh rác trong index**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Mở `fluent.conf`. Giữ nguồn dummy. Giữa source và match, thêm filter cho tag checkout, plugin grep. Trong regexp đặt key level và pattern `/^ERROR$/`. Giữ nguyên endpoint lỗi đến Q2.\n\n**2.** Nạp file vào ConfigMap ship rồi thay Pod. `kubectl -n logs create cm ship --from-file=fluent.conf --dry-run=client -o yaml | kubectl apply -f -`\n`kubectl -n logs rollout restart deploy/ship`\n`kubectl -n logs rollout status deploy/ship`\n\n**Tự kiểm tra** — Xem `kubectl -n logs logs deploy/ship --tail=30`. Q1 kiểm tra bộ lọc và bản cấu hình đang nạp. Lỗi kết nối output còn xuất hiện là dự kiến.\n\n**Phỏng vấn** — Vì sao cần lọc trước khi cho phép Fluentd gửi tới index?",
       "concepts": [
         "Fluentd",
         "grep filter"
@@ -27,7 +27,7 @@
       "id": "2",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Khôi phục output HTTP của Fluentd**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nXem `kubectl -n logs get svc es`. Sửa host endpoint trong fluent.conf thành DNS ngắn của Service, giữ POST tới /efk-live/_doc. Cập nhật ConfigMap ship và restart Deployment. Chờ 15 giây rồi đọc `./api GET /efk-live/_search`.\n\n**Verify** — Có log payment timeout kèm timestamp và không lọt INFO.",
+      "question": "**Khôi phục output HTTP của Fluentd**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Xem `kubectl -n logs get svc es`. Trong output HTTP của `fluent.conf` sửa endpoint thành `http://es:9200/efk-live/_doc`. Giữ POST, timestamp và filter Q1.\n\n**2.** `kubectl -n logs create cm ship --from-file=fluent.conf --dry-run=client -o yaml | kubectl apply -f -`\n`kubectl -n logs rollout restart deploy/ship`\n`kubectl -n logs rollout status deploy/ship`\n\n**Tự kiểm tra** — Đợi ít nhất 15 giây rồi chạy `./api GET /efk-live/_search`. Tìm payment timeout có @timestamp và ERROR. Kiểm tra không có INFO qua `./api GET '/efk-live/_count?q=level:INFO'`.\n\n**Phỏng vấn** — Nếu chuyển Fluentd sang namespace khác thì host phải thay đổi thế nào?",
       "concepts": [
         "Index API",
         "Fluentd"
@@ -50,7 +50,7 @@
       "id": "3",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Kết nối Discover với index**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nTạo data view qua `./api POST /api/data_views/data_view @view.json`. Trong data_view đặt id `efk`, title `efk-*`, timeFieldName `@timestamp`. Kiểm tra bằng GET /api/data_views/data_view/efk.\n\n**Verify** — Kibana nhận data view efk, pattern và trường thời gian.",
+      "question": "**Kết nối Discover với index**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Soạn `view.json` với object cấp gốc data_view. Bên trong đặt id efk, title `efk-*` và timeFieldName `@timestamp`.\n\n**2.** Chạy `./api POST /api/data_views/data_view @view.json`. Helper gửi các đường dẫn /api/ tới Kibana.\n\n**Tự kiểm tra** — `./api GET /api/data_views/data_view/efk` phải trả đúng id, title và trường thời gian.\n\n**Phỏng vấn** — Index đã có log nhưng Discover trống thì kiểm tra gì?",
       "concepts": [
         "Data views"
       ],

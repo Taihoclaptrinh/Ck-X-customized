@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "scale",
       "machineHostname": "ckad9999",
-      "question": "**Có máy rảnh, Pod vẫn Pending**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `scale`. Đọc Events, node labels và taints. Sửa `shop.yaml` rồi apply. Dùng request CPU 200m, limit 500m, giữ memory, nodeSelector và hard anti-affinity theo hostname. Thêm toleration Equal chỉ cho dedicated=shop:NoSchedule. Hai Pod phải được gán lên hai worker khác nhau. Chưa cần Ready.",
+      "question": "**Có máy rảnh, Pod vẫn Pending**\n\nHai Pod của Deployment `shop` đang Pending dù worker còn CPU. Hãy để scheduler xếp mỗi replica lên một worker khác nhau.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `scale`.\n1. Xem `kubectl -n scale describe pods -l app=shop` và `kubectl get nodes -L pool`. Đối chiếu FailedScheduling với taint trên worker và request trong `shop.yaml`.\n2. Trong `spec.template.spec`, giữ nodeSelector `pool=shop` và anti-affinity bắt buộc cho app=shop theo hostname. Thêm tolerations ngang cấp containers, chỉ một mục với key `dedicated`, operator `Equal`, value `shop`, effect `NoSchedule`.\n3. Ở container `web`, đặt requests.cpu `200m` và limits.cpu `500m`. Giữ memory request `32Mi`, limit `96Mi`. Chạy `kubectl -n scale apply -f shop.yaml`.\n\n**Tự kiểm tra** — `kubectl -n scale get pods -l app=shop -o wide` phải cho thấy hai tên worker khác nhau ở cột NODE. Q1 chưa cần Ready. Giữ file đã sửa để làm Q2.",
       "concepts": [
         "Scheduling",
         "Taints",
@@ -82,7 +82,7 @@
       "id": "2",
       "namespace": "scale",
       "machineHostname": "ckad9999",
-      "question": "**Kubelet có đang tự tạo vòng lặp restart?**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `scale`. Dựa trên Events và log nginx, sửa cả liveness và readiness về HTTP / port 80. Thêm startupProbe cùng URL, periodSeconds 2, failureThreshold 15. Giữ maxSurge 0, hạ maxUnavailable xuống 1 và giải thích vì sao không dùng 0 unavailable với hai hostname hiện có.",
+      "question": "**Kubelet có đang tự tạo vòng lặp restart?**\n\nSau Q1, Pod đã có node nhưng nginx vẫn bị kiểm tra sai đường dẫn. Hãy phục hồi cả hai replica và giới hạn số Pod thiếu trong mỗi lần cập nhật.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `scale`.\n1. Đọc `kubectl -n scale describe pods -l app=shop` và `kubectl -n scale logs -l app=shop --tail=10`. So sánh URL của probe với phản hồi nginx.\n2. Sửa tiếp `shop.yaml`. Trong container web, đặt livenessProbe, readinessProbe và startupProbe ngang cấp. Cả ba dùng httpGet.path `/` và httpGet.port là số 80. Riêng startupProbe dùng periodSeconds 2 và failureThreshold 15.\n3. Ở `spec.strategy.rollingUpdate` giữ maxSurge 0 và đặt maxUnavailable 1, cả hai là số nguyên. Chạy `kubectl -n scale apply -f shop.yaml`.\n\n**Tự kiểm tra** — Chạy `kubectl -n scale rollout status deploy/shop --timeout=180s`. Cần 2/2 Ready. Tự giải thích vì sao không thể đồng thời đặt cả hai giới hạn rollout bằng 0.",
       "concepts": [
         "Probes",
         "Rolling updates"
@@ -155,7 +155,7 @@
       "id": "3",
       "namespace": "scale",
       "machineHostname": "ckad9999",
-      "question": "**HPA đề xuất nhiều hơn sức chứa**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `scale`. Theo `metrics.txt` ghi `avg_pct`, `desired` (làm tròn lên trước giới hạn), `capacity` theo hard anti-affinity vào `q3.txt`. Tạo HPA shop nhắm Deployment shop, CPU Utilization 60%, min 2, max bằng capacity hiện tại để tránh Pod Pending.\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**HPA đề xuất nhiều hơn sức chứa**\n\nSau Q2, hãy tính số replica cần cho mức tải mẫu rồi giới hạn HPA theo số Pod thực sự xếp được.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `scale`.\n1. Đọc `cat metrics.txt`. Chia tổng CPU sử dụng cho tổng CPU request rồi nhân 100. Tính số replica đề xuất bằng cách nhân số Pod hiện tại với tỷ lệ giữa mức sử dụng trung bình và mục tiêu, làm tròn lên.\n2. Đếm số hostname đủ điều kiện theo Q1. Tạo HPA `shop` trong scale bằng autoscaling/v2, nhắm Deployment `shop`. Dùng metric Resource cpu, target Utilization với averageUtilization 60, minReplicas 2 và maxReplicas bằng sức chứa vừa tính.\n\n**Nộp `q3.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `avg_pct` — phần trăm sử dụng trung bình từ file mẫu, chỉ ghi số\n• `desired` — số replica đề xuất trước khi áp giới hạn\n• `capacity` — số replica tối đa theo ràng buộc anti-affinity\n\n**Tự kiểm tra** — Đọc `kubectl -n scale get hpa shop -o yaml` và `cat q3.txt`. maxReplicas phải khớp capacity. Dùng số liệu trong file cho phép tính kể cả khi metrics trực tiếp khác hoặc chưa có.",
       "concepts": [
         "Autoscaling",
         "Resource requests",

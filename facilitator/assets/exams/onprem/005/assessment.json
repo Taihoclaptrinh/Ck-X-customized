@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "ledger",
       "machineHostname": "ckad9999",
-      "question": "**FailedCreate trước khi vào scheduler**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `ledger`. Xem `kubectl -n ledger describe job incident`, Events và `reconcile.yaml`. Khôi phục danh tính thiếu, tắt tự mount token trên ServiceAccount. Không cấp Role hay sửa Job. Giữ Job incident để tìm lỗi kế tiếp.",
+      "question": "**FailedCreate trước khi vào scheduler**\n\nJob `incident` đã tồn tại nhưng chưa tạo được Pod. Hãy khôi phục danh tính mà Job cần để controller thử lại.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `ledger`.\n1. Đọc `kubectl -n ledger describe job incident` và `cat reconcile.yaml`. Đối chiếu Event FailedCreate với serviceAccountName trong Pod template.\n2. Tạo ServiceAccount `auditor` trong ledger với `automountServiceAccountToken` bằng false ở cấp gốc, ngang hàng metadata. Không cấp thêm quyền. Giữ nguyên Job incident.\n\n**Tự kiểm tra** — Chạy `kubectl -n ledger get pods -l job-name=incident -o yaml`. Đợi controller thử lại. Pod phải dùng auditor và có ownerReferences trỏ đúng UID Job incident. Lỗi cấu hình container còn lại sẽ xử lý ở Q2.",
       "concepts": [
         "Jobs",
         "Service accounts",
@@ -78,7 +78,7 @@
       "id": "2",
       "namespace": "ledger",
       "machineHostname": "ckad9999",
-      "question": "**Sửa nguồn cấu hình đúng tầng**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `ledger`. So sánh Pod incident với các key hiện có. Sửa `reconcile.yaml` rồi apply vào CronJob. REGION phải đọc key có sẵn của schedule, TOKEN từ bank. Cấm chạy chồng lịch, giữ suspend và backoffLimit 0. Không sửa dữ liệu để chiều theo template cũ.",
+      "question": "**Sửa nguồn cấu hình đúng tầng**\n\nPod của `incident` đã xuất hiện sau Q1 nhưng không đọc được cấu hình. Sửa mẫu tạo các Job sau trong CronJob `reconcile`.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `ledger`.\n1. Đọc `kubectl -n ledger describe pods -l job-name=incident`. Xem tên khóa bằng `kubectl -n ledger describe cm schedule` và `kubectl -n ledger describe secret bank`. Giữ nguyên dữ liệu và không in giá trị TOKEN.\n2. Trong `reconcile.yaml`, tìm `spec.jobTemplate.spec.template.spec.containers[0].env` của container `run`. Cho REGION đọc khóa vùng hiện có qua valueFrom.configMapKeyRef của schedule và TOKEN đọc khóa token qua valueFrom.secretKeyRef của bank.\n3. Đặt `spec.concurrencyPolicy` để cấm chạy chồng lịch. Giữ `spec.suspend` bằng true, `spec.jobTemplate.spec.backoffLimit` bằng 0 và tài khoản auditor. Chạy `kubectl -n ledger apply -f reconcile.yaml`.\n\n**Tự kiểm tra** — Đọc `kubectl -n ledger get cronjob reconcile -o yaml`. Hai tham chiếu phải khớp tên khóa, lịch vẫn tạm dừng. Job incident giữ template cũ nên chưa cần chạy thành công.",
       "concepts": [
         "ConfigMaps",
         "Secrets",
@@ -152,7 +152,7 @@
       "id": "3",
       "namespace": "ledger",
       "machineHostname": "ckad9999",
-      "question": "**Chứng minh bản sửa bằng lần chạy mới**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `ledger`. Tạo Job `replay` từ CronJob đã sửa. Đợi hoàn thành. Ghi `job_uid` lấy từ controller ownerReference của Pod replay và `node` thực thi vào `q3.txt`. Giữ log duy nhất dòng settled:sg. Vì sao incident vẫn lỗi?\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Chứng minh bản sửa bằng lần chạy mới**\n\nDùng CronJob đã sửa ở Q2 để chạy đối soát một lần mà vẫn giữ lịch tạm dừng.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `ledger`.\n1. Tạo Job `replay` từ `cronjob/reconcile` trong ledger. Giữ Job incident và không chỉnh tay template của replay.\n2. Chạy `kubectl -n ledger wait --for=condition=complete job/replay --timeout=120s`. Đọc `kubectl -n ledger get pods -l job-name=replay -o json` và chọn Pod Succeeded.\n\n**Nộp `q3.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `job_uid` — UID trong metadata.ownerReferences của Pod có controller=true và kind=Job, khác với UID của chính Pod\n• `node` — tên node trong spec.nodeName của Pod đó\n\n**Tự kiểm tra** — `kubectl -n ledger logs job/replay` phải chỉ có dòng `settled:sg`. Đối chiếu job_uid với metadata.uid của Job replay. Giữ Job và Pod để chấm lại.",
       "concepts": [
         "CronJobs",
         "Jobs",

@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "release",
       "machineHostname": "ckad9999",
-      "question": "**Ngân sách bảo trì**\n\n**Mục tiêu trong namespace `release`**\nTạo PDB site dùng minAvailable 2, chỉ chọn app=site. Chờ disruptionsAllowed bằng 1 khi đủ 3 Pod khỏe. Dự đoán trạng thái nếu mất thêm một Pod.\n\n**Bắt đầu**\nKiểm tra `kubectl -n release get pods --show-labels`. Dùng policy/v1, đặt selector.matchLabels của PodDisruptionBudget theo Pod template.\n\n**Tự kiểm tra**\nXem `kubectl -n release get pdb site`. So sánh số Pod sẵn sàng với số Pod tối thiểu trước khi dự tính gián đoạn.",
+      "question": "**Ngân sách bảo trì**\n\n**Yêu cầu trong `release`**\n• Tạo PDB site dùng minAvailable 2, chỉ chọn app=site.\n• Chờ disruptionsAllowed bằng 1 khi đủ 3 Pod khỏe.\n• Dự đoán trạng thái nếu mất thêm một Pod.\n\n**Cách thực hiện**\nKiểm tra `kubectl -n release get pods --show-labels`. Dùng policy/v1, đặt selector.matchLabels của PodDisruptionBudget theo Pod template.\n\n**Tự kiểm tra**\nXem `kubectl -n release get pdb site`. So sánh số Pod sẵn sàng với số Pod tối thiểu trước khi dự tính gián đoạn.\n\n**Phỏng vấn** — PDB có bảo vệ khi node chết đột ngột không?",
+      "afterVerify": {"path": "Ba Pod khỏe → PDB yêu cầu hai → một eviction được phép", "explanation": "PDB giới hạn eviction tự nguyện. Nếu mất thêm một Pod khỏe thì ngân sách có thể về 0."},
       "concepts": [
         "pdb",
         "deployments"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "release",
       "machineHostname": "ckad9999",
-      "question": "**Dành thời gian cho request đang chạy**\n\n**Mục tiêu trong namespace `release`**\nĐặt terminationGracePeriodSeconds 30. Thêm lifecycle.preStop.exec.command bằng mảng sleep và chuỗi 5 cho nginx. Chờ rollout xong. Tính thời gian còn lại trước khi kubelet buộc dừng.\n\n**Bắt đầu**\nSửa Deployment site bằng `kubectl -n release edit deploy site`. Thời gian chờ ở cấp Pod, lifecycle nằm trong container nginx. preStop chạy trong khoảng grace period.\n\n**Tự kiểm tra**\nChạy `kubectl -n release rollout status deploy/site` và xem Pod template mới. Kiểm tra command là mảng hai chuỗi [\"sleep\",\"5\"].",
+      "question": "**Dành thời gian cho request đang chạy**\n\n**Yêu cầu trong `release`**\n• Đặt terminationGracePeriodSeconds 30.\n• Thêm lifecycle.preStop.exec.command bằng mảng sleep và chuỗi 5 cho nginx.\n• Chờ rollout xong.\n• Tính thời gian còn lại trước khi kubelet buộc dừng.\n\n**Cách thực hiện**\nSửa Deployment site. Thời gian dừng thuộc `spec.template.spec`, còn lifecycle nằm trên container nginx. Giữ PDB của Q1.\n\nSửa Deployment site bằng `kubectl -n release edit deploy site`. Thời gian chờ ở cấp Pod, lifecycle nằm trong container nginx. preStop chạy trong khoảng grace period.\n\n**Tự kiểm tra**\nChạy `kubectl -n release rollout status deploy/site` và xem Pod template mới. Kiểm tra command là mảng hai chuỗi [\"sleep\",\"5\"].\n\n**Phỏng vấn** — Điều gì xảy ra nếu ứng dụng cần thêm 40 giây để thoát?",
+      "afterVerify": {"path": "Bắt đầu grace period → preStop → tín hiệu dừng → hết hạn", "explanation": "Năm giây preStop nằm trong tổng 30 giây. Ứng dụng còn khoảng 25 giây trong điều kiện bình thường."},
       "concepts": [
         "pre stop",
         "lifecycle hooks"
@@ -56,7 +58,8 @@
       "id": "3",
       "namespace": "release",
       "machineHostname": "ckad9999",
-      "question": "**Cập nhật không giảm capacity**\n\n**Mục tiêu trong namespace `release`**\nĐặt RollingUpdate maxUnavailable 0, maxSurge 1, minReadySeconds 5. Thêm readiness HTTP / trên 80, đổi image sang nginx:1.28-alpine. Trước khi đổi chạy kubectl -n release exec client -- sh -c 'for i in $(seq 1 60); do wget -qO- http://site >/dev/null || echo failed; sleep 1; done' trong terminal khác. Kiểm tra rollout và lỗi HTTP.\n\n**Bắt đầu**\nGiữ preStop của Q2. Mở vòng lặp từ client trước khi sửa Deployment. Đặt strategy và minReadySeconds dưới spec, còn readinessProbe dưới container.\n\n**Tự kiểm tra**\nXem `kubectl -n release rollout status deploy/site` và số lần xuất hiện failed trong terminal client. Verify chỉ lấy mẫu HTTP.",
+      "question": "**Cập nhật không giảm capacity**\n\n**Yêu cầu trong `release`**\n• Đặt RollingUpdate maxUnavailable 0, maxSurge 1, minReadySeconds 5.\n• Thêm readiness HTTP / trên 80, đổi image sang nginx:1.28-alpine.\n• Trước khi đổi chạy kubectl -n release exec client -- sh -c 'for i in $(seq 1 60); do wget -qO- http://site >/dev/null || echo failed; sleep 1; done' trong terminal khác.\n• Kiểm tra rollout và lỗi HTTP.\n\n**Cách thực hiện**\nGiữ preStop của Q2. Mở vòng lặp từ client trước khi sửa Deployment. Đặt strategy và minReadySeconds dưới spec, còn readinessProbe dưới container.\n\n**Tự kiểm tra**\nXem `kubectl -n release rollout status deploy/site` và số lần xuất hiện failed trong terminal client. Verify chỉ lấy mẫu HTTP.\n\n**Phỏng vấn** — Vì sao không có lỗi trong 60 lần gọi vẫn chưa chứng minh không bao giờ mất request?",
+      "afterVerify": {"path": "ReplicaSet mới → readiness → minReadySeconds → giảm Pod cũ", "explanation": "Readiness xác định Pod có thể nhận traffic. minReadySeconds yêu cầu Ready liên tục trước khi Deployment tính Pod là Available."},
       "concepts": [
         "readiness",
         "rolling updates"

@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "live",
       "machineHostname": "ckad9999",
-      "question": "**01 · Cho phép đọc log**\n\n**Mục tiêu trong namespace `live`**\nCấp ops:triage quyền get/list/watch pods và get pods/log chỉ trong live. Cấm đọc Secret, tạo Pod, exec, xóa Pod và đọc Pod trong stage. Dùng Role và RoleBinding tên triage trong live.\n\n**Bắt đầu**\nDanh tính là ServiceAccount triage ở ops. RoleBinding nằm trong live. Tách quyền trên pods và subresource pods/log thành hai rule.\n\n**Tự kiểm tra**\nThử `kubectl auth can-i get pods --subresource=log -n live --as=system:serviceaccount:ops:triage`. Kỳ vọng yes. Thử get secrets và delete pods phải là no.",
+      "question": "**01 · Cho phép đọc log**\n\n**Yêu cầu trong `live`**\n• Cấp ops:triage quyền get/list/watch pods và get pods/log chỉ trong live.\n• Cấm đọc Secret, tạo Pod, exec, xóa Pod và đọc Pod trong stage.\n• Dùng Role và RoleBinding tên triage trong live.\n\n**Cách thực hiện**\nỞ `subjects` của binding đặt kind ServiceAccount, name triage, namespace ops. Trong Role, tách quyền cho pods và pods/log vì tập verbs khác nhau.\n\nDanh tính là ServiceAccount triage ở ops. RoleBinding nằm trong live. Tách quyền trên pods và subresource pods/log thành hai rule.\n\n**Tự kiểm tra**\nThử `kubectl auth can-i get pods --subresource=log -n live --as=system:serviceaccount:ops:triage`. Kỳ vọng yes. Thử get secrets và delete pods phải là no.\n\n**Phỏng vấn** — Tại sao kiểm tra cả quyền bị cấm sau khi cấp quyền đọc?",
+      "afterVerify": {"path": "ops/triage → RoleBinding live → pods và pods/log", "explanation": "Đọc log dùng subresource pods/log. Quyền trên pods không tự cấp quyền exec hay đọc log."},
       "concepts": [
         "RBAC",
         "service accounts"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "live",
       "machineHostname": "ckad9999",
-      "question": "**02 · Tái sử dụng quyền giữa hai môi trường**\n\n**Mục tiêu trong namespace `live`**\nTạo ClusterRole rollout-view cho get/list/watch deployments.apps. Dùng hai RoleBinding cùng tên rollout-view ở live và stage cho ops:pipeline. Không cho patch, scale, đọc Secret hoặc xem Deployment ở ops. Không dùng ClusterRoleBinding.\n\n**Bắt đầu**\nDùng duy nhất một ClusterRole cho cả hai namespace. Trong mỗi RoleBinding, subject là ServiceAccount pipeline thuộc ops.\n\n**Tự kiểm tra**\nChạy `kubectl auth can-i list deployments.apps -n live --as=system:serviceaccount:ops:pipeline`. Đổi namespace sang stage rồi ops. Kết quả lần lượt yes, yes, no.",
+      "question": "**02 · Tái sử dụng quyền giữa hai môi trường**\n\n**Yêu cầu trong `live`**\n• Tạo ClusterRole rollout-view cho get/list/watch deployments.apps.\n• Dùng hai RoleBinding cùng tên rollout-view ở live và stage cho ops:pipeline.\n• Không cho patch, scale, đọc Secret hoặc xem Deployment ở ops.\n• Không dùng ClusterRoleBinding.\n\n**Cách thực hiện**\nDùng duy nhất một ClusterRole cho cả hai namespace. Trong mỗi RoleBinding, subject là ServiceAccount pipeline thuộc ops.\n\n**Tự kiểm tra**\nChạy `kubectl auth can-i list deployments.apps -n live --as=system:serviceaccount:ops:pipeline`. Đổi namespace sang stage rồi ops. Kết quả lần lượt yes, yes, no.\n\n**Phỏng vấn** — Điều gì thay đổi nếu thay hai binding bằng ClusterRoleBinding?",
+      "afterVerify": {"path": "ClusterRole rollout-view → hai RoleBinding → live và stage", "explanation": "ClusterRole định nghĩa một bộ quyền dùng chung. Mỗi RoleBinding giới hạn hiệu lực trong namespace đặt binding."},
       "concepts": [
         "RBAC",
         "cluster role",
@@ -57,7 +59,8 @@
       "id": "3",
       "namespace": "live",
       "machineHostname": "ckad9999",
-      "question": "**03 · Thu hồi quyền tồn dư**\n\n**Mục tiêu trong namespace `live`**\nops:reader được đọc quá nhiều. Giữ Role legacy cho nhóm khác, thu hồi binding old-reader. Chỉ cho get configmaps/public-settings ở live. Không được list/watch, đọc internal-settings hay cập nhật dữ liệu. Thử can-i trước và sau khi sửa.\n\n**Bắt đầu**\nXem `kubectl -n live get rolebinding old-reader -o yaml`. Thay quyền của ServiceAccount reader ở ops bằng Role giới hạn resourceNames và RoleBinding riêng trong live.\n\n**Tự kiểm tra**\nSo sánh `kubectl auth can-i get configmaps/public-settings -n live --as=system:serviceaccount:ops:reader` với cùng lệnh cho internal-settings. Chỉ lần đầu được phép.",
+      "question": "**03 · Thu hồi quyền tồn dư**\n\n**Yêu cầu trong `live`**\n• ops:reader được đọc quá nhiều.\n• Giữ Role legacy cho nhóm khác, thu hồi binding old-reader.\n• Chỉ cho get configmaps/public-settings ở live.\n• Không được list/watch, đọc internal-settings hay cập nhật dữ liệu.\n• Thử can-i trước và sau khi sửa.\n\n**Cách thực hiện**\nXem `kubectl -n live get rolebinding old-reader -o yaml`. Thay quyền của ServiceAccount reader ở ops bằng Role giới hạn resourceNames và RoleBinding riêng trong live.\n\n**Tự kiểm tra**\nSo sánh `kubectl auth can-i get configmaps/public-settings -n live --as=system:serviceaccount:ops:reader` với cùng lệnh cho internal-settings. Chỉ lần đầu được phép.\n\n**Phỏng vấn** — Nếu vẫn đọc được internal-settings, bạn kiểm tra gì tiếp?",
+      "afterVerify": {"path": "ops/reader → thu hồi old-reader → chỉ get public-settings", "explanation": "RBAC cộng quyền từ mọi binding. Cấp thêm quyền hẹp không thu hồi được quyền rộng đã có."},
       "concepts": [
         "RBAC",
         "configmaps"

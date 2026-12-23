@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Tìm request lỗi tại biên**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nXem `./api GET /checkout/_mapping`. Viết edge.json dùng bool.filter lọc service.keyword api và status 500. Chạy `./api POST /checkout/_search @edge.json` để lấy trace_id.\n\n**Verify** — Đúng phản hồi lỗi duy nhất tại api.",
+      "question": "**Tìm request lỗi tại biên**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Xem `./api GET /checkout/_mapping`. Trong `edge.json` tạo query.bool.filter là mảng có hai điều kiện chính xác. service.keyword bằng api, status bằng số 500.\n\n**2.** Chạy `./api POST /checkout/_search @edge.json` và ghi lại trace_id trong _source.\n\n**Tự kiểm tra** — Đúng một hit ở API biên. Dùng trace_id của nó cho Q2, tránh nhầm với _id của document.\n\n**Phỏng vấn** — Vì sao hai service có thể báo mã lỗi khác nhau cho cùng request?",
       "concepts": [
         "Query DSL"
       ],
@@ -26,7 +26,7 @@
       "id": "2",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Sắp xếp theo thứ tự phản hồi**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nViết trace.json với term trên trace_id.keyword vừa tìm, sort seq tăng dần. seq biểu diễn thứ tự ghi phản hồi, ms là thời gian mỗi service đo được gồm cả thời gian gọi downstream.\n\n**Verify** — Đúng 3 phản hồi theo thứ tự, không lẫn request khác.",
+      "question": "**Sắp xếp theo thứ tự phản hồi**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Tạo `trace.json`. Đặt query.term trên trace_id.keyword bằng giá trị Q1. Thêm sort theo seq tăng dần ở cấp gốc.\n\n**2.** Chạy `./api POST /checkout/_search @trace.json`. Đọc lần lượt service, status và ms. Seq là thứ tự ghi phản hồi, không phải thứ tự gọi.\n\n**Tự kiểm tra** — Cần ba hit có cùng trace_id. Tìm service trả lỗi đầu tiên. Thời gian mỗi service đã gồm thời gian chờ downstream.\n\n**Phỏng vấn** — Vì sao cộng ms của cả ba service làm sai độ trễ đầu cuối?",
       "concepts": [
         "Query DSL"
       ],
@@ -48,7 +48,7 @@
       "id": "3",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Đối chiếu với toàn bộ lưu lượng**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nViết summary.json, size 0, aggregation by_service kiểu terms trên service.keyword, sub-aggregation worst kiểu max trên ms. Chạy trên toàn bộ checkout. Ghi incident.json gồm first_error (tên service trả lỗi đầu), status và edge_ms (ms tại api của request lỗi). Không cộng dồn latency.\n\n**Verify** — Đủ ba nhóm và đúng số liệu sự cố.",
+      "question": "**Đối chiếu với toàn bộ lưu lượng**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Tạo `summary.json` cho toàn bộ checkout, không lọc trace. Đặt size 0 và aggregation by_service kiểu terms trên service.keyword. Bên trong đặt sub-aggregation worst kiểu max trên ms.\n\n**2.** Chạy `./api POST /checkout/_search @summary.json`. Dùng trace Q2 để viết riêng `incident.json` có first_error là tên service lỗi đầu tiên, status là mã số tại service đó và edge_ms là số ms ở api.\n\n**Tự kiểm tra** — Đọc doc_count và worst.value của từng bucket. Kiểm tra `jq . incident.json`. Giữ cả bốn file truy vấn và kết luận.\n\n**Phỏng vấn** — Max latency theo service có chứng minh service đó là nguồn lỗi không?",
       "concepts": [
         "Aggregations"
       ],

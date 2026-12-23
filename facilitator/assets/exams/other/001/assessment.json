@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a Docker image named `docker-speedrun:v1` using the provided Dockerfile in the `/tmp/exam/q1` directory.\n\nTag the image also as `docker-speedrun:latest`.\n\n**Gợi ý thực hành**\nThao tác trong terminal lab. Kiểm tra `docker info` trước khi build. Dùng /tmp/exam/q1 làm build context. Hai tag phải có cùng IMAGE ID trong `docker image ls docker-speedrun`.",
+      "question": "**Gắn hai tag cho cùng bản build**\n\nDùng Dockerfile có sẵn trong `/tmp/exam/q1`. Build một lần thành `docker-speedrun:v1`, sau đó thêm tag `docker-speedrun:latest` cho đúng image vừa tạo. Làm trong terminal lab, không cần kubectl.\n\n**Tự kiểm tra**\nThao tác trong terminal lab. Kiểm tra `docker info` trước khi build. Dùng /tmp/exam/q1 làm build context. Hai tag phải có cùng IMAGE ID trong `docker image ls docker-speedrun`.\n\n**Phỏng vấn** — Vì sao tag latest có thể khiến hai máy chạy hai phiên bản khác nhau?",
+      "afterVerify": {"path": "Dockerfile → build → một image ID → hai tag", "explanation": "Tag có thể được trỏ sang image khác. Đối chiếu ID cho biết hai tag cục bộ đang trỏ đến cùng bản build."},
       "concepts": ["docker", "images", "tags"],
       "verification": [
         {
@@ -27,7 +28,8 @@
       "id": "2",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Run a container named `web-server` using the `nginx:alpine` image. The container should:\n\n- Run in detached mode\n- Map host port `8080` to container port `80`\n- Set an environment variable `NGINX_HOST=localhost`\n\n**Gợi ý thực hành**\nDùng `docker port web-server` để kiểm tra chiều host → container. Thử HTTP tại localhost:8080 trong terminal lab.",
+      "question": "**Công bố cổng web**\n\nChạy nền container `web-server` từ `nginx:alpine`. Đặt biến môi trường `NGINX_HOST=localhost` và ánh xạ cổng 8080 của Docker host tới cổng 80 của container. Giữ container chạy khi làm Q11.\n\n**Tự kiểm tra**\nChạy `docker port web-server` và đối chiếu 80/tcp với 8080. Nếu Docker daemon ở máy khác, localhost trong shell có thể khác Docker host.\n\n**Phỏng vấn** — Hai container cùng nghe cổng 80 bên trong có thể cùng chạy trên một host không?",
+      "afterVerify": {"path": "Docker host:8080 → web-server:80 → nginx", "explanation": "Cổng bên trái là cổng công bố trên Docker host. Tên container dùng để xem cấu hình và log."},
       "concepts": ["docker", "containers", "port mapping", "environment variables"],
       "verification": [
         {
@@ -64,7 +66,8 @@
       "id": "3",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a Docker volume named `data-volume` and then run a container named `volume-test` using the `alpine:latest` image that:\n\n- Mounts the `data-volume` to `/app/data` in the container\n- Creates a file called `/app/data/test.txt` with the content 'Docker volumes test'\n- Exits after completing these actions\n\n**Gợi ý thực hành**\nGiữ container đã thoát để Verify có thể đọc mounts. Xem `docker inspect volume-test` và kiểm tra dữ liệu từ một container chỉ đọc cùng volume.",
+      "question": "**Giữ dữ liệu sau khi tiến trình kết thúc**\n\nTạo volume `data-volume`. Chạy container `volume-test` từ `alpine:latest`, mount volume vào `/app/data`. Ghi đúng một dòng `Docker volumes test` vào `/app/data/test.txt` rồi thoát. Không dùng `--rm`.\n\n**Tự kiểm tra**\nGiữ container đã thoát để Verify có thể đọc mounts. Xem `docker inspect volume-test` và kiểm tra dữ liệu từ một container chỉ đọc cùng volume.\n\n**Phỏng vấn** — Điều gì thay đổi nếu ghi file ra ngoài mount?",
+      "afterVerify": {"path": "volume-test → /app/data/test.txt → data-volume → container đọc", "explanation": "File nằm trên named volume. Container thứ hai có thể mount lại volume để đọc sau khi tiến trình ghi kết thúc."},
       "concepts": ["docker", "volumes", "data persistence"],
       "verification": [
         {
@@ -94,7 +97,8 @@
       "id": "4",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a multi-stage Dockerfile in `/tmp/exam/q4/Dockerfile` that:\n\n- Uses `golang:1.17-alpine` as the build stage\n- Builds a simple Go application from `/tmp/exam/q4/main.go`\n- Uses `alpine:latest` as the final stage\n- Copies only the compiled binary to the final stage\n- Sets the entrypoint to run the binary\n\nThen build this image with the tag `multi-stage:latest`.\n\n**Gợi ý thực hành**\nDùng /tmp/exam/q4 làm context. Build main.go thành binary chạy độc lập trên Alpine. Verify yêu cầu multi-stage:latest nhỏ hơn 20 MiB. Kiểm tra `docker image inspect multi-stage:latest --format \"{{.Size}}\"` (byte).",
+      "question": "**Tách compiler khỏi image chạy Go**\n\nTạo `/tmp/exam/q4/Dockerfile` với hai lệnh FROM. Dùng `golang:1.17-alpine` biên dịch trực tiếp file `main.go` có sẵn, sau đó dùng `alpine:latest` cho stage cuối. Chỉ copy binary từ stage build và đặt ENTRYPOINT chạy binary. Build tag `multi-stage:latest`.\n\n**Tự kiểm tra**\nDùng /tmp/exam/q4 làm context. Build main.go thành binary chạy độc lập trên Alpine. Verify yêu cầu multi-stage:latest nhỏ hơn 20 MiB. Kiểm tra `docker image inspect multi-stage:latest --format \"{{.Size}}\"` (byte).\n\n**Phỏng vấn** — Vì sao binary chạy được ở stage build lại có thể lỗi trên Alpine?",
+      "afterVerify": {"path": "main.go → compiler → binary → Alpine", "explanation": "COPY từ stage trước chỉ đưa artifact được chọn vào image cuối. Compiler và mã nguồn vẫn thuộc stage build."},
       "concepts": ["docker", "multi-stage builds", "optimization"],
       "verification": [
         {
@@ -124,7 +128,8 @@
       "id": "5",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**Kiểm tra cấu hình Docker trước khi triển khai**\n\nTerminal CK-X không khởi động bằng systemd. Làm bài kiểm tra cấu hình ngoại tuyến cho máy Linux dùng systemd. Tạo `/tmp/exam/q5/daemon.json` là một JSON object với mảng exec-opts chỉ chứa `native.cgroupdriver=systemd`. Không thay cấu hình Docker đang chạy hoặc restart daemon. Verify kiểm tra nội dung và cú pháp bằng dockerd --validate.\n\n**Gợi ý thực hành**\nKiểm tra bằng `dockerd --validate --config-file=/tmp/exam/q5/daemon.json`. Lệnh này chỉ kiểm tra cấu hình.",
+      "question": "**Tạo file cấu hình Docker mẫu cho máy dùng systemd**\n\nTerminal CK-X chạy trong container, không có systemd. Vì vậy, không chỉnh Docker daemon của terminal này. Hãy tạo file cấu hình mẫu cho một máy Linux đích có Docker khởi động bằng systemd tại `/tmp/exam/q5/daemon.json`. File phải là một JSON object, trong đó mảng `exec-opts` chỉ có đúng một phần tử: `native.cgroupdriver=systemd`. Không áp dụng cấu hình mẫu vào daemon đang chạy và không restart daemon.\n\n**Tự kiểm tra**\nChạy `dockerd --validate --config-file=/tmp/exam/q5/daemon.json`. Lệnh này kiểm tra file cấu hình; nó không nạp file vào daemon.\n\n**Phỏng vấn** — Cần thêm bằng chứng nào để biết daemon thật đã dùng cấu hình này?",
+      "afterVerify": {"path": "daemon.json → dockerd --validate → kết quả kiểm tra", "explanation": "Kiểm tra cú pháp trước khi triển khai tránh khởi động lại daemon với cấu hình lỗi. Lab không áp dụng thay đổi lên host."},
       "concepts": ["docker", "configuration", "cgroups", "systemd"],
       "verification": [
         {
@@ -147,7 +152,8 @@
       "id": "6",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Run a container named `logging-test` using the `nginx:alpine` image that:\n\n- Runs in detached mode\n- Configures logging driver to use the 'json-file' driver\n- Sets log rotation to keep maximum 3 files of 10m size each\n\n**Gợi ý thực hành**\nĐặt log driver và hai tùy chọn max-file, max-size trên container logging-test. Xem `docker inspect logging-test --format \"{{json .HostConfig.LogConfig}}\"`.",
+      "question": "**Giới hạn dung lượng log**\n\nChạy nền `logging-test` từ `nginx:alpine`. Đặt logging driver `json-file`, `max-size=10m` và `max-file=3` ngay khi tạo container. Không sửa cấu hình Docker toàn máy.\n\n**Tự kiểm tra**\nĐặt log driver và hai tùy chọn max-file, max-size trên container logging-test. Xem `docker inspect logging-test --format \"{{json .HostConfig.LogConfig}}\"`.\n\n**Phỏng vấn** — Vì sao ổ đĩa vẫn có thể đầy dù đã bật xoay log?",
+      "afterVerify": {"path": "stdout và stderr → json-file → xoay file", "explanation": "Driver xoay file theo kích thước rồi giới hạn số file giữ lại. Log ứng dụng tự ghi vào file khác cần cơ chế riêng."},
       "concepts": ["docker", "logging", "configuration"],
       "verification": [
         {
@@ -177,7 +183,8 @@
       "id": "7",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a custom bridge network named `app-network` with subnet `172.18.0.0/16`. Then run two containers:\n\n- Container `app1` using `alpine` image with network `app-network` and command to keep it running\n- Container `app2` using `alpine` image with network `app-network` and command to ping `app1` 3 times\n\n**Gợi ý thực hành**\nCho app1 chạy sleep 3600, giữ app2 sau khi kết thúc để xem `docker logs app2`. Kiểm tra phân giải theo tên container trên bridge riêng.",
+      "question": "**Kiểm tra DNS giữa hai container**\n\nTạo bridge `app-network` có subnet `172.18.0.0/16`. Chạy `app1` và `app2` từ `alpine` trên mạng này. Để app1 chạy nền, cho app2 ping tên `app1` đúng 3 lần rồi thoát với mã 0. Giữ cả hai container.\n\n**Tự kiểm tra**\nCho app1 chạy sleep 3600, giữ app2 sau khi kết thúc để xem `docker logs app2`. Kiểm tra phân giải theo tên container trên bridge riêng.\n\n**Phỏng vấn** — Ping thành công có đảm bảo ứng dụng trả HTTP 200 không?",
+      "afterVerify": {"path": "app2 → DNS của Docker → IP app1 → ICMP", "explanation": "Bridge tự tạo cho phép tìm container qua tên. Ping kiểm tra kết nối IP, còn HTTP cần kiểm tra thêm cổng và ứng dụng."},
       "concepts": ["docker", "networking", "dns"],
       "verification": [
         {
@@ -207,7 +214,8 @@
       "id": "8",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a Dockerfile in `/tmp/exam/q8/Dockerfile` that implements healthchecks for a web application:\n\n- Base image: `nginx:alpine`\n- Healthcheck should test if the server responds on port 80 using curl\n- Interval: 30 seconds\n- Timeout: 10 seconds\n- Start period: 5 seconds\n- Retries: 3\n\nThen build and run this container with name `healthy-app`.\n\n**Gợi ý thực hành**\nĐảm bảo curl có trong image. Chọn tag healthy-app:lab. Xem `docker inspect healthy-app --format \"{{json .State.Health}}\"` sau một chu kỳ kiểm tra.",
+      "question": "**Phân biệt Running và Healthy**\n\nTạo `/tmp/exam/q8/Dockerfile` từ `nginx:alpine`. Cài curl nếu thiếu. HEALTHCHECK dùng curl kiểm tra HTTP cổng 80 bên trong container, interval 30s, timeout 10s, start-period 5s, retries 3. Viết đủ bốn tùy chọn trên cùng dòng HEALTHCHECK. Build `healthy-app:lab` rồi chạy nền container `healthy-app`.\n\n**Tự kiểm tra**\nĐảm bảo curl có trong image. Chọn tag healthy-app:lab. Xem `docker inspect healthy-app --format \"{{json .State.Health}}\"` sau một chu kỳ kiểm tra.\n\n**Phỏng vấn** — Nếu curl không có trong image, Health báo gì?",
+      "afterVerify": {"path": "Docker → lệnh curl trong container → exit code → Health", "explanation": "Tiến trình chính có thể vẫn chạy trong khi endpoint liên tục lỗi. Docker lưu lịch sử probe trong State.Health."},
       "concepts": ["docker", "healthchecks", "monitoring"],
       "verification": [
         {
@@ -237,12 +245,13 @@
       "id": "9",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Pull the image manifest for `nginx:1.21.0` and save it to `/tmp/exam/q9/manifest.json`. Then extract and save the list of supported platforms from this manifest to `/tmp/exam/q9/platforms.txt`.\n\n**Gợi ý thực hành**\nDùng docker manifest inspect cho tag đã chỉ định. File platforms.txt cần nêu cả os và architecture cho từng platform. Kiểm tra `head /tmp/exam/q9/platforms.txt`.",
+      "question": "**Kiểm tra hỗ trợ đa kiến trúc**\n\nLưu nguyên JSON của `docker manifest inspect nginx:1.21.0` vào `/tmp/exam/q9/manifest.json`. Trích danh sách platform thành `/tmp/exam/q9/platforms.txt`, mỗi dòng giữ cặp `os` và `architecture` của cùng một phần tử, ví dụ `os=linux architecture=amd64`.\n\n**Tự kiểm tra**\nDùng docker manifest inspect cho tag đã chỉ định. File platforms.txt cần nêu cả os và architecture cho từng platform. Kiểm tra `head /tmp/exam/q9/platforms.txt`.\n\n**Phỏng vấn** — Làm sao biết một tag có dùng được trên máy ARM64?",
+      "afterVerify": {"path": "Tag → manifest list → platform → image", "explanation": "Mỗi mục trong danh sách chỉ tới image cho một nền tảng. Ghép sai OS và kiến trúc tạo ra tổ hợp không tồn tại."},
       "concepts": ["docker", "oci", "image manifests"],
       "verification": [
         {
           "id": "1",
-          "description": "Image manifest file exists",
+          "description": "Manifest list có mediaType và thông tin nền tảng cho từng image.",
           "verificationScriptFile": "q9_s1_validate_manifest.sh",
           "expectedOutput": "0",
           "weightage": 3
@@ -260,7 +269,8 @@
       "id": "10",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Run a container named `limited-resources` using the `stress` image that:\n\n- Is limited to use at maximum 0.5 CPU cores\n- Is limited to use at maximum 256MB of memory\n- Runs a CPU stress test on 1 CPU\n- Runs in detached mode\n\n**Gợi ý thực hành**\nXem `docker image ls`. Dùng image setup đã tải, ví dụ progrium/stress:latest hoặc polinux/stress:latest, với --cpu 1 sau tên image. Giới hạn Docker --cpus 0.5 và --memory 256m đặt trước image. Dừng tải sau khi Verify.",
+      "question": "**Chạy tải có giới hạn**\n\nChạy nền container `limited-resources` với đúng 1 CPU worker. Giới hạn 0,5 CPU và 256 MiB RAM. Chọn image stress đã có trong lab. Chỉ tạo tải trong container này.\n\n**Tự kiểm tra**\nXem `docker image ls`. Dùng progrium/stress:latest với `--cpu 1`, polinux/stress:latest với `stress --cpu 1` hoặc image dự phòng stress:latest với `--cpu 1`. Kiểm tra `docker stats --no-stream limited-resources`. Sau Verify dừng bằng `docker stop limited-resources`. Nếu chấm lại toàn lab, start container này trước rồi dừng lại sau khi chấm.\n\n**Phỏng vấn** — Vì sao một worker chỉ dùng khoảng nửa core?",
+      "afterVerify": {"path": "Worker → cgroup → hạn mức CPU và RAM", "explanation": "Một worker có thể dùng hết hạn mức CPU rồi bị throttling. Vượt giới hạn RAM có thể dẫn đến OOM kill."},
       "concepts": ["docker", "resource limits", "container constraints"],
       "verification": [
         {
@@ -290,7 +300,8 @@
       "id": "11",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a Docker Compose file at `/tmp/exam/q11/docker-compose.yml` that defines a simple web application with two services:\n\n- Service `web`: Using nginx:alpine, exposed on port 8080\n- Service `db`: Using postgres:13, with environment variables for database credentials\n- Define a volume for the database data\n- Define a custom network for the services\n\nThen use Docker Compose to start the services in detached mode.\n\n**Gợi ý thực hành**\nCổng host 8080 cũng dùng ở Q2. Verify Q2 rồi tạm dừng web-server trước khi khởi động Compose. Dùng POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB riêng cho lab và volume db-data ở /var/lib/postgresql/data. Kiểm tra `docker compose -f /tmp/exam/q11/docker-compose.yml ps`.",
+      "question": "**Chạy web và PostgreSQL bằng Compose**\n\nTạo `/tmp/exam/q11/docker-compose.yml` với `version: \"3\"` và hai service `web` dùng `nginx:alpine`, `db` dùng `postgres:13`. Công bố `8081:80` cho web để tránh cổng 8080 của Q2.\n\nKhai báo chung một mạng riêng ở `networks` và gắn cả hai service. Tạo named volume `db-data` ở `volumes` rồi mount vào `/var/lib/postgresql/data` của db. Đặt POSTGRES_USER, POSTGRES_PASSWORD và POSTGRES_DB bằng dữ liệu giả riêng của lab.\n\nChạy `cd /tmp/exam/q11` rồi `docker-compose up -d`. Lab cài lệnh có dấu gạch nối.\n\n**Tự kiểm tra**\nTrong thư mục q11, dùng `docker-compose config --quiet` rồi `docker-compose ps`. Cả web và db phải đang chạy.\n\n**Phỏng vấn** — Muốn web gọi db trong mạng riêng có cần publish cổng PostgreSQL ra host không?",
+      "afterVerify": {"path": "Compose → mạng chung → DNS db → PostgreSQL → db-data", "explanation": "Compose tạo tài nguyên theo project. Mạng cho phép gọi db qua tên service, còn volume giữ dữ liệu khi thay container."},
       "concepts": ["docker", "docker-compose", "multi-container", "networking"],
       "verification": [
         {
@@ -302,7 +313,7 @@
         },
         {
           "id": "2",
-          "description": "Services are running",
+          "description": "Hai service đang chạy và web công bố cổng 8081 tới 80.",
           "verificationScriptFile": "q11_s2_validate_services.sh",
           "expectedOutput": "0",
           "weightage": 3
@@ -320,7 +331,8 @@
       "id": "12",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Analyze the existing image `webapp:latest` and create a report in `/tmp/exam/q12/image-report.txt` that includes:\n\n- The base image used\n- Number of layers\n- The exposed ports\n- Environment variables\n- The entrypoint command\n\n**Gợi ý thực hành**\nĐối chiếu `docker history --no-trunc webapp:latest` với `docker image inspect webapp:latest`. Đếm RootFS.Layers, phân biệt Entrypoint và Cmd.",
+      "question": "**Lập báo cáo image trước khi chạy**\n\nPhân tích image cục bộ `webapp:latest`. Viết `/tmp/exam/q12/image-report.txt` với năm mục `Base Image`, `Layers`, `Ports`, `Environment`, `Entrypoint`. Nếu không suy ra chính xác tag gốc, ghi rõ bằng chứng và phần chưa xác định. Không pull đè image mẫu.\n\n**Tự kiểm tra**\nĐối chiếu `docker history --no-trunc webapp:latest` với `docker image inspect webapp:latest`. Đếm RootFS.Layers, phân biệt Entrypoint và Cmd.\n\n**Phỏng vấn** — Vì sao đếm các dòng docker history dễ cho kết quả sai?",
+      "afterVerify": {"path": "Image metadata + history → báo cáo runtime", "explanation": "RootFS.Layers đếm layer filesystem. Một số bước history chỉ thay đổi metadata. Tag nguồn có thể không còn trong image."},
       "concepts": ["docker", "image inspection", "layers"],
       "verification": [
         {
@@ -350,7 +362,8 @@
       "id": "13",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "A container named `broken-container` is running but not working correctly. Use Docker troubleshooting techniques to:\n\n- Check the container logs\n- Exec into the container to inspect files\n- Fix the issue (it's a missing file at `/app/config.json`)\n- Save your findings in `/tmp/exam/q13/diagnosis.txt`\n\n**Gợi ý thực hành**\nĐọc `docker logs broken-container` và `docker inspect broken-container`. Lưu nguyên nhân, cách khắc phục và bằng chứng sau khi sửa vào file đề yêu cầu.",
+      "question": "**Sửa container thoát ngay khi chạy**\n\nTìm `broken-container` bằng `docker ps -a`. Đọc logs và xác định file cấu hình còn thiếu. Khi container đã Exited, tạo file JSON hợp lệ một dòng trên máy lab rồi dùng `docker cp` đưa vào `/app/config.json` của container.\n\nChạy lại bằng `docker start broken-container`. Chỉ dùng exec sau khi container Running. Lưu nguyên nhân, tên file, cách sửa và bằng chứng vào `/tmp/exam/q13/diagnosis.txt`.\n\n**Tự kiểm tra**\nĐọc `docker logs --tail 10 broken-container`. Kiểm tra `docker exec broken-container cat /app/config.json` sau khi start.\n\n**Phỏng vấn** — Bạn sẽ cấp cấu hình lâu dài bằng cách nào?",
+      "afterVerify": {"path": "Thiếu config.json → Node thoát → copy file → start → đọc JSON", "explanation": "docker exec cần một tiến trình đang chạy. docker cp làm việc được với container đã dừng. Thay container sẽ làm mất bản sửa trong lớp ghi."},
       "concepts": ["docker", "troubleshooting", "logs", "exec"],
       "verification": [
         {
@@ -373,7 +386,8 @@
       "id": "14",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "Create a Dockerfile in `/tmp/exam/q14/Dockerfile` that implements a non-root user:\n\n- Base image: `python:3.9-slim`\n- Create a user `appuser` with UID 1001\n- Set the working directory to `/app`\n- Copy a sample app.py from `/tmp/exam/q14/app.py`\n- Set the user to `appuser` before the entrypoint\n- Define the entrypoint to run the Python script\n\nBuild and run this container with the name `secure-app`.\n\n**Gợi ý thực hành**\nDùng thư mục q14 làm context, tag secure-app:lab. Kiểm tra `docker inspect secure-app --format \"{{.Config.User}}\"` và xem log ứng dụng.",
+      "question": "**Chạy ứng dụng Python với UID riêng**\n\nTạo `/tmp/exam/q14/Dockerfile` từ `python:3.9-slim`. Tạo `appuser` có UID 1001. Đặt WORKDIR `/app`, copy `app.py` có sẵn. Đặt `USER appuser` trước ENTRYPOINT chạy script Python. Build `secure-app:lab` và chạy nền với tên `secure-app`.\n\n**Tự kiểm tra**\nDùng thư mục q14 làm context, tag secure-app:lab. Script mẫu dừng sau khoảng 30 giây. Giữ container sau khi dừng. Kiểm tra `docker inspect secure-app --format \"{{.Config.User}}\"` và xem log ứng dụng.\n\n**Phỏng vấn** — Vì sao đổi USER có thể gây Permission denied với volume?",
+      "afterVerify": {"path": "USER appuser → tiến trình Python UID 1001 → quyền file", "explanation": "UID quyết định quyền truy cập filesystem. Kiểm tra cả USER trong image và UID thực tế của tiến trình."},
       "concepts": ["docker", "security", "non-root user"],
       "verification": [
         {
@@ -385,7 +399,7 @@
         },
         {
           "id": "2",
-          "description": "Container is running with non-root user",
+          "description": "Container secure-app dùng tài khoản không phải root. Giữ container dù script đã thoát.",
           "verificationScriptFile": "q14_s2_validate_container_user.sh",
           "expectedOutput": "0",
           "weightage": 5
@@ -396,7 +410,8 @@
       "id": "15",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**Tối ưu bản build Node.js**\n\nLàm trong `/tmp/exam/q15`. Giữ package.json, src và cổng 3000. Dùng base `node:22-alpine`. COPY package.json trước, cài bằng `RUN npm install --omit=dev`, sau đó COPY src. Không cần công cụ global. Đặt NODE_ENV=production, CMD chạy node src/index.js.\n\nTạo .dockerignore với mỗi mục trên một dòng riêng gồm node_modules, tests, logs và .git. Build `optimized-app:latest`. Kiểm tra `docker image inspect optimized-app:latest --format '{{.Size}}'`. Mục tiêu dưới 300 MiB (314572800 byte).\n\n**Gợi ý thực hành**\nKiểm tra context và .dockerignore trước khi build để node_modules từ máy build không ghi đè dependencies trong image.",
+      "question": "**Tối ưu bản build Node.js**\n\nLàm trong `/tmp/exam/q15`. Giữ package.json, src và cổng 3000. Dùng base `node:22-alpine`. COPY package.json trước, cài bằng `RUN npm install --omit=dev`, sau đó COPY src. Không cần công cụ global. Đặt NODE_ENV=production, CMD chạy node src/index.js.\n\nTạo .dockerignore với mỗi mục trên một dòng riêng gồm node_modules, tests, logs và .git. Build `optimized-app:latest`. Kiểm tra `docker image inspect optimized-app:latest --format '{{.Size}}'`. Mục tiêu dưới 300 MiB (314572800 byte).\n\n**Tự kiểm tra**\nKiểm tra context và .dockerignore trước khi build để node_modules từ máy build không ghi đè dependencies trong image.\n\n**Phỏng vấn** — Thay đổi file nào khiến bước npm install phải chạy lại?",
+      "afterVerify": {"path": "Build context → package.json → npm install → src", "explanation": "Thay đổi src không làm mất cache cài thư viện khi các layer trước giữ nguyên. Dockerignore giảm dữ liệu gửi cho builder."},
       "concepts": ["docker", "optimization", "caching", "layers"],
       "verification": [
         {
@@ -426,7 +441,8 @@
       "id": "16",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**Đọc quy trình Docker Content Trust (mô phỏng)**\n\nLab không cung cấp Notary. Chỉ viết file lệnh `/tmp/exam/q16/dct-commands.sh`, không chạy hoặc push. Mỗi lệnh trên một dòng. Không ghi mật khẩu vào file.\n\n1. Bật `export DOCKER_CONTENT_TRUST=1` và yêu cầu biến môi trường DOCKER_CONTENT_TRUST_REPOSITORY_PASSPHRASE bằng cú pháp shell `${DOCKER_CONTENT_TRUST_REPOSITORY_PASSPHRASE:?...}`.\n2. Ghi lệnh docker pull cho `docker.io/library/alpine:latest`. Dùng `docker build -t` với tag `localhost:5000/secure-app:latest` và context tuyệt đối `/tmp/exam/q16/secure-app`. Cuối cùng docker push cùng tag.\n3. Kiểm tra cú pháp bằng `bash -n /tmp/exam/q16/dct-commands.sh`. Verify đọc nội dung lệnh, không xác thực chữ ký thật.\n\n**Gợi ý thực hành**\nĐọc lại file lệnh bằng bash -n. Giữ biến môi trường ở dạng tham chiếu và không chạy lệnh push.",
+      "question": "**Mô phỏng quy trình Docker Content Trust**\n\nLab không cung cấp Notary. Chỉ viết file lệnh `/tmp/exam/q16/dct-commands.sh`, không chạy hoặc push. Mỗi lệnh trên một dòng. Không ghi mật khẩu vào file.\n\n1. Bật `export DOCKER_CONTENT_TRUST=1` và yêu cầu biến môi trường DOCKER_CONTENT_TRUST_REPOSITORY_PASSPHRASE bằng cú pháp shell `${DOCKER_CONTENT_TRUST_REPOSITORY_PASSPHRASE:?...}`.\n2. Ghi lệnh docker pull cho `docker.io/library/alpine:latest`. Dùng `docker build -t` với tag `localhost:5000/secure-app:latest` và context tuyệt đối `/tmp/exam/q16/secure-app`. Cuối cùng docker push cùng tag.\n3. Kiểm tra cú pháp bằng `bash -n /tmp/exam/q16/dct-commands.sh`. Verify đọc nội dung lệnh, không xác thực chữ ký thật.\n\n**Tự kiểm tra**\nĐọc lại file lệnh bằng bash -n. Giữ biến môi trường ở dạng tham chiếu và không chạy lệnh push.\n\n**Phỏng vấn** — Cần thêm bằng chứng gì để xác nhận image đã ký?",
+      "afterVerify": {"path": "Biến môi trường → pull → build → lệnh push dự kiến", "explanation": "Lab chỉ kiểm tra nội dung script. Kiểm tra cú pháp không chứng minh registry đã nhận hay xác minh chữ ký."},
       "concepts": ["docker", "security", "content trust", "signing"],
       "verification": [
         {
@@ -446,4 +462,4 @@
       ]
     }
   ]
-} 
+}

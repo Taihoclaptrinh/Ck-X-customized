@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Đặt giới hạn kích thước và tuổi lưu**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nTạo policy `keep-7d` bằng PUT /_ilm/policy/keep-7d. Hot rollover khi max_primary_shard_size 1gb hoặc max_age 1d. Delete sau 7d tính từ rollover.\n\n**Verify** — Hai ngưỡng rollover và hành động xóa đúng.",
+      "question": "**Đặt giới hạn kích thước và tuổi lưu**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Viết `policy.json` với root policy.phases. Trong hot.actions.rollover đặt max_primary_shard_size là 1gb và max_age là 1d.\n\n**2.** Trong phase delete đặt min_age 7d và khai báo actions.delete là object rỗng. Nạp bằng `./api PUT /_ilm/policy/keep-7d @policy.json`.\n\n**Tự kiểm tra** — Xem `./api GET /_ilm/policy/keep-7d`. Kiểm tra đủ hai điều kiện rollover và phase xóa.\n\n**Phỏng vấn** — Mốc 7 ngày được tính từ thời điểm nào sau rollover?",
       "concepts": [
         "ILM"
       ],
@@ -26,7 +26,7 @@
       "id": "2",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Gắn policy vào thế hệ index tiếp theo**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nTạo composable template `audit` tại /_index_template/audit cho pattern `audit-*`, 0 replica, lifecycle.name keep-7d và lifecycle.rollover_alias audit. Bootstrap audit-000001 với alias audit, is_write_index true. Xem /audit-000001/_ilm/explain.\n\n**Verify** — Template và index đầu được policy quản lý, giữ alias sau rollover.",
+      "question": "**Gắn policy vào thế hệ index tiếp theo**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Tạo `template.json` cho pattern `audit-*`. Trong template.settings đặt number_of_replicas bằng 0, index.lifecycle.name bằng keep-7d và index.lifecycle.rollover_alias bằng audit. Nạp bằng `./api PUT /_index_template/audit @template.json`.\n\n**2.** Tạo index đầu bằng PUT /audit-000001. Trong body đặt aliases.audit.is_write_index bằng true.\n\n**Tự kiểm tra** — `./api GET /audit-000001/_ilm/explain` phải có managed true và policy keep-7d. Xem thêm `./api GET /_alias/audit`.\n\n**Phỏng vấn** — Vì sao cần tạo index đầu sau khi đã có template?",
       "concepts": [
         "Index template",
         "ILM"
@@ -49,7 +49,7 @@
       "id": "3",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Kiểm chứng đường ghi trước và sau rollover**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nGhi ID 1 với phase before qua alias audit, POST /audit/_rollover một lần không truyền conditions để thử ngay. Ghi ID 2 với phase after qua alias. Đọc GET /_alias/audit.\n\n**Verify** — Alias chuyển sang 000002, document nằm đúng hai thế hệ.",
+      "question": "**Kiểm chứng đường ghi trước và sau rollover**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Ghi document có phase before bằng PUT /audit/_doc/1 qua alias audit.\n\n**2.** Chạy `./api POST /audit/_rollover` đúng một lần, không truyền conditions. Nếu đã có audit-000002 thì bỏ qua bước này.\n\n**3.** Ghi document có phase after bằng PUT /audit/_doc/2, vẫn qua alias.\n\n**Tự kiểm tra** — `./api GET /_alias/audit` phải cho thấy audit-000002 nhận ghi. Kiểm tra ID 1 trong audit-000001 và ID 2 trong audit-000002.\n\n**Phỏng vấn** — Nếu ứng dụng ghi thẳng vào tên index đầu, rollover có chuyển luồng ghi không?",
       "concepts": [
         "Rollover"
       ],

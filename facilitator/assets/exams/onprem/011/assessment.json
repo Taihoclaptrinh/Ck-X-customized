@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "drill",
       "machineHostname": "ckad9999",
-      "question": "**Có hai API server khỏe, được dừng một máy?**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `drill`. Đọc `ha.txt`. Ghi `voters`, `quorum`, `budget` số voter khỏe có thể dừng thêm, `cert` đường dẫn tương đối certificate gây lỗi và `decision` (go/hold) cho đề xuất nâng cấp.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Có hai API server khỏe, được dừng một máy?**\n\nĐội vận hành muốn dừng cp2 trước khi khôi phục cp3. Dùng hồ sơ mẫu `ha.txt` để quyết định liệu etcd còn đủ thành viên biểu quyết. Không dừng máy thật.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Đọc `cat ha.txt`. Tách voter khỏi learner, tính đa số trên tổng số voter đã cấu hình rồi so với số voter đang healthy.\n2. Đối chiếu lỗi x509 trên cp3 với ngày UTC, vai trò và hạn của từng chứng chỉ. Đánh giá tác động nếu dừng thêm cp2 ngay lúc này.\n\n**Nộp `q1.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `voters` — tổng số thành viên có quyền biểu quyết\n• `quorum` — số phiếu tối thiểu để đạt đa số\n• `budget` — số voter khỏe có thể dừng thêm mà vẫn đủ phiếu\n• `cert` — đường dẫn tương đối của chứng chỉ gây lỗi như ghi trong hồ sơ\n• `decision` — `go` nếu đủ điều kiện dừng cp2, `hold` nếu phải hoãn\n\n**Tự kiểm tra** — Đọc `cat q1.txt` và thử trừ một voter khỏe. Dùng kết quả để giải thích vì sao chỉ đếm API server phản hồi readyz chưa đủ.",
       "concepts": [
         "etcd recovery",
         "TLS",
@@ -73,7 +73,7 @@
       "id": "2",
       "namespace": "drill",
       "machineHostname": "ckad9999",
-      "question": "**Chốt mốc trước triển khai**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `drill`. Dùng etcdctl trong Pod source đọc key /orders/release. Tạo snapshot `/work/before.db` bằng etcdctl snapshot save, xem etcdutl snapshot status với JSON. Ghi `revision` và `value` gốc vào `q2.txt`. Chỉ sau khi có snapshot, đặt key trên source thành `broken`.\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Chốt mốc trước triển khai**\n\nThực hành trên etcd riêng trong Pod `source`. Tạo điểm khôi phục trước khi mô phỏng một lần ghi sai. Chỉ thao tác với etcd của bài tập.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `drill`.\n1. Dùng `kubectl -n drill exec source -- etcdctl get /orders/release --print-value-only`. Lưu ngay giá trị ban đầu của phiên này.\n2. Trong source, dùng `etcdctl snapshot save` tạo `/work/before.db`. Đọc `kubectl -n drill exec source -- etcdutl snapshot status /work/before.db -w json` và hoàn thành q2.txt trên ckad9999.\n3. Chỉ sau khi kiểm tra snapshot và q2.txt, dùng etcdctl put trong source đặt khóa `/orders/release` thành `broken`. Không ghi đè snapshot khi làm lại.\n\n**Nộp `q2.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `revision` — số revision trong JSON của snapshot\n• `value` — giá trị gốc của khóa trước khi ghi sai\n\n**Tự kiểm tra** — Chạy lại lệnh get ở bước 1. Source phải trả `broken`, còn `cat q2.txt` phải chứa giá trị trước thay đổi. Giữ snapshot cho Q3.",
       "concepts": [
         "etcd recovery",
         "Storage",
@@ -147,7 +147,7 @@
       "id": "3",
       "namespace": "drill",
       "machineHostname": "ckad9999",
-      "question": "**Khởi động bản phục hồi riêng**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `drill`. Đọc `recovery.yaml` trước. Từ source, dùng etcdutl restore snapshot vào đúng data-dir trống `/work/new` rồi mới apply recovery.yaml. Hai Pod dùng chung PVC nhưng data-dir khác nhau. Không thay /work/live. So sánh endpoint status và cùng key giữa hai Pod.",
+      "question": "**Khởi động bản phục hồi riêng**\n\nDùng snapshot Q2 để mở một instance etcd riêng. Source phải tiếp tục phục vụ giá trị lỗi để có thể so sánh hai bản.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `drill`.\n1. Đọc `cat recovery.yaml`. Hai Pod dùng chung PVC archive. Giữ nguyên `/work/live` của source và kiểm tra thư mục đích `/work/new` chưa chứa dữ liệu. Nếu đã phục hồi, kiểm tra kết quả trước khi thử lại.\n2. Trong Pod source, dùng `etcdutl snapshot restore` với `/work/before.db` và `--data-dir=/work/new`. Đợi restore thành công rồi mới chạy `kubectl -n drill apply -f recovery.yaml`.\n3. Chờ `kubectl -n drill wait --for=condition=Ready pod/recovery --timeout=120s`. Dùng etcdctl endpoint health và endpoint status trong từng Pod.\n\n**Tự kiểm tra** — Cả hai endpoint phải khỏe. Chạy `kubectl -n drill exec recovery -- etcdctl get /orders/release -w json`. Đối chiếu header.revision với khóa `revision` đã lưu trong `q2.txt` ở Q2 và dùng `--print-value-only` thay cho `-w json` để so giá trị gốc. Source vẫn phải trả `broken`.",
       "concepts": [
         "etcd recovery",
         "Storage",

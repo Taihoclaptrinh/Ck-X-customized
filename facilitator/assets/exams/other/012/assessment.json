@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "platform",
       "machineHostname": "ckad9999",
-      "question": "**01 · Phân quyền listener**\n\n**Mục tiêu trong namespace `platform`**\nTạo Gateway edge ở platform, class traefik, listener web HTTP 8000. Chỉ cho namespace có label edge-access=granted gắn route. Không mở cho All. Kiểm tra HTTPRoute shop đã Accepted dù chưa gọi được backend.\n\n**Bắt đầu**\nCó sẵn HTTPRoute shop. Xem `kubectl -n shop get httproute shop -o yaml` và `kubectl get ns --show-labels`. Trên listener, dùng allowedRoutes.namespaces với selector.\n\n**Tự kiểm tra**\nĐọc `kubectl -n shop describe httproute shop`. Accepted=True là mục tiêu Q1. ResolvedRefs có thể vẫn False đến Q2.",
+      "question": "**01 · Phân quyền listener**\n\n**Yêu cầu trong `platform`**\n• Tạo Gateway edge ở platform, class traefik, listener web HTTP 8000.\n• Chỉ cho namespace có label edge-access=granted gắn route.\n• Không mở cho All.\n• Kiểm tra HTTPRoute shop đã Accepted dù chưa gọi được backend.\n\n**Cách thực hiện**\nCó sẵn HTTPRoute shop. Xem `kubectl -n shop get httproute shop -o yaml` và `kubectl get ns --show-labels`. Trên listener, dùng allowedRoutes.namespaces với selector.\n\n**Tự kiểm tra**\nĐọc `kubectl -n shop describe httproute shop`. Accepted=True là mục tiêu Q1. ResolvedRefs có thể vẫn False đến Q2.\n\n**Phỏng vấn** — Khi nào Accepted đúng nhưng ResolvedRefs sai?",
+      "afterVerify": {"path": "Namespace label → listener web → HTTPRoute shop", "explanation": "Accepted nói về việc gắn route vào Gateway. Quyền tham chiếu tới Service khác namespace được kiểm tra độc lập."},
       "concepts": [
         "Gateway API",
         "HTTPRoute",
@@ -31,7 +32,8 @@
       "id": "2",
       "namespace": "backend",
       "machineHostname": "ckad9999",
-      "question": "**02 · Gỡ lỗi liên namespace**\n\n**Mục tiêu trong namespace `backend`**\nĐọc lý do ResolvedRefs=False. Tạo ReferenceGrant allow-stable trong backend chỉ cho HTTPRoute từ shop dùng Service stable. Giữ nguyên phạm vi host và path. GET shop.test/orders phải trả stable.\n\n**Bắt đầu**\nGrant đặt ở namespace chứa Service đích. Đối chiếu spec.from với nơi tạo HTTPRoute và spec.to với tên backend.\n\n**Tự kiểm tra**\nĐợi ResolvedRefs=True rồi gọi `kubectl -n shop exec probe -- curl -i -H \"Host: shop.test\" http://traefik.kube-system.svc/orders`. Kết quả cần có stable.",
+      "question": "**02 · Gỡ lỗi liên namespace**\n\n**Yêu cầu trong `backend`**\n• Đọc lý do ResolvedRefs=False.\n• Tạo ReferenceGrant allow-stable trong backend chỉ cho HTTPRoute từ shop dùng Service stable.\n• Giữ nguyên phạm vi host và path.\n• GET shop.test/orders phải trả stable.\n\n**Cách thực hiện**\nChỉ tạo ReferenceGrant. Trong spec.from dùng group `gateway.networking.k8s.io` và namespace shop. Trong spec.to, Service thuộc group rỗng. Không sửa Gateway để bỏ qua lỗi.\n\nGrant đặt ở namespace chứa Service đích. Đối chiếu spec.from với nơi tạo HTTPRoute và spec.to với tên backend.\n\n**Tự kiểm tra**\nĐợi ResolvedRefs=True rồi gọi `kubectl -n shop exec probe -- curl -i -H \"Host: shop.test\" http://traefik.kube-system.svc/orders`. Kết quả cần có stable.\n\n**Phỏng vấn** — Vì sao đặt Grant bên namespace nguồn không đủ?",
+      "afterVerify": {"path": "HTTPRoute shop → allow-stable → Service backend/stable", "explanation": "ReferenceGrant tại namespace đích cấp quyền cho loại tài nguyên và namespace nguồn. Giới hạn tên đích tránh mở toàn bộ Service."},
       "concepts": [
         "Gateway API",
         "ReferenceGrant",
@@ -58,7 +60,8 @@
       "id": "3",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**03 · Canary theo header**\n\n**Mục tiêu trong namespace `shop`**\nSửa HTTPRoute shop. Chỉ khi host shop.test, prefix /orders và X-Preview bằng beta mới chuyển sang Service preview:5678 trong shop. Không có header hoặc giá trị khác phải trả stable. /admin và host khác phải trả 404.\n\n**Bắt đầu**\nGiữ route mặc định đang hoạt động. Thêm rule kết hợp PathPrefix và header trong cùng điều kiện match.\n\n**Tự kiểm tra**\nThử `kubectl -n shop exec probe -- curl -i -H \"Host: shop.test\" http://traefik.kube-system.svc/orders` rồi thêm `-H \"X-Preview: beta\"`. Thử lại với giá trị khác và đổi đường dẫn để kiểm tra route không quá rộng.",
+      "question": "**03 · Canary theo header**\n\n**Yêu cầu trong `shop`**\n• Sửa HTTPRoute shop.\n• Chỉ khi host shop.test, prefix /orders và X-Preview bằng beta mới chuyển sang Service preview:5678 trong shop.\n• Không có header hoặc giá trị khác phải trả stable. /admin và host khác phải trả 404.\n\n**Cách thực hiện**\nGiữ route mặc định đang hoạt động. Thêm rule kết hợp PathPrefix và header trong cùng điều kiện match.\n\n**Tự kiểm tra**\nThử `kubectl -n shop exec probe -- curl -i -H \"Host: shop.test\" http://traefik.kube-system.svc/orders` rồi thêm `-H \"X-Preview: beta\"`. Thử lại với giá trị khác và đổi đường dẫn để kiểm tra route không quá rộng.\n\n**Phỏng vấn** — Nếu đặt path và header vào hai phần tử matches riêng, logic thay đổi thế nào?",
+      "afterVerify": {"path": "Host + path + header → preview hoặc stable", "explanation": "Đường preview cần đủ ba điều kiện. Giữ đường mặc định trong cùng phạm vi host và path để tránh mở cả /admin."},
       "concepts": [
         "Gateway API",
         "HTTPRoute",

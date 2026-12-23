@@ -45,6 +45,32 @@ function setupInlineCodeCopy() {
     });
 }
 
+export function setupCopyButton(button, getText, emptyHint) {
+    const label = button.textContent;
+    let reset;
+    button.addEventListener('mousedown', event => event.preventDefault());
+    button.addEventListener('click', async () => {
+        const text = getText();
+        if (!text) {
+            button.textContent = emptyHint;
+        } else {
+            try {
+                await navigator.clipboard.writeText(text);
+                button.textContent = 'Đã copy';
+            } catch {
+                const dialog = document.getElementById('copyFallback');
+                const field = dialog.querySelector('textarea');
+                field.value = text;
+                dialog.onclose = () => field.value = '';
+                dialog.showModal();
+                field.select();
+            }
+        }
+        clearTimeout(reset);
+        reset = setTimeout(() => button.textContent = label, 2500);
+    });
+}
+
 export {
     setupInlineCodeCopy
-}; 
+};
