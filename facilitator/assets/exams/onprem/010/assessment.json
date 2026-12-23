@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "maint",
       "machineHostname": "ckad9999",
-      "question": "**Tạo dư địa trước khi bảo trì**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `maint`. Dòng 1 của `workers` là target, dòng 2 là spare. Đọc `pay.yaml` và trạng thái PDB. Cho cả hai node vào pool pay. Giữ nguyên hai replica, đặt minAvailable tuyệt đối để còn ít nhất một Pod khi drain và cho phép đúng một eviction lúc cả hai Ready.",
+      "question": "**Tạo dư địa trước khi bảo trì**\n\nCần bảo trì worker đang chạy cả hai replica `pay`. Trước khi drain, chuẩn bị worker dự phòng và cho phép di chuyển từng Pod một.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `maint`.\n1. Đọc `cat workers pay.yaml`. Dòng đầu của workers là node bảo trì, dòng hai là node dự phòng. Giữ file `before` chứa UID Pod ban đầu.\n2. Đảm bảo cả hai worker có nhãn `pool=pay` để Deployment pay và DaemonSet watch đều có thể chạy ở đó. Giữ hai replica pay.\n3. Sửa PDB `pay` đang chạy. Giữ selector `app=pay` và đặt spec.minAvailable bằng số nguyên để luôn còn ít nhất một Pod và cho phép đúng một eviction khi cả hai Ready.\n\n**Tự kiểm tra** — Chạy `kubectl -n maint get deploy,ds,pdb`. Chờ pay và watch đều có 2 Ready, PDB báo ALLOWED DISRUPTIONS bằng 1 rồi mới làm Q2.",
       "concepts": [
         "Drain",
         "Eviction",
@@ -79,7 +79,7 @@
       "id": "2",
       "namespace": "maint",
       "machineHostname": "ckad9999",
-      "question": "**Di chuyển theo Eviction API**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `maint`. Cordon target rồi drain có selector `app=pay`, ignore DaemonSet. Không force, không bỏ qua eviction. Đợi hai Pod Ready trên spare. Lưu JSON Node khi đang cordon vào `during.json` trước khi uncordon. Đối chiếu UID cũ trong `before`.",
+      "question": "**Di chuyển theo Eviction API**\n\nDi chuyển hai Pod pay khỏi worker đầu tiên trong `workers`. Giữ node đó ở trạng thái cordon cho đến khi đã lưu bằng chứng.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `maint`.\n1. Đọc lại `cat workers before`. Chỉ cordon node dòng đầu. Drain node này qua Eviction API, dùng `--pod-selector=app=pay` và `--ignore-daemonsets`. Không dùng force hoặc disable-eviction.\n2. Nếu PDB chặn tạm thời, xem `kubectl -n maint get pods,pdb -o wide` và đợi Pod thay thế Ready. Không xóa PDB.\n3. Khi node vẫn đang cordon, dùng kubectl get node với tên node dòng đầu và `-o json`, chuyển hướng toàn bộ JSON của riêng Node đó vào `during.json`. Chưa uncordon.\n\n**Tự kiểm tra** — `jq '.spec.unschedulable' during.json` phải trả true. Xem `kubectl -n maint get pods -l app=pay -o wide`. Hai Pod phải Ready trên node dòng hai, do ReplicaSet quản lý và đều có UID mới so với before.",
       "concepts": [
         "Drain",
         "Eviction",
@@ -154,7 +154,7 @@
       "id": "3",
       "namespace": "maint",
       "machineHostname": "ckad9999",
-      "question": "**Mở lại node và chuẩn bị thay worker**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `maint`. Trước khi uncordon, kiểm tra Ready, DiskPressure và watch trên target. Lưu Node JSON vào `return.json` sau khi uncordon. Trong `q3.txt` ghi `runtime` và `kubelet` đúng chuỗi nodeInfo. Không chủ động dời lại Pod pay.\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Mở lại node và chuẩn bị thay worker**\n\nSau Q2, đưa worker đã bảo trì trở lại nhận lịch. Giữ nguyên hai Pod pay trên worker dự phòng.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `maint`.\n1. Dùng `kubectl describe node` với tên node dòng đầu trong workers. Chỉ tiếp tục khi Ready=True, DiskPressure=False và `kubectl -n maint get pods -l app=watch -o wide` có Pod watch Ready trên node đó.\n2. Uncordon đúng node vừa kiểm tra. Lưu JSON của riêng Node sau uncordon vào `return.json`. Giữ nguyên `during.json` và `before`.\n3. Đọc `jq '.status.nodeInfo' return.json`. Chép đầy đủ chuỗi phiên bản, kể cả tiền tố.\n\n**Nộp `q3.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `runtime` — giá trị containerRuntimeVersion\n• `kubelet` — giá trị kubeletVersion\n\n**Tự kiểm tra** — `kubectl get nodes` phải cho thấy node Ready và không còn SchedulingDisabled. So `jq '.metadata.uid, .spec.unschedulable' during.json return.json`. UID phải khớp, cờ sau uncordon có thể là false hoặc vắng mặt.",
       "concepts": [
         "Drain",
         "Scheduling",

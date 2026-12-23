@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "edge",
       "machineHostname": "ckad9999",
-      "question": "**Service có DNS nhưng không có backend**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `edge`. Từ visitor chạy nslookup api.edge.svc.cluster.local. Đối chiếu selector, label, port Service, targetPort và socket nginx. Sửa Service api giữ 8080, chuyển đúng cổng số trên Pod. Giữ nguyên policy isolate. Chưa cần HTTP thành công.",
+      "question": "**Service có DNS nhưng không có backend**\n\nPod `visitor` phân giải được tên API nhưng Service chưa đưa lưu lượng đến nginx. Mục tiêu Q1 là có backend Ready. Policy vẫn chặn kết nối.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `edge`.\n1. Từ `kubectl -n edge exec visitor -- nslookup api.edge.svc.cluster.local`, lấy IP và so với `kubectl -n edge get svc api -o yaml`. Xem `kubectl -n edge get pods --show-labels` và `kubectl -n edge exec deploy/api -- netstat -lnt`.\n2. Chỉ sửa Service `api`. Đặt spec.selector khớp đúng nhãn `app=api` và spec.ports[0].targetPort bằng số cổng nginx đang nghe. Giữ loại ClusterIP, port 8080, Deployment và policy `isolate`.\n\n**Tự kiểm tra** — `kubectl -n edge get endpointslice -l kubernetes.io/service-name=api -o yaml` phải có endpoint Ready trỏ tới UID Pod API và cổng 80. Chưa cần gọi HTTP thành công.",
       "concepts": [
         "K3s networking",
         "Services",
@@ -79,7 +79,7 @@
       "id": "2",
       "namespace": "edge",
       "machineHostname": "ckad9999",
-      "question": "**Đưa route về đúng controller**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `edge`. Kiểm tra IngressClass, Deployment và Service LoadBalancer của Traefik trong kube-system. Sửa Ingress orders dùng class traefik, giữ host và path / Prefix, trỏ đúng port của Service api. Ghi `controller` từ spec.controller của class và `type` của Service traefik vào `q2.txt`.\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Đưa route về đúng controller**\n\nSau Q1, Service có backend. Hãy để Traefik xử lý request cho `orders.lab.test` và chuyển đến đúng cổng Service.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `edge`.\n1. Đọc `kubectl get ingressclass traefik -o yaml` và `kubectl -n kube-system get deploy,svc traefik -o wide`. Ghi lại hai giá trị bên dưới.\n2. Sửa Ingress `orders` trong edge. Đặt `spec.ingressClassName` là `traefik`. Giữ host `orders.lab.test`, path `/` và pathType `Prefix`. Trong `spec.rules[0].http.paths[0].backend.service`, dùng name `api` và port.number bằng cổng Service ở Q1.\n\n**Nộp `q2.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `controller` — chuỗi spec.controller đầy đủ của IngressClass traefik\n• `type` — giá trị spec.type của Service traefik trong kube-system\n\n**Tự kiểm tra** — `kubectl -n edge describe ingress orders` phải cho thấy class traefik và backend `api:8080`. Giữ isolate cho Q3, chưa cần HTTP thành công.",
       "concepts": [
         "K3s networking",
         "Ingress",
@@ -153,7 +153,7 @@
       "id": "3",
       "namespace": "edge",
       "machineHostname": "ckad9999",
-      "question": "**Mở đúng một đường HTTP**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `edge`. Giữ isolate và thêm một policy `from-edge` cho app=api. Chỉ cho Pod có app.kubernetes.io/name=traefik trong kube-system vào TCP 80. Từ visitor gọi http://traefik.kube-system.svc.cluster.local với Host orders.lab.test phải thấy Welcome to nginx, gọi trực tiếp api:8080 phải timeout.",
+      "question": "**Mở đúng một đường HTTP**\n\nHoàn tất đường đi từ visitor qua Traefik đến API. Visitor phải bị chặn khi bỏ qua Traefik.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `edge`.\n1. Giữ nguyên `isolate`. Chỉ thêm một NetworkPolicy `from-edge` trong edge, chọn Pod `app=api` và giới hạn ingress tới TCP 80.\n2. Trong cùng một phần tử `spec.ingress[0].from[0]`, dùng namespaceSelector.matchLabels với `kubernetes.io/metadata.name=kube-system` và podSelector.matchLabels với `app.kubernetes.io/name=traefik`. Hai điều kiện phải cùng đúng.\n\n**Tự kiểm tra** — Chạy `kubectl -n edge exec visitor -- wget -T 5 -O- --header='Host: orders.lab.test' http://traefik.kube-system.svc.cluster.local` để thấy `Welcome to nginx`. Sau đó `kubectl -n edge exec visitor -- wget -T 3 -O- http://api:8080` phải báo `timed out`. Nếu cả hai đều lỗi, kiểm tra Q1 và Q2 trước.",
       "concepts": [
         "K3s networking",
         "NetworkPolicy",

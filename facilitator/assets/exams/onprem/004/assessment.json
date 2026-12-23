@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "runtime",
       "machineHostname": "ckad9999",
-      "question": "**Tách lỗi registry khỏi scheduling**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `runtime`. Xem Events của worker và image trong ReplicaSet lỗi. Ghi `registry` theo tên miền chuẩn của Docker Hub và `tag` hỏng vào `q1.txt`. Sửa Deployment worker dùng `busybox:1.36`, giữ lệnh và đợi 1 replica Ready.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Tách lỗi registry khỏi scheduling**\n\nDeployment `worker` chưa có Pod Ready. Xác định Pod đã được gán node chưa và ghi lại image lỗi trước khi sửa.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `runtime`.\n1. Chạy `kubectl -n runtime describe pods -l app=worker` và `kubectl -n runtime get rs -o wide`. Đối chiếu Events với image trong ReplicaSet lỗi. Lưu thông tin gốc bên dưới.\n2. Đổi image trong Pod template của Deployment `worker` thành `busybox:1.36`. Giữ một replica và lệnh `sleep 86400`. Giữ cả ReplicaSet cũ.\n\n**Nộp `q1.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `registry` — tên miền chuẩn của Docker Hub dùng trong tên image, không kèm giao thức hay đường dẫn\n• `tag` — phần sau dấu hai chấm của image lỗi ban đầu\n\n**Tự kiểm tra** — Chạy `kubectl -n runtime rollout status deploy/worker --timeout=120s` rồi xem `kubectl -n runtime get deploy worker`. Cần 1/1 Ready trước Q2.",
       "concepts": [
         "crictl",
         "Images",
@@ -79,7 +79,7 @@
       "id": "2",
       "namespace": "runtime",
       "machineHostname": "ckad9999",
-      "question": "**Ghép ba định danh**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `runtime`. Sau rollout, dùng `./cri pods`, `./cri ps`, `./cri images`. Đây là crictl trên node của worker. Ghi `uid` Pod, `sandbox` và `container` (ID đầy đủ, bỏ prefix runtime) vào `q2.txt`. So sánh imageRef với tag.\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Ghép ba định danh**\n\nSau Q1, chứng minh Pod `worker` mà Kubernetes báo Ready chính là sandbox và container đang chạy trên node.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `runtime`.\n1. Xem `kubectl -n runtime get pods -l app=worker -o json`. Chọn Pod Ready không bị xóa. Lấy metadata.uid và containerID trong status.containerStatuses.\n2. Dùng `./cri ps`, `./cri pods` và `./cri images`. Công cụ này đọc JSON từ crictl trên node chạy worker. Ghép container theo id rồi lần theo podSandboxId tới sandbox tương ứng.\n\n**Nộp `q2.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `uid` — UID đầy đủ của Pod hiện tại\n• `sandbox` — ID đầy đủ của sandbox chứa container\n• `container` — ID đầy đủ của container, bỏ phần `containerd://`\n\n**Tự kiểm tra** — So sánh `cat q2.txt` với JSON và đối chiếu imageRef với tag Q1. Nếu Pod hoặc container được tạo lại, lấy lại cả ba giá trị trước Verify.",
       "concepts": [
         "crictl",
         "CRI",
@@ -154,7 +154,7 @@
       "id": "3",
       "namespace": "runtime",
       "machineHostname": "ckad9999",
-      "question": "**Cùng 137, hai cơ chế khác nhau**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `runtime`. Đọc `history.txt`. Ghi `a` là tầng thiếu IP (IPAM/DNS/registry), `plugin`, `b_limit_mib`, `b_delta` số lần oom_kill tăng, `c_resource` theo event và `c_reason` theo Pod.\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Cùng 137, hai cơ chế khác nhau**\n\nHai container cùng thoát với mã 137 nhưng chỉ một trường hợp có bằng chứng OOM. Phân tích ba sự cố độc lập trong hồ sơ mẫu `history.txt`. Giữ worker từ Q1.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Đọc `cat history.txt`. Với A, tìm plugin và bước thất bại trước khi container ứng dụng chạy.\n2. Với B, đổi memory.max từ byte sang MiB và tính chênh lệch bộ đếm. Với C, đọc message và reason ở cấp Pod.\n\n**Nộp `q3.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `a` — tầng bị lỗi ở A, chọn `IPAM`, `DNS` hoặc `registry`\n• `plugin` — tên plugin trong lỗi A\n• `b_limit_mib` — giới hạn bộ nhớ B theo MiB, chỉ ghi số\n• `b_delta` — số lần oom_kill tăng trong B\n• `c_resource` — tên tài nguyên thiếu trong C\n• `c_reason` — giá trị reason của Pod C, giữ nguyên hoa thường\n\n**Tự kiểm tra** — So `cat q3.txt` với ba mục A, B, C. Tự giải thích vì sao chỉ nhìn mã 137 chưa đủ kết luận thiếu RAM.",
       "concepts": [
         "crictl",
         "CNI",

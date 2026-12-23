@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "vault",
       "machineHostname": "ckad9999",
-      "question": "**Xác định nơi dữ liệu tồn tại**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `vault`. Từ ledger-0 lần tới PVC, PV và StorageClass. Ghi `pv` tên PV, `node` tên node, `binding` theo volumeBindingMode vào `q1.txt`. Đặt reclaimPolicy của riêng PV đó thành Retain. Xuất /data/orders.csv ra `backup.csv` trên jumphost, không TTY.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Xác định nơi dữ liệu tồn tại**\n\nTrước khi phục hồi sổ giao dịch, hãy xác định ổ thật của Pod `ledger-0` và sao lưu file ngay trên máy lab.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `vault`.\n1. Chạy `kubectl -n vault get pod ledger-0 -o wide` và `kubectl -n vault get pvc data-ledger-0 -o yaml`. Lần từ spec.volumeName tới PV. Đọc `kubectl get sc local-path -o yaml`.\n2. Chỉ đổi `spec.persistentVolumeReclaimPolicy` của PV vừa tìm thành `Retain`. Giữ PVC Bound và giữ nguyên StorageClass.\n3. Dùng kubectl exec đọc `/data/orders.csv` từ ledger-0, chuyển hướng stdout trên ckad9999 vào `backup.csv`. Không dùng TTY và không sửa dữ liệu.\n\n**Nộp `q1.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `pv` — tên PV gắn với data-ledger-0\n• `node` — tên node đang chạy ledger-0\n• `binding` — chuỗi volumeBindingMode của StorageClass\n\n**Tự kiểm tra** — Xem `kubectl get pv`. PV phải Bound và Retain. So `sha256sum backup.csv` với `kubectl -n vault exec ledger-0 -- cat /data/orders.csv | sha256sum`. Hai mã phải giống nhau.",
       "concepts": [
         "StatefulSets",
         "PVC",
@@ -78,7 +78,7 @@
       "id": "2",
       "namespace": "vault",
       "machineHostname": "ckad9999",
-      "question": "**Phục hồi mà không đọc nhầm ổ cũ**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `vault`. Trước khi apply, sửa cả accessModes và claimName trong `restore.yaml` để reader dùng PVC restored độc lập, local-path ReadWriteOnce. Khôi phục backup.csv vào `/restore/orders.csv`. Giữ ledger-0 và bản gốc. Nếu đã tạo sai, chỉ tạo lại reader và restored.",
+      "question": "**Phục hồi mà không đọc nhầm ổ cũ**\n\nChứng minh có thể đọc bản sao Q1 từ một ổ mới. Mẫu `restore.yaml` ban đầu vẫn trỏ Pod về ổ gốc, nên hãy sửa trước khi ghi dữ liệu.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `vault`.\n1. Trong tài nguyên PVC `restored`, giữ storageClassName `local-path` và đặt spec.accessModes chỉ gồm `ReadWriteOnce`. Trong Pod `reader`, trỏ `spec.volumes[0].persistentVolumeClaim.claimName` tới `restored`. Giữ mount `/restore`.\n2. Chạy `kubectl -n vault apply -f restore.yaml`. Chờ reader Ready rồi xem `kubectl -n vault get pvc -o wide`. Chỉ tiếp tục khi hai PVC Bound vào hai PV khác nhau và reader dùng restored.\n3. Dùng exec với `-i` để chuyển nội dung `backup.csv` vào `/restore/orders.csv` trong reader. Nếu tạo sai, chỉ tạo lại reader và restored sau khi xác nhận còn bản sao. Giữ nguyên ledger-0 và data-ledger-0.\n\n**Tự kiểm tra** — So `kubectl -n vault exec reader -- cat /restore/orders.csv | sha256sum` với `sha256sum backup.csv` và file gốc Q1. Cả ba phải trùng. Giữ cả hai Pod để chấm lại.",
       "concepts": [
         "PVC",
         "Volume mounts",
@@ -152,7 +152,7 @@
       "id": "3",
       "namespace": "vault",
       "machineHostname": "ckad9999",
-      "question": "**Bound, attached nhưng FailedMount**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `vault`. Đọc `csi.txt`. Ghi `driver`, `rpc` đầu tiên lỗi, `node` cần xem log, `objects` (etcd/app) cho Kubernetes object, `rows` (etcd/app) cho bản ghi DB và `loss_min` số phút dữ liệu có nguy cơ mất.\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Bound, attached nhưng FailedMount**\n\nMột cụm khác gặp FailedMount dù ổ đã attach. Phân tích hồ sơ mẫu `csi.txt` độc lập với hai ổ local-path của Q1 và Q2.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Đọc `cat csi.txt`. Lần từ PV qua VolumeAttachment đến các RPC của node plugin. Xác định lời gọi đầu tiên báo lỗi.\n2. Ghép từng loại dữ liệu với nguồn sao lưu phù hợp. Tính khoảng từ bản sao cơ sở dữ liệu có thể phục hồi gần nhất tới sự cố, với giả định không có WAL lưu riêng.\n\n**Nộp `q3.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `driver` — tên đầy đủ của CSI driver\n• `rpc` — tên lời gọi đầu tiên thất bại, giữ đúng hoa thường\n• `node` — tên node cần xem log plugin\n• `objects` — nguồn phục hồi tài nguyên Kubernetes, chọn `etcd` hoặc `app`\n• `rows` — nguồn phục hồi bản ghi DB, chọn `etcd` hoặc `app`\n• `loss_min` — số phút dữ liệu ứng dụng có nguy cơ mất\n\n**Tự kiểm tra** — So `cat q3.txt` với thứ tự các RPC. Kiểm tra mốc tính loss_min thuộc đúng nguồn đã chọn cho rows.",
       "concepts": [
         "CSI",
         "Storage",

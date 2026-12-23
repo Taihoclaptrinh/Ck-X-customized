@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "placement",
       "machineHostname": "ckad9999",
-      "question": "**Cách ly cache**\n\n**Mục tiêu trong namespace `placement`**\nGiữ 3 replica cache. Dùng requiredDuringSchedulingIgnoredDuringExecution cho Pod anti-affinity với app=cache và kubernetes.io/hostname. Mỗi node chỉ chạy một cache.\n\n**Bắt đầu**\nĐọc `kubectl get nodes -L lab-zone,kubernetes.io/hostname`. Sửa spec.template.spec của Deployment cache. Đặt điều kiện trong affinity.podAntiAffinity. Selector dùng matchLabels và chọn chính các replica cache.\n\n**Tự kiểm tra**\nĐợi `kubectl -n placement rollout status deploy/cache` rồi đối chiếu cột NODE của `kubectl -n placement get pods -l app=cache -o wide` với nhãn node.",
+      "question": "**Cách ly cache**\n\n**Yêu cầu trong `placement`**\n• Giữ 3 replica cache.\n• Dùng requiredDuringSchedulingIgnoredDuringExecution cho Pod anti-affinity với app=cache và kubernetes.io/hostname.\n• Mỗi node chỉ chạy một cache.\n\n**Cách thực hiện**\nĐọc `kubectl get nodes -L lab-zone,kubernetes.io/hostname`. Sửa spec.template.spec của Deployment cache. Đặt điều kiện trong affinity.podAntiAffinity. Selector dùng matchLabels và chọn chính các replica cache.\n\n**Tự kiểm tra**\nĐợi `kubectl -n placement rollout status deploy/cache` rồi đối chiếu cột NODE của `kubectl -n placement get pods -l app=cache -o wide` với nhãn node.\n\n**Phỏng vấn** — Nếu thêm replica thứ tư trong ba node thì sao?",
+      "afterVerify": {"path": "Anti-affinity → lọc hostname đã có cache → node còn lại", "explanation": "Điều kiện required loại node ngay khi xét lịch. Nếu hết hostname phù hợp, Pod có thể Pending dù còn CPU."},
       "concepts": [
         "anti affinity",
         "scheduling"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "placement",
       "machineHostname": "ckad9999",
-      "question": "**Cân bằng hai zone**\n\n**Mục tiêu trong namespace `placement`**\nGiữ 5 replica web. Thêm hai topologySpreadConstraints cho app=web theo lab-zone và kubernetes.io/hostname. Dùng maxSkew 1 và DoNotSchedule cho cả hai. Kiểm tra phân bố zone 3/2 và node 2/2/1.\n\n**Bắt đầu**\nĐọc `kubectl get nodes -L lab-zone,kubernetes.io/hostname`. Sửa spec.template.spec của Deployment web. Dùng hai phần tử cùng cấp trong topologySpreadConstraints, mỗi phần tử có labelSelector.matchLabels riêng.\n\n**Tự kiểm tra**\nĐợi `kubectl -n placement rollout status deploy/web` rồi đối chiếu cột NODE của `kubectl -n placement get pods -l app=web -o wide` với nhãn node.",
+      "question": "**Cân bằng hai zone**\n\n**Yêu cầu trong `placement`**\n• Giữ 5 replica web.\n• Thêm hai topologySpreadConstraints cho app=web theo lab-zone và kubernetes.io/hostname.\n• Dùng maxSkew 1 và DoNotSchedule cho cả hai.\n• Kiểm tra phân bố zone 3/2 và node 2/2/1.\n\n**Cách thực hiện**\nĐọc `kubectl get nodes -L lab-zone,kubernetes.io/hostname`. Sửa spec.template.spec của Deployment web. Dùng hai phần tử cùng cấp trong topologySpreadConstraints, mỗi phần tử có labelSelector.matchLabels riêng.\n\n**Tự kiểm tra**\nĐợi `kubectl -n placement rollout status deploy/web` rồi đối chiếu cột NODE của `kubectl -n placement get pods -l app=web -o wide` với nhãn node.\n\n**Phỏng vấn** — Nếu các node thiếu label zone thì điều gì cần kiểm tra trước?",
+      "afterVerify": {"path": "Pod selector → đếm từng zone và hostname → chọn node", "explanation": "Hai constraint phải đồng thời thỏa mãn. Phân bố 3/2 theo zone có thể đi cùng 2/2/1 theo node."},
       "concepts": [
         "pod distribution",
         "labels"
@@ -56,7 +58,8 @@
       "id": "3",
       "namespace": "placement",
       "machineHostname": "ckad9999",
-      "question": "**Giải cứu replica thứ tư**\n\n**Mục tiêu trong namespace `placement`**\nĐọc events của batch Pending. Bỏ required podAntiAffinity cũ và thay bằng spread theo hostname cho app=batch, maxSkew 1, DoNotSchedule. Giữ 4 replica và 3 node. Giải thích vì sao 2/1/1 hợp lệ.\n\n**Bắt đầu**\nĐọc `kubectl get nodes -L lab-zone,kubernetes.io/hostname`. Sửa spec.template.spec của Deployment batch. Xem FailedScheduling trong `kubectl -n placement describe pods -l app=batch`. Điều kiện cũ loại trừ toàn node đã có một bản sao.\n\n**Tự kiểm tra**\nĐợi `kubectl -n placement rollout status deploy/batch` rồi đối chiếu cột NODE của `kubectl -n placement get pods -l app=batch -o wide` với nhãn node.",
+      "question": "**Giải cứu replica thứ tư**\n\n**Yêu cầu trong `placement`**\n• Đọc events của batch Pending.\n• Bỏ required podAntiAffinity cũ và thay bằng spread theo hostname cho app=batch, maxSkew 1, DoNotSchedule.\n• Giữ 4 replica và 3 node.\n• Giải thích vì sao 2/1/1 hợp lệ.\n\n**Cách thực hiện**\nNếu còn điều kiện required cho batch thì replica thứ tư vẫn có thể Pending. Gỡ đúng điều kiện đó trong Pod template trước khi đối chiếu kết quả spread.\n\nĐọc `kubectl get nodes -L lab-zone,kubernetes.io/hostname`. Sửa spec.template.spec của Deployment batch. Xem FailedScheduling trong `kubectl -n placement describe pods -l app=batch`. Điều kiện cũ loại trừ toàn node đã có một bản sao.\n\n**Tự kiểm tra**\nĐợi `kubectl -n placement rollout status deploy/batch` rồi đối chiếu cột NODE của `kubectl -n placement get pods -l app=batch -o wide` với nhãn node.\n\n**Phỏng vấn** — Vì sao đổi sang preferred không bảo đảm độ lệch tối đa?",
+      "afterVerify": {"path": "Pod thứ tư → so maxSkew → phân bố 2/1/1", "explanation": "Spread cho phép nhiều Pod cùng node khi chênh lệch hợp lệ. Anti-affinity bắt buộc cấm ghép cặp ngay từ đầu."},
       "concepts": [
         "anti affinity",
         "pod distribution",

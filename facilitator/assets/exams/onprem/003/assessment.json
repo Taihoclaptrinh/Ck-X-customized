@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**Khoanh vùng filesystem**\n\n`cd /tmp/exam` trên `ckad9999`. Dùng `storage.txt`. Ghi `source` đang chứa file mới dưới /srv/orders, `exhausted` (bytes/inodes/extents), `partition` backing cho LV đích (đường dẫn /dev), `free_gib` còn trong VG và `dir` chứa nhiều inode nhất theo hồ sơ.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Khoanh vùng filesystem**\n\nỨng dụng không tạo được file dưới `/srv/orders` dù máy còn 38 GiB. Dùng hồ sơ mẫu `storage.txt` để tìm nơi thực sự nhận dữ liệu.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Đọc `cat storage.txt`. Dùng findmnt để xác định thiết bị hiện chứa đường dẫn, rồi đối chiếu df -h, df -i và du trên đúng filesystem đó.\n2. Lần theo ổ logic vg0-data về partition vật lý trong lsblk. Xem dung lượng chưa cấp phát của nhóm ổ vg0 trong pvs.\n\n**Nộp `q1.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `source` — đường dẫn /dev của filesystem đang nhận file mới\n• `exhausted` — tài nguyên đã hết, chọn `bytes`, `inodes` hoặc `extents`\n• `dir` — đường dẫn thư mục dùng nhiều inode nhất theo hồ sơ\n• `partition` — đường dẫn /dev của partition bên dưới vg0-data\n• `free_gib` — số GiB còn trống trong vg0, chỉ ghi số\n\n**Tự kiểm tra** — Đối chiếu `cat q1.txt` với hai dòng findmnt. Phân biệt thiết bị đang phục vụ ứng dụng với ổ đang gắn ở /mnt/rescue.",
       "concepts": [
         "fstab",
         "Storage",
@@ -73,7 +73,7 @@
       "id": "2",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**Khôi phục điểm gắn**\n\n`cd /tmp/exam` trên `ckad9999`. Chỉnh `fstab` mẫu, giữ root. Dùng UUID filesystem của LV, mount bắt buộc /srv/orders với ext4, đúng ba option defaults,nodev,nosuid, dump 0 và fsck pass 2. Đọc `storage.txt` để biết mount cứu hộ. Không mount thật.",
+      "question": "**Khôi phục điểm gắn**\n\nKhi boot, hệ thống không tìm thấy UUID cũ của ổ dữ liệu. Chỉ sửa file mẫu `fstab` trong lab. Giữ nguyên từng ký tự của dòng gắn root.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Dùng `cat storage.txt fstab`. Tìm UUID của filesystem ext4 trên ổ logic đang gắn cứu hộ tại `/mnt/rescue`. Phân biệt với UUID của partition LVM.\n2. Thay dòng lỗi bằng một dòng 6 trường. Dùng `UUID=` kèm UUID vừa tìm, điểm gắn `/srv/orders`, loại `ext4`, đúng ba tùy chọn `defaults,nodev,nosuid`, dump 0 và fsck pass 2. Mount phải bắt buộc.\n3. Không sửa `/etc/fstab` hay mount thật. Không cần tạo q2.txt.\n\n**Tự kiểm tra** — Chạy `awk 'NF && !/^#/ {print NF, $0}' fstab`. Phải có đúng hai dòng cấu hình, mỗi dòng 6 trường và không còn UUID cũ.",
       "concepts": [
         "fstab",
         "Storage",
@@ -142,7 +142,7 @@
       "id": "3",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**Cho phép đọc, cấm liệt kê**\n\n`cd /tmp/exam` trên `ckad9999`. File `spool/queue` do UID 1200 quản lý. Nhóm GID 2300 chỉ được đi xuyên thư mục và đọc file đã biết tên, không được liệt kê hoặc ghi. Owner có toàn quyền thư mục và rw trên file. Others không có quyền. Đặt owner và group cho cả hai, giữ nguyên dữ liệu.",
+      "question": "**Cho phép đọc, cấm liệt kê**\n\nTiến trình xử lý đơn hàng biết tên file nhưng không được xem danh sách thư mục. Hãy sửa quyền trên thư mục thật `spool` và file `spool/queue` do lab tạo.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Đặt UID chủ sở hữu 1200 và GID nhóm 2300 cho cả hai bằng chown. Giữ nguyên dữ liệu, không thay bằng liên kết.\n2. Dùng chmod. Chủ sở hữu có toàn quyền trên thư mục và chỉ đọc, ghi trên file. Nhóm chỉ được đi xuyên thư mục và đọc file. Những người khác không có quyền nào.\n3. Giữ `original` làm bản đối chiếu. Không cần q3.txt.\n\n**Tự kiểm tra** — Chạy `stat -c '%n %u:%g %A' spool spool/queue`. Nhóm chỉ có x trên thư mục, chỉ có r trên file. `cmp original spool/queue` phải thành công và không in khác biệt.",
       "concepts": [
         "fstab",
         "Security context",

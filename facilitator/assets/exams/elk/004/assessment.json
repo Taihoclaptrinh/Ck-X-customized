@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Tách access log và ép kiểu**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nĐọc `main.conf`. Giữ generator và output, thêm filter trước Route. Chỉ chạy grok cho dòng GET hoặc POST, tách method, path, status và ms. Hai trường cuối là số nguyên. Chạy `./run.sh` sau mỗi thay đổi để thay Job parse và xem stdout.\n\n**Verify** — Hai access log có method, path, status và ms đúng.",
+      "question": "**Tách access log và ép kiểu**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Đọc 4 dòng generator trong `main.conf`. Thêm xử lý trong filter tại Parse here, trước Route here. Giữ nguyên input, output và message.\n\n**2.** Chỉ dùng grok với dòng bắt đầu GET hoặc POST. Tách 4 trường method, path, status và ms theo khoảng trắng. Ép hai trường cuối thành integer. Chạy `./run.sh` để thay Job parse.\n\n**Tự kiểm tra** — `kubectl -n logs logs job/parse` phải có GET /cart 200 12 và POST /pay 503 840. Kiểm tra hai số cuối không bị đặt trong dấu nháy.\n\n**Phỏng vấn** — Vì sao không áp dụng grok cho cả bốn dòng?",
       "concepts": [
         "Grok"
       ],
@@ -26,7 +26,7 @@
       "id": "2",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Đọc sự kiện JSON riêng**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nBổ sung nhánh cho dòng bắt đầu bằng ngoặc nhọn mở. Dùng json filter trên message, đưa service và status lên root, giữ nguyên message. Chạy `./run.sh`.\n\n**Verify** — worker có status 500 và không dính lỗi parse.",
+      "question": "**Đọc sự kiện JSON riêng**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Giữ nhánh grok Q1. Trong filter thêm nhánh riêng cho message bắt đầu bằng dấu ngoặc nhọn mở.\n\n**2.** Dùng json filter với source message. Đặt service và status ở cấp gốc của event, giữ nguyên message. Chạy lại `./run.sh`.\n\n**Tự kiểm tra** — Đợi Job parse hoàn tất. Bản ghi worker có status 500 dạng số và không có tag báo lỗi parse.\n\n**Phỏng vấn** — Khi nào cần đặt target riêng thay vì ghi ra cấp gốc?",
       "concepts": [
         "Logstash JSON"
       ],
@@ -48,7 +48,7 @@
       "id": "3",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Định tuyến và cách ly dòng lỗi**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nSau cả hai parser thêm trường route. Thiếu status đưa vào quarantine, status từ 500 vào errors, còn lại vào access. Chạy `./run.sh` và đối chiếu bốn bản ghi.\n\n**Verify** — Giữ đủ 4 sự kiện và định tuyến đúng cả bad-line.",
+      "question": "**Định tuyến và cách ly dòng lỗi**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Sau cả hai nhánh parser trong `main.conf`, gắn trường route cho từng event. Nếu thiếu status, chọn quarantine. Nếu status từ 500 trở lên, chọn errors. Các dòng khác vào access.\n\n**2.** Chạy `./run.sh` mỗi lần sửa. Không xóa bad-line, không đổi output stdout.\n\n**Tự kiểm tra** — `kubectl -n logs logs job/parse` phải có 4 event gồm 1 access, 2 errors và 1 quarantine. Job phải Succeeded.\n\n**Phỏng vấn** — Tại sao cần tách lỗi parser khỏi lỗi HTTP của ứng dụng?",
       "concepts": [
         "Logstash conditions"
       ],

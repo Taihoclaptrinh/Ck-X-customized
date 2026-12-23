@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "plumbing",
       "machineHostname": "ckad9999",
-      "question": "**Ghép sandbox với Pod**\n\n**Mục tiêu trong namespace `plumbing`**\nĐọc sandbox.json và node.json. Tạo ConfigMap runtime với engine là tên runtime bỏ phiên bản, sandbox là ID CRI đầy đủ và uid là UID của sample.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/sandbox.json /tmp/exam/node.json`. Dùng runtime trước dấu phân cách phiên bản. Phân biệt ID sandbox và metadata.uid.\n\n**Tự kiểm tra**\nĐối chiếu `kubectl -n plumbing get cm runtime -o yaml` với UID từ `kubectl -n plumbing get pod sample -o jsonpath=\"{.metadata.uid}\"`.",
+      "question": "**Ghép sandbox với Pod**\n\n**Yêu cầu trong `plumbing`**\n• Đọc sandbox.json và node.json.\n• Tạo ConfigMap runtime với engine là tên runtime bỏ phiên bản, sandbox là ID CRI đầy đủ và uid là UID của sample.\n\n**Cách thực hiện**\nCác tệp nằm trong `/tmp/exam`. Lưu kết quả dưới `data` của ConfigMap runtime, mỗi giá trị là một chuỗi. Giữ nguyên Pod sample để UID khớp với hồ sơ.\n\nChạy `cat /tmp/exam/sandbox.json /tmp/exam/node.json`. Dùng runtime trước dấu phân cách phiên bản. Phân biệt ID sandbox và metadata.uid.\n\n**Tự kiểm tra**\nĐối chiếu `kubectl -n plumbing get cm runtime -o yaml` với UID từ `kubectl -n plumbing get pod sample -o jsonpath=\"{.metadata.uid}\"`.\n\n**Phỏng vấn** — Vì sao ID sandbox khác ID container ứng dụng?",
+      "afterVerify": {"path": "Pod UID → CRI sandbox → runtime trên node", "explanation": "UID liên kết Pod trong API với sandbox runtime. Tên runtime và phiên bản là hai phần riêng của containerRuntimeVersion."},
       "concepts": [
         "cri",
         "pods"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "plumbing",
       "machineHostname": "ckad9999",
-      "question": "**Đọc CNI chain**\n\n**Mục tiêu trong namespace `plumbing`**\nTạo ConfigMap network với plugin là type đầu tiên trong cni.json, cidr là PodCIDR từ node.json và ip là IP Pod sample từ API. Đừng dùng IP node.\n\n**Bắt đầu**\nĐọc `cat /tmp/exam/cni.json /tmp/exam/node.json`. Trường cidr trong bản chụp là PodCIDR đã trích từ Node.\n\n**Tự kiểm tra**\nXem `kubectl -n plumbing get pod sample -o wide` rồi kiểm tra `kubectl -n plumbing get cm network -o yaml`. Phân biệt IP Pod và dải cấp phát.",
+      "question": "**Đọc CNI chain**\n\n**Yêu cầu trong `plumbing`**\n• Tạo ConfigMap network với plugin là type đầu tiên trong cni.json, cidr là PodCIDR từ node.json và ip là IP Pod sample từ API.\n• Đừng dùng IP node.\n\n**Cách thực hiện**\nĐọc `cat /tmp/exam/cni.json /tmp/exam/node.json`. Trường cidr trong bản chụp là PodCIDR đã trích từ Node.\n\n**Tự kiểm tra**\nXem `kubectl -n plumbing get pod sample -o wide` rồi kiểm tra `kubectl -n plumbing get cm network -o yaml`. Phân biệt IP Pod và dải cấp phát.\n\n**Phỏng vấn** — Nếu Pod có IP nhưng không gọi được Service thì kiểm tra lớp nào tiếp?",
+      "afterVerify": {"path": "CNI chain → PodCIDR của node → IP Pod", "explanation": "Plugin đầu tiên và thông tin địa chỉ đến từ các nguồn khác nhau. Pod IP cần đối chiếu với API thay vì lấy IP host."},
       "concepts": [
         "cni",
         "pod networking"
@@ -56,7 +58,8 @@
       "id": "3",
       "namespace": "plumbing",
       "machineHostname": "ckad9999",
-      "question": "**Phân loại lỗi gắn volume**\n\n**Mục tiêu trong namespace `plumbing`**\nDữ liệu mô phỏng ở /tmp/exam/mount.txt. Lấy tên PV có CSI (pv), mã volume (handle), RPC thất bại (rpc) và thành phần cần xem logs (node hoặc controller cho key component). Lưu kết luận vào ConfigMap mount với các key pv, handle, rpc, component.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/mount.txt`. Phân biệt bước attach đã thành công với bước đưa volume vào Pod. Chọn đúng PV có spec.csi.\n\n**Tự kiểm tra**\nTạo ConfigMap trong plumbing, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n plumbing get cm mount -o yaml` trước khi Verify.",
+      "question": "**Phân loại lỗi gắn volume**\n\n**Yêu cầu trong `plumbing`**\n• Dữ liệu mô phỏng ở /tmp/exam/mount.txt.\n• Lấy tên PV có CSI (pv), mã volume (handle), RPC thất bại (rpc) và thành phần cần xem logs (node hoặc controller cho key component).\n• Lưu kết luận vào ConfigMap mount với các key pv, handle, rpc, component.\n\n**Cách thực hiện**\nChạy `cat /tmp/exam/mount.txt`. Phân biệt bước attach đã thành công với bước đưa volume vào Pod. Chọn đúng PV có spec.csi.\n\n**Tự kiểm tra**\nTạo ConfigMap trong plumbing, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n plumbing get cm mount -o yaml` trước khi Verify.\n\n**Phỏng vấn** — Vì sao claim Bound chưa đủ chứng minh mount thành công?",
+      "afterVerify": {"path": "PV → volumeHandle → CSI RPC → thành phần chịu trách nhiệm", "explanation": "RPC trong sự kiện cho biết bước thất bại thuộc controller hay plugin trên node. Tên PV và mã volume có vai trò khác nhau."},
       "concepts": [
         "CSI",
         "persistent volumes"

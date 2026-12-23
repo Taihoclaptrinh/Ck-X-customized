@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "pki",
       "machineHostname": "ckad9999",
-      "question": "**Khám phá API mới**\n\n**Mục tiêu trong namespace `pki`**\nĐọc kubectl explain issuer.spec và kiểm tra CRD. Tạo Issuer sandbox kiểu selfSigned trong pki. Giải thích vì sao Issuer Ready vẫn chưa sửa được Certificate api.\n\n**Bắt đầu**\nTìm API bằng `kubectl api-resources --api-group=cert-manager.io`. Xem Certificate api có sẵn. Dùng Issuer trong namespace pki, không tạo ClusterIssuer.\n\n**Tự kiểm tra**\nĐọc `kubectl -n pki get issuer,certificate` và `kubectl -n pki describe certificate api`. So sánh tên issuerRef với Issuer vừa Ready.",
+      "question": "**Khám phá API mới**\n\n**Yêu cầu trong `pki`**\n• Đọc kubectl explain issuer.spec và kiểm tra CRD.\n• Tạo Issuer sandbox kiểu selfSigned trong pki.\n• Giải thích vì sao Issuer Ready vẫn chưa sửa được Certificate api.\n\n**Cách thực hiện**\nTìm API bằng `kubectl api-resources --api-group=cert-manager.io`. Xem Certificate api có sẵn. Dùng Issuer trong namespace pki, không tạo ClusterIssuer.\n\n**Tự kiểm tra**\nĐọc `kubectl -n pki get issuer,certificate` và `kubectl -n pki describe certificate api`. So sánh tên issuerRef với Issuer vừa Ready.\n\n**Phỏng vấn** — Nếu thiếu controller thì API có thể vẫn nhận manifest không?",
+      "afterVerify": {"path": "CRD → Issuer sandbox → controller cập nhật Ready", "explanation": "CRD đăng ký kiểu API. Controller xử lý từng đối tượng, nên Issuer Ready chưa đảm bảo Certificate trỏ đúng tên và loại."},
       "concepts": [
         "cert-manager",
         "CRDs"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "pki",
       "machineHostname": "ckad9999",
-      "question": "**Sửa vòng reconcile**\n\n**Mục tiêu trong namespace `pki`**\nSửa issuerRef của Certificate api dùng Issuer sandbox, giữ DNS api.pki.svc, Secret api-tls, duration 72h và renewBefore 24h. Đợi Ready và kiểm tra SAN bằng openssl trước khi sang bước kế.\n\n**Bắt đầu**\nSửa Certificate hiện có bằng `kubectl -n pki edit certificate api`. Để controller quản lý Secret.\n\n**Tự kiểm tra**\nĐợi `kubectl -n pki wait --for=condition=Ready certificate/api --timeout=120s`. Chỉ xem phần chứng chỉ công khai bằng `kubectl -n pki get secret api-tls -o jsonpath=\"{.data.tls\\.crt}\" | base64 -d | openssl x509 -noout -ext subjectAltName`.",
+      "question": "**Sửa vòng reconcile**\n\n**Yêu cầu trong `pki`**\n• Sửa issuerRef của Certificate api dùng Issuer sandbox, giữ DNS api.pki.svc, Secret api-tls, duration 72h và renewBefore 24h.\n• Đợi Ready và kiểm tra SAN bằng openssl trước khi sang bước kế.\n\n**Cách thực hiện**\nSửa Certificate hiện có bằng `kubectl -n pki edit certificate api`. Để controller quản lý Secret.\n\n**Tự kiểm tra**\nĐợi `kubectl -n pki wait --for=condition=Ready certificate/api --timeout=120s`. Chỉ xem phần chứng chỉ công khai bằng `kubectl -n pki get secret api-tls -o jsonpath=\"{.data.tls\\.crt}\" | base64 -d | openssl x509 -noout -ext subjectAltName`.\n\n**Phỏng vấn** — Vì sao Secret tồn tại chưa chứng minh đúng hostname?",
+      "afterVerify": {"path": "Certificate api → issuerRef → Issuer → Secret api-tls", "explanation": "Controller dùng issuerRef để xin chứng chỉ rồi lưu khóa và chứng chỉ vào Secret. SAN mới là bằng chứng về tên DNS đã ký."},
       "concepts": [
         "cert-manager",
         "operator",
@@ -57,7 +59,8 @@
       "id": "3",
       "namespace": "pki",
       "machineHostname": "ckad9999",
-      "question": "**Tái cấp khi đổi SAN**\n\n**Mục tiêu trong namespace `pki`**\nGhi lại revision. Thêm api.pki.svc.cluster.local vào dnsNames, giữ DNS cũ và rotationPolicy Always. Quan sát revision tăng và kiểm tra cả hai SAN trên chứng chỉ thật. Không xóa Secret.\n\n**Bắt đầu**\nĐọc `kubectl -n pki get certificate api -o yaml` và ghi lại status.revision. Sửa spec.dnsNames và kiểm tra spec.privateKey.rotationPolicy.\n\n**Tự kiểm tra**\nĐợi revision tăng rồi chạy `kubectl -n pki get secret api-tls -o jsonpath=\"{.data.tls\\.crt}\" | base64 -d | openssl x509 -noout -ext subjectAltName`. Cần thấy hai tên DNS.",
+      "question": "**Tái cấp khi đổi SAN**\n\n**Yêu cầu trong `pki`**\n• Ghi lại revision.\n• Thêm api.pki.svc.cluster.local vào dnsNames, giữ DNS cũ và rotationPolicy Always.\n• Quan sát revision tăng và kiểm tra cả hai SAN trên chứng chỉ thật.\n• Không xóa Secret.\n\n**Cách thực hiện**\nSửa `spec.dnsNames` và kiểm tra `spec.privateKey.rotationPolicy` của Certificate api. So sánh `status.revision` trước và sau, không thay đổi issuerRef của Q2.\n\nĐọc `kubectl -n pki get certificate api -o yaml` và ghi lại status.revision. Sửa spec.dnsNames và kiểm tra spec.privateKey.rotationPolicy.\n\n**Tự kiểm tra**\nĐợi revision tăng rồi chạy `kubectl -n pki get secret api-tls -o jsonpath=\"{.data.tls\\.crt}\" | base64 -d | openssl x509 -noout -ext subjectAltName`. Cần thấy hai tên DNS.\n\n**Phỏng vấn** — Ứng dụng giữ chứng chỉ trong bộ nhớ có tự dùng bản mới không?",
+      "afterVerify": {"path": "Đổi dnsNames → cấp lại → revision mới → SAN mới", "explanation": "Controller đọc thay đổi trong spec và cấp lại chứng chỉ. rotationPolicy Always yêu cầu tạo khóa mới khi cấp lại."},
       "concepts": [
         "cert-manager",
         "operator"

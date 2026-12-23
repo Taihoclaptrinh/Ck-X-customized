@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "latency",
       "machineHostname": "ckad9999",
-      "question": "**Tách hai nút thắt**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `latency`. Đọc `incident.txt`. Trong `q1.txt` ghi `pid` của process bị chặn, `state` (ký tự), `device` (tên kernel), `swap_io` (active/idle trong hai mẫu) và `throttled_pct` (% chu kỳ bị throttle trong khoảng đo, số nguyên). Vì sao kill -9 có thể chưa giải quyết được?\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Tách hai nút thắt**\n\nWorker báo load cao dù CPU vẫn rảnh. Hãy tách tiến trình chờ ổ đĩa khỏi container bị giới hạn CPU bằng hồ sơ mẫu `incident.txt`.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Đọc `cat incident.txt`. Ghép cột S và WCHAN của tiến trình với lỗi thiết bị trong dmesg.\n2. Dùng hai dòng vmstat để xem swap có phát sinh I/O. Với collector, lấy chênh lệch nr_throttled chia cho chênh lệch nr_periods rồi nhân 100.\n\n**Nộp `q1.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `pid` — PID của tiến trình chờ I/O\n• `state` — một ký tự trạng thái của tiến trình\n• `device` — tên thiết bị trong log, bỏ tiền tố /dev/\n• `swap_io` — `active` nếu si hoặc so khác 0, ngược lại ghi `idle`\n• `throttled_pct` — phần trăm chu kỳ bị giới hạn, ghi số nguyên bỏ dấu %\n\n**Tự kiểm tra** — Đọc `cat q1.txt` và đối chiếu đủ 5 dòng. Vì sao `kill -9` có thể chưa giải phóng ngay tiến trình đang đợi I/O?",
       "concepts": [
         "cgroup v2",
         "CPU management",
@@ -79,7 +79,7 @@
       "id": "2",
       "namespace": "latency",
       "machineHostname": "ckad9999",
-      "question": "**Từ PodSpec xuống kernel**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `latency`. Đọc `kubectl get pod collector -o yaml` và `/proc/1/ns` của cả hai container qua exec. Trong `q2.txt` ghi `net`, `pid` (same/different theo inode namespace), `quota_us` ứng với limit nếu period là 100000 µs và `memory_bytes` theo limit reader. So với cpu.max và memory.max nếu dùng cgroup v2.\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Từ PodSpec xuống kernel**\n\nHai container trong Pod `collector` đều có PID 1. Hãy tìm xem chúng chia sẻ những namespace Linux nào và tính giới hạn của riêng `reader`.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `latency`.\n1. Chờ Pod Ready. Chạy `kubectl -n latency exec collector -c reader -- ls -l /proc/1/ns` rồi thay `reader` bằng `witness`. So từng cặp số trong ngoặc vuông của net và pid.\n2. Đọc `kubectl -n latency get pod collector -o yaml`. Dùng resources.limits của reader với chu kỳ CPU giả định 100000 µs. Một CPU tương ứng 1000m, một MiB bằng 1048576 byte.\n\n**Nộp `q2.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `net` — `same` nếu hai inode net trùng nhau, ngược lại ghi `different`\n• `pid` — áp dụng cùng quy tắc cho inode pid\n• `quota_us` — số micro giây CPU mỗi chu kỳ\n• `memory_bytes` — giới hạn bộ nhớ tính bằng byte\n\n**Tự kiểm tra** — Dùng `cat q2.txt` để rà lại đơn vị. Nếu dùng cgroup v2, đối chiếu với cpu.max và memory.max trong /sys/fs/cgroup của reader.",
       "concepts": [
         "cgroup v2",
         "Resource limits",
@@ -158,7 +158,7 @@
       "id": "3",
       "namespace": "latency",
       "machineHostname": "ckad9999",
-      "question": "**Đổi mức thu thập khi đang chạy**\n\n`cd /tmp/exam` trên `ckad9999`. Namespace `latency`. Xem cách PID 1 bắt signal trong `collector.yaml`. Ghi dòng `verbose` vào `/tmp/next` trong reader, gửi signal thích hợp tới đúng PID để nạp lại. Giữ Pod, không sửa active trực tiếp. Đối chiếu log và số lần restart.",
+      "question": "**Đổi mức thu thập khi đang chạy**\n\nChuyển `reader` sang chế độ `verbose` khi Pod `collector` vẫn đang phục vụ. Giữ Pod hiện tại và số lần restart của reader bằng 0.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`. Dùng namespace `latency`.\n1. Đọc `cat collector.yaml`. Tìm dòng trap nạp cấu hình và phân biệt với dòng khiến tiến trình thoát.\n2. Dùng `kubectl -n latency exec collector -c reader -- sh`. Trong shell này ghi một dòng `verbose` vào `/tmp/next` rồi gửi tín hiệu nạp lại cho PID 1. Không ghi trực tiếp vào `/tmp/active`.\n3. Đợi vài giây, đọc `cat /tmp/active` trong reader rồi thoát shell bằng `exit`. Không cần nộp file trên máy lab.\n\n**Tự kiểm tra** — File active phải chứa `verbose`, `kubectl -n latency logs collector -c reader` phải có dòng `reloaded` và `kubectl -n latency get pod collector` phải báo cả hai container Ready.",
       "concepts": [
         "cgroup v2",
         "Containers",

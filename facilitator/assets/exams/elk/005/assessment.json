@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Khai báo data view có thời gian**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nIndex shop-live đã chứa 4 log. Tạo data view qua `./api POST /api/data_views/data_view @view.json`. Trong data_view đặt id `shop`, title `shop-*`, timeFieldName `@timestamp`. Kiểm tra bằng GET /api/data_views/data_view/shop.\n\n**Verify** — Kibana nhận data view shop, pattern và trường thời gian.",
+      "question": "**Khai báo data view có thời gian**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Index shop-live đã có 4 log. Soạn `view.json` có object data_view với id shop, title `shop-*` và timeFieldName `@timestamp`.\n\n**2.** Tạo bằng `./api POST /api/data_views/data_view @view.json`. Các đường dẫn /api/ đi tới Kibana.\n\n**Tự kiểm tra** — Xem `./api GET /api/data_views/data_view/shop`. Dùng đúng ID shop cho Q2.\n\n**Phỏng vấn** — Vì sao một data view có thể đọc nhiều index?",
       "concepts": [
         "Data views"
       ],
@@ -26,7 +26,7 @@
       "id": "2",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Lưu truy vấn Discover cho đội trực**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nTrong Discover chọn shop, mở rộng thời gian từ lúc bắt đầu lab. Lọc service pay AND status từ 500 bằng KQL. Lưu saved search tiêu đề `Pay failures` có cột service và status. Dùng UI hoặc API saved_objects/search.\n\n**Verify** — Saved search tham chiếu đúng data view và điều kiện KQL.",
+      "question": "**Lưu truy vấn Discover cho đội trực**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Trong terminal riêng trên jumphost chạy `kubectl -n logs port-forward --address=0.0.0.0 svc/kibana 5601:5601` chỉ trên mạng lab riêng. Mở `http://jumphost:5601` trong trình duyệt desktop CK-X. Có thể thay UI bằng API /api/saved_objects/search.\n\n**2.** Trong Discover chọn data view shop, chọn khoảng thời gian bao gồm lúc bắt đầu lab. Trong ô KQL nhập `service: pay AND status >= 500`. Thêm hai cột service và status. Lưu truy vấn Discover dạng saved search tên `Pay failures`.\n\n**Tự kiểm tra** — Mở lại Pay failures, kiểm tra query ở chế độ KQL và một kết quả 503. Lưu cả bảng Discover, không chỉ lưu chuỗi truy vấn.\n\n**Phỏng vấn** — Điều gì khác nhau giữa bộ lọc thời gian và điều kiện KQL?",
       "concepts": [
         "KQL",
         "Saved objects"
@@ -49,7 +49,7 @@
       "id": "3",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Hiển thị bảng sự cố trên dashboard**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nTạo dashboard `Checkout triage`, Add from library chọn saved search Pay failures làm panel dạng bảng. Lưu dashboard. Xác nhận chỉ có một dòng 503.\n\n**Verify** — Dashboard có panel liên kết với Pay failures.",
+      "question": "**Hiển thị bảng sự cố trên dashboard**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Trong Kibana mở Dashboard và tạo `Checkout triage`. Dùng Add from library để chọn saved search `Pay failures` của Q2 làm panel bảng.\n\n**2.** Lưu dashboard và mở lại. Nếu dùng API, tạo saved object dashboard có panelsJSON và reference trỏ đúng ID của search ở Q2.\n\n**Tự kiểm tra** — Chọn khoảng thời gian chứa log gốc. Bảng phải hiển thị một lỗi 503. Sau khi xem, dừng port-forward bằng Ctrl+C. Giữ saved search và dashboard.\n\n**Phỏng vấn** — Làm sao phát hiện dashboard đang tham chiếu nhầm bản lưu cùng tên?",
       "concepts": [
         "Dashboard",
         "Saved objects"

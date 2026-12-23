@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**Ba mạng trên một node**\n\n`cd /tmp/exam` trên `ckad9999`. Đọc `dc.txt`. Từ địa chỉ w3, tính `subnet` dạng CIDR đã chuẩn hóa. Ghi `vlan`, `bond` (tên interface), `pod_route` (prefix cụ thể nhất đi tới backend api), `dev` (interface đi ra), `service_cidr`.\n\nGhi vào `q1.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Ba mạng trên một node**\n\nMột request từ w3 cần tới Pod API trên w4. Dùng hồ sơ mẫu `dc.txt` để phân biệt mạng node, mạng Pod và dải IP Service.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Đọc `cat dc.txt`. Từ IPv4 và prefix của interface ops trên w3, tính địa chỉ mạng. Lần theo ops tới VLAN và interface bond bên dưới.\n2. Tìm IP backend API sau mũi tên trong Inventory. Chọn route trên w3 có prefix dài nhất khớp IP này. Lấy riêng dải cấp IP Service từ cấu hình.\n\n**Nộp `q1.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `subnet` — địa chỉ mạng của w3 dạng CIDR với các bit host bằng 0\n• `vlan` — số VLAN của ops\n• `bond` — tên interface ghép hai NIC\n• `pod_route` — prefix CIDR của route đã chọn\n• `dev` — interface đầu ra của route đó\n• `service_cidr` — toàn bộ dải cấp ClusterIP\n\n**Tự kiểm tra** — Đối chiếu `cat q1.txt` với bảng định tuyến của w3 trong `dc.txt`. Route phải chứa IP Pod đích và subnet phải chứa IP ops của w3.",
       "concepts": [
         "ip route",
         "CNI",
@@ -73,7 +73,7 @@
       "id": "2",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**Health check không tới controller**\n\n`cd /tmp/exam` trên `ckad9999`. Theo `dc.txt`, ghi `vip`, `owner` của VIP, `port` cần cho phép từ adc7, `rule` (số thứ tự ACL đang chặn) và `node` duy nhất nên healthy khi Local. Tại sao ss không thấy listener NodePort?\n\nGhi vào `q2.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**Health check không tới controller**\n\nBộ cân bằng tải adc7 kiểm tra sức khỏe worker nhưng không tới được dịch vụ edge. Chỉ dùng hồ sơ mẫu `dc.txt`, không thay đổi ACL thật.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Đọc `cat dc.txt`. Lần từ DNS đến VIP, rồi từ pool của adc7 đến cổng trên worker. So cổng đích với bộ đếm ACL tăng trong lúc kiểm tra.\n2. Xem externalTrafficPolicy của Service edge và vị trí endpoint Ready để xác định worker nào có thể nhận lưu lượng sau khi mở ACL.\n\n**Nộp `q2.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `vip` — địa chỉ IP phía trước adc7, bỏ cổng\n• `owner` — đội quản lý VIP theo dòng VIP\n• `port` — số cổng TCP mà adc7 cần gọi trên worker\n• `rule` — số seq của luật đang chặn\n• `node` — tên worker có endpoint edge cục bộ sẵn sàng\n\n**Tự kiểm tra** — Rà `cat q2.txt`. Cổng đã chọn phải thuộc dải của luật có lượt chặn tăng. Vì sao `ss -lnt` trên host có thể không liệt kê NodePort?",
       "concepts": [
         "ip route",
         "Services",
@@ -143,7 +143,7 @@
       "id": "3",
       "namespace": "default",
       "machineHostname": "ckad9999",
-      "question": "**PMTU black hole giữa hai worker**\n\n`cd /tmp/exam` trên `ckad9999`. Dựa trên trace cuối `dc.txt`, tính `pod_mtu` tối đa, `icmp_payload` IPv4 lớn nhất không phân mảnh (không IP options), `outer_bytes` khi payload 1423, `icmp_type` và `icmp_code` cần cho PMTUD.\n\nGhi vào `q3.txt`, mỗi dòng một cặp `key=value`.",
+      "question": "**PMTU black hole giữa hai worker**\n\nSau khi thông đường, gói nhỏ đi qua nhưng gói lớn bị treo giữa w3 và w4. Tính giới hạn kích thước từ hồ sơ mẫu `dc.txt`.\n\nTrên `ckad9999`, chạy `cd /tmp/exam`.\n1. Đọc `tail -5 dc.txt`. Trừ chi phí VXLAN khỏi PMTU của mạng bên dưới để tìm kích thước gói IP bên trong.\n2. Với IPv4 không có options, tính thêm 20 byte header IP và 8 byte header ICMP ngoài payload của ping. Tính riêng kích thước gói ngoài khi payload là 1423 byte.\n3. Đọc dòng firewall để tìm thông báo ICMP cần cho quá trình khám phá MTU đường đi.\n\n**Nộp `q3.txt`** — Mỗi dòng ghi một cặp `key=value`, không có khoảng trắng quanh dấu bằng. Mỗi khóa chỉ xuất hiện một lần.\n• `pod_mtu` — MTU tối đa cho Pod\n• `icmp_payload` — giá trị ping -s lớn nhất không cần phân mảnh\n• `outer_bytes` — kích thước gói sau đóng gói với payload 1423\n• `icmp_type` — số type bị chặn\n• `icmp_code` — số code bị chặn\n\n**Tự kiểm tra** — Các giá trị trong `cat q3.txt` đều là số nguyên. Gói lớn nhất phải vừa PMTU, còn gói tăng thêm một byte phải vượt PMTU.",
       "concepts": [
         "ip route",
         "CNI",

@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "dataplane",
       "machineHostname": "ckad9999",
-      "question": "**Đọc tuple hai chiều**\n\n**Mục tiêu trong namespace `dataplane`**\nDữ liệu mô phỏng ở /tmp/exam/nat.txt. Ghi IP nguồn ban đầu (client), IP nguồn backend thấy (source), IP:cổng thực tế của backend (target), kiểu dịch địa chỉ (mode, SNAT/DNAT/BOTH). Lưu kết luận vào ConfigMap nat với các key client, source, target, mode.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/nat.txt`. So sánh cả địa chỉ nguồn và đích trước và sau dịch. Dùng đúng chữ hoa cho mode.\n\n**Tự kiểm tra**\nTạo ConfigMap trong dataplane, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n dataplane get cm nat -o yaml` trước khi Verify.",
+      "question": "**Đọc tuple hai chiều**\n\n**Yêu cầu trong `dataplane`**\n• Dữ liệu mô phỏng ở /tmp/exam/nat.txt.\n• Ghi IP nguồn ban đầu (client), IP nguồn backend thấy (source), IP:cổng thực tế của backend (target), kiểu dịch địa chỉ (mode, SNAT/DNAT/BOTH).\n• Lưu kết luận vào ConfigMap nat với các key client, source, target, mode.\n\n**Cách thực hiện**\nChỉ phân tích file, không thay đổi iptables. Hai key client và source chỉ chứa IP. Riêng target cần cả cổng. Dùng chữ hoa cho mode.\n\nChạy `cat /tmp/exam/nat.txt`. So sánh cả địa chỉ nguồn và đích trước và sau dịch. Dùng đúng chữ hoa cho mode.\n\n**Tự kiểm tra**\nTạo ConfigMap trong dataplane, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n dataplane get cm nat -o yaml` trước khi Verify.\n\n**Phỏng vấn** — Khi nào chỉ đổi đích mà vẫn giữ được IP nguồn?",
+      "afterVerify": {"path": "Tuple gốc → dịch địa chỉ → tuple phản hồi", "explanation": "Đối chiếu hai chiều để xác định địa chỉ nào bị thay. IP phía backend thấy có thể khác IP client ban đầu."},
       "concepts": [
         "snat",
         "proxy modes"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "dataplane",
       "machineHostname": "ckad9999",
-      "question": "**Real server bị rút tải**\n\n**Mục tiêu trong namespace `dataplane`**\nDữ liệu mô phỏng ở /tmp/exam/ipvs.txt. Ghi virtual IP:cổng (vip), thuật toán (scheduler), IP được nhận kết nối mới (next), số kết nối active ở server đã rút tải (active). Lưu kết luận vào ConfigMap ipvs với các key vip, scheduler, next, active.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/ipvs.txt`. Tách trạng thái kết nối đang tồn tại khỏi lựa chọn backend cho kết nối tiếp theo. Ghi next dưới dạng IP.\n\n**Tự kiểm tra**\nTạo ConfigMap trong dataplane, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n dataplane get cm ipvs -o yaml` trước khi Verify.",
+      "question": "**Real server bị rút tải**\n\n**Yêu cầu trong `dataplane`**\n• Dữ liệu mô phỏng ở /tmp/exam/ipvs.txt.\n• Ghi virtual IP:cổng (vip), thuật toán (scheduler), IP được nhận kết nối mới (next), số kết nối active ở server đã rút tải (active).\n• Lưu kết luận vào ConfigMap ipvs với các key vip, scheduler, next, active.\n\n**Cách thực hiện**\nGhi vip có cả cổng nhưng next chỉ có IP. Ghi active dưới dạng chuỗi số trong data. Đây là ảnh chụp mô phỏng, không cài IPVS.\n\nChạy `cat /tmp/exam/ipvs.txt`. Tách trạng thái kết nối đang tồn tại khỏi lựa chọn backend cho kết nối tiếp theo. Ghi next dưới dạng IP.\n\n**Tự kiểm tra**\nTạo ConfigMap trong dataplane, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n dataplane get cm ipvs -o yaml` trước khi Verify.\n\n**Phỏng vấn** — Vì sao không nên xóa ngay backend vừa rút tải?",
+      "afterVerify": {"path": "VIP → scheduler IPVS → backend còn nhận kết nối", "explanation": "Trọng số 0 có thể chặn kết nối mới trong khi kết nối cũ vẫn tồn tại. Active không đồng nghĩa với được chọn cho luồng mới."},
       "concepts": [
         "proxy modes",
         "services"
@@ -56,7 +58,8 @@
       "id": "3",
       "namespace": "dataplane",
       "machineHostname": "ckad9999",
-      "question": "**BPF lookup hay policy**\n\n**Mục tiêu trong namespace `dataplane`**\nDữ liệu mô phỏng ở /tmp/exam/bpf.txt. Ghi ID backend (id), IP Pod (ip), nguyên nhân (cause, POLICY hoặc LOOKUP), port cần cho phép ở đích sau dịch địa chỉ (port). Lưu kết luận vào ConfigMap bpf với các key id, ip, cause, port.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/bpf.txt`. Theo ID từ bước tra Service đến backend rồi đối chiếu kết quả policy với cổng sau dịch. Chỉ phân tích trace mô phỏng.\n\n**Tự kiểm tra**\nTạo ConfigMap trong dataplane, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n dataplane get cm bpf -o yaml` trước khi Verify.",
+      "question": "**BPF lookup hay policy**\n\n**Yêu cầu trong `dataplane`**\n• Dữ liệu mô phỏng ở /tmp/exam/bpf.txt.\n• Ghi ID backend (id), IP Pod (ip), nguyên nhân (cause, POLICY hoặc LOOKUP), port cần cho phép ở đích sau dịch địa chỉ (port).\n• Lưu kết luận vào ConfigMap bpf với các key id, ip, cause, port.\n\n**Cách thực hiện**\nGhi kết luận từ mẫu mô phỏng, không cần cài Cilium. Đặt id và port trong dấu nháy khi viết YAML cho ConfigMap.\n\nChạy `cat /tmp/exam/bpf.txt`. Theo ID từ bước tra Service đến backend rồi đối chiếu kết quả policy với cổng sau dịch. Chỉ phân tích trace mô phỏng.\n\n**Tự kiểm tra**\nTạo ConfigMap trong dataplane, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n dataplane get cm bpf -o yaml` trước khi Verify.\n\n**Phỏng vấn** — Cổng cần đối chiếu ở policy là cổng nào trong mẫu này?",
+      "afterVerify": {"path": "Service lookup → backend ID → policy verdict", "explanation": "Tra cứu thành công chỉ xác định đích. Phải đọc verdict để biết luồng có được phép đi qua hay không."},
       "concepts": [
         "cilium",
         "network policies"

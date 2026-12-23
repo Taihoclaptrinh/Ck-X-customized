@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "control",
       "machineHostname": "ckad9999",
-      "question": "**Quan sát controller tự phục hồi**\n\n**Mục tiêu trong namespace `control`**\nChạy kubectl -n control get pods -w. Xóa đúng Pod có UID ghi trong /tmp/exam/old-uid. Giữ nguyên Deployment cart và chờ 2 Pod Ready. Tạo ConfigMap tree có key owner là tên ReplicaSet hiện tại và key child là UID của một Pod đang chạy thuộc ReplicaSet đó.\n\n**Bắt đầu**\nĐối chiếu `cat /tmp/exam/old-uid` với `kubectl -n control get pods -o custom-columns=NAME:.metadata.name,UID:.metadata.uid`. Xóa theo đúng tên vừa tra.\n\n**Tự kiểm tra**\nĐọc ownerReferences của Pod mới. So sánh tên RS và UID Pod với `kubectl -n control get cm tree -o yaml`. Không dùng UID của Deployment.",
+      "question": "**Quan sát controller tự phục hồi**\n\n**Yêu cầu trong `control`**\n• Chạy kubectl -n control get pods -w.\n• Xóa đúng Pod có UID ghi trong /tmp/exam/old-uid.\n• Giữ nguyên Deployment cart và chờ 2 Pod Ready.\n• Tạo ConfigMap tree có key owner là tên ReplicaSet hiện tại và key child là UID của một Pod đang chạy thuộc ReplicaSet đó.\n\n**Cách thực hiện**\nTrong ownerReferences của Pod, lấy name của ReplicaSet. Với child lấy `metadata.uid` của Pod mới đang chạy, không dùng UID của ReplicaSet.\n\nĐối chiếu `cat /tmp/exam/old-uid` với `kubectl -n control get pods -o custom-columns=NAME:.metadata.name,UID:.metadata.uid`. Xóa theo đúng tên vừa tra.\n\n**Tự kiểm tra**\nĐọc ownerReferences của Pod mới. So sánh tên RS và UID Pod với `kubectl -n control get cm tree -o yaml`. Không dùng UID của Deployment.\n\n**Phỏng vấn** — Tên tài nguyên có đủ để xác định đúng đối tượng cũ không?",
+      "afterVerify": {"path": "Deployment cart → ReplicaSet → Pod thay thế", "explanation": "ReplicaSet bổ sung Pod khi số hiện tại thấp hơn mong muốn. UID mới chứng minh đây là đối tượng khác."},
       "concepts": [
         "watch",
         "deployments"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "control",
       "machineHostname": "ckad9999",
-      "question": "**Sửa observer không nhận event**\n\n**Mục tiêu trong namespace `control`**\nCấp observer quyền get, list, watch Pods trong control nhưng không được xóa Pod hoặc đọc Secret. Dùng --as=system:serviceaccount:control:observer với get pods -w và thay đổi một label từ cửa sổ khác.\n\n**Bắt đầu**\nDùng Role và RoleBinding trong control cho ServiceAccount observer đã có. Mở watch bằng `kubectl -n control get pods -w --as=system:serviceaccount:control:observer`.\n\n**Tự kiểm tra**\nTừ terminal quản trị thêm một label phụ vào Pod cart, giữ nguyên app. Kiểm tra watch nhận thay đổi và `kubectl auth can-i delete pods -n control --as=system:serviceaccount:control:observer` trả no.",
+      "question": "**Sửa observer không nhận event**\n\n**Yêu cầu trong `control`**\n• Cấp observer quyền get, list, watch Pods trong control nhưng không được xóa Pod hoặc đọc Secret.\n• Dùng --as=system:serviceaccount:control:observer với get pods -w và thay đổi một label từ cửa sổ khác.\n\n**Cách thực hiện**\nDùng Role và RoleBinding trong control cho ServiceAccount observer đã có. Mở watch bằng `kubectl -n control get pods -w --as=system:serviceaccount:control:observer`.\n\n**Tự kiểm tra**\nTừ terminal quản trị thêm một label phụ vào Pod cart, giữ nguyên app. Kiểm tra watch nhận thay đổi và `kubectl auth can-i delete pods -n control --as=system:serviceaccount:control:observer` trả no.\n\n**Phỏng vấn** — Observer chỉ có get có xây dựng được cache toàn namespace không?",
+      "afterVerify": {"path": "ServiceAccount observer → LIST → WATCH → thay đổi label", "explanation": "LIST tạo ảnh ban đầu, WATCH chuyển thay đổi tiếp theo. Quyền đọc không cần bao gồm xóa hay đọc Secret."},
       "concepts": [
         "watch",
         "RBAC"
@@ -56,7 +58,8 @@
       "id": "3",
       "namespace": "control",
       "machineHostname": "ckad9999",
-      "question": "**Khôi phục cache bị stale**\n\n**Mục tiêu trong namespace `control`**\nDữ liệu mô phỏng ở /tmp/exam/cache.txt. Xác định mã HTTP (code), hành động phục hồi (action, LIST hoặc RETRY), phiên bản bắt đầu WATCH mới (start) và key duy nhất còn lại sau event cuối (remaining). Lưu kết luận vào ConfigMap cache với các key code, action, start, remaining.\n\n**Bắt đầu**\nChạy `cat /tmp/exam/cache.txt`. Theo dõi danh sách key sau mỗi event. Dùng resourceVersion của lần đồng bộ thích hợp, không tự tăng số phiên bản.\n\n**Tự kiểm tra**\nTạo ConfigMap trong control, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n control get cm cache -o yaml` trước khi Verify.",
+      "question": "**Khôi phục cache bị stale**\n\n**Yêu cầu trong `control`**\n• Dữ liệu mô phỏng ở /tmp/exam/cache.txt.\n• Xác định mã HTTP (code), hành động phục hồi (action, LIST hoặc RETRY), phiên bản bắt đầu WATCH mới (start) và key duy nhất còn lại sau event cuối (remaining).\n• Lưu kết luận vào ConfigMap cache với các key code, action, start, remaining.\n\n**Cách thực hiện**\nChạy `cat /tmp/exam/cache.txt`. Theo dõi danh sách key sau mỗi event. Dùng resourceVersion của lần đồng bộ thích hợp, không tự tăng số phiên bản.\n\n**Tự kiểm tra**\nTạo ConfigMap trong control, mỗi kết luận là một key riêng dưới data. Ghi giá trị dưới dạng chuỗi. Kiểm tra `kubectl -n control get cm cache -o yaml` trước khi Verify.\n\n**Phỏng vấn** — Nếu cứ retry từ phiên bản đã hết hạn thì cache ra sao?",
+      "afterVerify": {"path": "WATCH hết hạn → LIST lại → WATCH từ resourceVersion mới", "explanation": "Khi lịch sử cũ không còn, client cần thay cache bằng kết quả LIST và tiếp tục từ phiên bản của danh sách."},
       "concepts": [
         "informer",
         "watch"

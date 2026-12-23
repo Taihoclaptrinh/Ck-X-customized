@@ -659,6 +659,12 @@ document.addEventListener('DOMContentLoaded', function() {
     
     // Setup all UI event listeners
     function setupUIEventListeners() {
+        ClipboardService.setupCopyButton(document.getElementById('copyVncBtn'),
+            () => vncFrame.contentDocument?.getElementById('noVNC_clipboard_text')?.value,
+            'Bôi đen rồi nhấn Ctrl+Shift+C');
+        ClipboardService.setupCopyButton(document.getElementById('copyTerminalBtn'),
+            () => TerminalService.getTerminal()?.getSelection(), 'Bôi đen trước khi copy');
+
         // Setup fullscreen toggle button for page
         const fullscreenBtn = document.getElementById('fullscreenBtn');
         if (fullscreenBtn) {

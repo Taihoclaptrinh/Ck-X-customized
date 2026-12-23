@@ -183,6 +183,14 @@ Tên lab mở trực tiếp file đề bài. **Gốc** nghĩa là ID đã có �
 | `operator-001` | [Operator & CRD • Certificate lifecycle](../facilitator/assets/exams/other/011/assessment.json) | Thêm | 3 | 1 | Hard | Dùng cert-manager để quan sát CRD, Issuer, Certificate và vòng tái cấp. |
 | `gitops-001` | [GitOps • Argo CD reconciliation](../facilitator/assets/exams/other/009/assessment.json) | Thêm | 3 | 1 | Hard | AppProject giới hạn quyền, Application sync, selfHeal và prune bằng Argo CD Core. |
 
+### Học và chấm bài trong Other
+
+44 lab trong Other có 156 câu. Mỗi câu có tài liệu, bước tự kiểm tra và câu hỏi phỏng vấn để tự trả lời. Sau khi Verify đạt, mở phần giải thích để xem luồng xử lý. Điểm chỉ dựa trên tiêu chí kỹ thuật.
+
+- Docker Q2 giữ cổng 8080, Q11 dùng 8081 để hai bài có thể chạy cùng lúc. Q13 dùng docker cp khi container đã thoát.
+- Istio 04 cần Verify Q1 khi catalog đã chuyển sang 1-32. Bằng chứng được lưu theo UID namespace để có thể chấm lại sau khi Q2 đưa catalog về 1-31.
+- Helm 01 cần giữ file good-revision.txt trước Q11. Sau Q12 có thể chấm lại Q8 khi trang checkout-v2 đã phục hồi.
+
 ### Other — ELK và Helm nâng cao
 
 Sau Fluentd, học ELK 01 để hiểu mapping, rồi ELK 02 để nối output với Elasticsearch và Kibana. ELK 03 thu log toàn node. ELK 04 tách riêng Logstash để xem từng bản ghi trước khi gửi đi. ELK 05–08 tập trung vào điều tra sự cố, vòng đời dữ liệu và đối soát. Mỗi lab độc lập, làm Q1 đến Q3 theo thứ tự trong cùng lab.

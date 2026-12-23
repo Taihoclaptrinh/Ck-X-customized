@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "sandbox",
       "machineHostname": "ckad9999",
-      "question": "**01 · Mặc định an toàn**\n\n**Mục tiêu trong namespace `sandbox`**\nTrong sandbox tạo LimitRange defaults cho Container. Request mặc định 100m và 64Mi, limit mặc định 500m và 256Mi, tối đa 1 CPU và 512Mi. Dùng dry-run server xem giá trị được điền và thử vượt trần.\n\n**Bắt đầu**\nTrong spec.limits dùng type Container. Phân biệt defaultRequest, default và max.\n\n**Tự kiểm tra**\nChạy `kubectl -n sandbox run check --image=busybox:1.36 --dry-run=server -o yaml`. Xem resources được điền và thử manifest có CPU limit 1500m để kiểm tra bị từ chối.",
+      "question": "**01 · Mặc định an toàn**\n\n**Yêu cầu trong `sandbox`**\n• Trong sandbox tạo LimitRange defaults cho Container.\n• Request mặc định 100m và 64Mi, limit mặc định 500m và 256Mi, tối đa 1 CPU và 512Mi.\n• Dùng dry-run server xem giá trị được điền và thử vượt trần.\n\n**Cách thực hiện**\nTrong spec.limits dùng type Container. Phân biệt defaultRequest, default và max.\n\n**Tự kiểm tra**\nChạy `kubectl -n sandbox run check --image=busybox:1.36 --dry-run=server -o yaml`. Xem resources được điền và thử manifest có CPU limit 1500m để kiểm tra bị từ chối.\n\n**Phỏng vấn** — Vì sao dry-run client không chứng minh được giá trị mặc định?",
+      "afterVerify": {"path": "Pod gửi lên → LimitRange điền mặc định → kiểm tra mức tối đa", "explanation": "Dry-run phía server đi qua admission và cho thấy giá trị được điền. Giới hạn max áp dụng cho từng container."},
       "concepts": [
         "limit range",
         "resource management"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "budget",
       "machineHostname": "ckad9999",
-      "question": "**02 · Tính ngân sách còn lại**\n\n**Mục tiêu trong namespace `budget`**\nTrong budget, giữ Pod baseline đang xin 400m và 128Mi. Tạo ResourceQuota budget giới hạn 4 Pod, tổng requests 1 CPU và 1Gi. Tạo Pod worker image busybox:1.36 chạy sleep 86400 với requests 500m và 128Mi. Giải thích vì sao thêm 200m bị từ chối dù vẫn còn slot Pod.\n\n**Bắt đầu**\nXem `kubectl -n budget get pod baseline -o yaml`. Trong spec.hard giới hạn pods, requests.cpu và requests.memory.\n\n**Tự kiểm tra**\nXem `kubectl -n budget describe resourcequota budget`. Tổng CPU request sau worker phải là 900m. Giữ nguyên baseline.",
+      "question": "**02 · Tính ngân sách còn lại**\n\n**Yêu cầu trong `budget`**\n• Trong budget, giữ Pod baseline đang xin 400m và 128Mi.\n• Tạo ResourceQuota budget giới hạn 4 Pod, tổng requests 1 CPU và 1Gi.\n• Tạo Pod worker image busybox:1.36 chạy sleep 86400 với requests 500m và 128Mi.\n• Giải thích vì sao thêm 200m bị từ chối dù vẫn còn slot Pod.\n\n**Cách thực hiện**\nXem `kubectl -n budget get pod baseline -o yaml`. Trong spec.hard giới hạn pods, requests.cpu và requests.memory.\n\n**Tự kiểm tra**\nXem `kubectl -n budget describe resourcequota budget`. Tổng CPU request sau worker phải là 900m. Giữ nguyên baseline.\n\n**Phỏng vấn** — Nếu hạ CPU usage mà giữ nguyên requests thì admission có đổi không?",
+      "afterVerify": {"path": "baseline + worker → tổng requests → kiểm tra quota", "explanation": "400m cộng 500m để lại 100m. Quota xét tổng requests dù còn chỗ cho Pod mới và CPU thực tế đang rảnh."},
       "concepts": [
         "resource quota",
         "resource management"
@@ -56,7 +58,8 @@
       "id": "3",
       "namespace": "secure",
       "machineHostname": "ckad9999",
-      "question": "**03 · Bật chính sách restricted**\n\n**Mục tiêu trong namespace `secure`**\nỞ secure, enforce restricted phiên bản v1.33. Thử dry-run một Pod mặc định để đọc vi phạm. Tạo Pod audit busybox:1.36 chạy sleep 86400 với UID 1000, runAsNonRoot, seccomp RuntimeDefault, tắt privilege escalation và drop ALL capabilities. Đợi Ready.\n\n**Bắt đầu**\nGắn nhãn Pod Security Admission vào namespace. Thử `kubectl -n secure run check --image=busybox:1.36 --dry-run=server`. Đọc thông báo trước khi viết Pod audit.\n\n**Tự kiểm tra**\nPhân biệt securityContext của Pod và của container. Xác nhận `kubectl -n secure exec audit -- id -u` trả về 1000.",
+      "question": "**03 · Bật chính sách restricted**\n\n**Yêu cầu trong `secure`**\n• Ở secure, enforce restricted phiên bản v1.33.\n• Thử dry-run một Pod mặc định để đọc vi phạm.\n• Tạo Pod audit busybox:1.36 chạy sleep 86400 với UID 1000, runAsNonRoot, seccomp RuntimeDefault, tắt privilege escalation và drop ALL capabilities.\n• Đợi Ready.\n\n**Cách thực hiện**\nĐặt UID, runAsNonRoot và seccompProfile trong `spec.securityContext`. Đặt allowPrivilegeEscalation và capabilities ở `securityContext` của từng container.\n\nGắn nhãn Pod Security Admission vào namespace. Thử `kubectl -n secure run check --image=busybox:1.36 --dry-run=server`. Đọc thông báo trước khi viết Pod audit.\n\n**Tự kiểm tra**\nPhân biệt securityContext của Pod và của container. Xác nhận `kubectl -n secure exec audit -- id -u` trả về 1000.\n\n**Phỏng vấn** — Vì sao runAsNonRoot đơn lẻ chưa đủ cho restricted?",
+      "afterVerify": {"path": "Nhãn namespace → Pod Security Admission → kiểm tra Pod → UID 1000", "explanation": "Admission kiểm tra manifest. Lệnh id xác nhận tiến trình thực sự chạy với UID mong muốn."},
       "concepts": [
         "pod security standards",
         "security context"

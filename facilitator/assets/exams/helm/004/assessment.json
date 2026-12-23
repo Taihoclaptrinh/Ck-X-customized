@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Diễn tập rollout lỗi có tự phục hồi**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nXem `helm history checkout -n shop` và broken.yaml. Upgrade checkout bằng web với -f broken.yaml --reuse-values --atomic --wait --timeout 45s. Lệnh dự kiến báo lỗi vì probe trả 404. Xem lại history và helm get values --revision của bản lỗi. Đừng uninstall.\n\n**Verify** — Có revision failed với probe sai, tiếp theo là rollback trong lịch sử.",
+      "question": "**Diễn tập rollout lỗi có tự phục hồi**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Release checkout đã có sẵn. Đọc `cat broken.yaml` và `helm history checkout -n shop`.\n\n**2.** Chạy `helm upgrade checkout web -n shop -f broken.yaml --reuse-values --atomic --wait --timeout 45s`. Lần này lệnh phải báo lỗi vì probe gọi /bad-health trả 404. Đợi rollback hoàn tất, không uninstall.\n\n**Tự kiểm tra** — Xem history lần nữa. Tìm revision failed rồi dùng `helm get values checkout -n shop --revision SO_REVISION` với số đó. Sau bản lỗi phải có revision rollback.\n\n**Phỏng vấn** — Tại sao lệnh upgrade lỗi nhưng ứng dụng vẫn hoạt động?",
       "concepts": [
         "Helm",
         "Helm upgrade",
@@ -28,7 +28,7 @@
       "id": "2",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Sửa values và chuẩn bị test hook**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nTạo fixed.yaml với stage prod, probe / và replicas 2. Thêm web/templates/smoke.yaml kiểu Pod tên theo Release.Name hậu tố -smoke, annotation helm.sh/hook test và hook-delete-policy before-hook-creation, restartPolicy Never. Dùng busybox:1.36 và wget tới http://TÊN_RELEASE:80/. Lint và render với tên demo trước khi phát hành.\n\n**Verify** — Render demo có test hook đúng tên đích, image và probe đã sửa.",
+      "question": "**Sửa values và chuẩn bị test hook**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Tạo `fixed.yaml` với stage prod, probe là đường dẫn gốc và replicas 2.\n\n**2.** Tạo Pod test tại `web/templates/smoke.yaml`. Tên lấy từ `.Release.Name` cộng hậu tố -smoke. Thêm hai annotation `helm.sh/hook` bằng test và `helm.sh/hook-delete-policy` bằng before-hook-creation.\n\n**3.** Trong spec đặt restartPolicy Never. Container dùng `busybox:1.36` và wget in body từ `http://{{ .Release.Name }}:80/` ra stdout. Chưa triển khai.\n\n**Tự kiểm tra** — Chạy `helm lint web --strict -f fixed.yaml` và `helm template demo web -f fixed.yaml`. Cần thấy demo-smoke gọi http://demo:80/ và readiness trỏ về đường dẫn gốc.\n\n**Phỏng vấn** — Vì sao không nên ghi cố định tên checkout trong hook?",
       "concepts": [
         "Helm",
         "Helm tests",
@@ -52,7 +52,7 @@
       "id": "3",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Xác minh bản phát hành bằng request qua Service**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nUpgrade checkout từ chart đã thêm hook với --reset-values -f fixed.yaml --atomic --wait. Chạy helm test có --logs, giữ Pod đã test và xem helm status. Phân biệt Ready với thực sự gọi được HTTP.\n\n**Verify** — Release deployed, 2 Pod Ready, test Helm Succeeded và trả trang nginx.",
+      "question": "**Xác minh bản phát hành bằng request qua Service**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Triển khai chart có hook bằng `helm upgrade checkout web -n shop --reset-values -f fixed.yaml --atomic --wait`.\n\n**2.** Chạy `helm test checkout -n shop --logs`. Giữ Pod checkout-smoke đã hoàn thành cho Verify.\n\n**Tự kiểm tra** — `kubectl -n shop get deploy,pod` phải có 2 replica checkout Ready và Pod test Completed. Xem `kubectl -n shop logs checkout-smoke` để tìm Welcome to nginx.\n\n**Phỏng vấn** — Upgrade thành công có chứng minh test hook đã chạy không?",
       "concepts": [
         "Helm",
         "Helm tests",

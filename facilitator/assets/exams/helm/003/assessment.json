@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Khai báo dependency có alias và điều kiện**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nĐọc policy/Chart.yaml và template đi kèm. Trong web/Chart.yaml thêm dependency policy phiên bản 0.2.0, repository file://../policy, alias guard, condition guard.enabled. Chạy `helm dependency update web` để tạo lock và tải chart.\n\n**Verify** — Lock ghi đúng nguồn và phiên bản, dependency đã đóng gói.",
+      "question": "**Khai báo dependency có alias và điều kiện**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Đọc `policy/Chart.yaml` và template PDB trong policy/templates. Chart con đã nằm cạnh web.\n\n**2.** Thêm một phần tử trong dependencies của `web/Chart.yaml`. Đặt name policy, version 0.2.0, repository `file://../policy`, alias guard và condition guard.enabled.\n\n**3.** Chạy `helm dependency update web` từ /tmp/exam.\n\n**Tự kiểm tra** — `helm dependency list web` phải báo ok. Kiểm tra `web/Chart.lock` và `web/charts/policy-0.2.0.tgz`.\n\n**Phỏng vấn** — Vì sao đường dẫn repository được tính từ chart cha?",
       "concepts": [
         "Helm",
         "Helm dependency",
@@ -28,7 +28,7 @@
       "id": "2",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Kiểm soát subchart qua parent values**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nTrong web/values.yaml đặt guard.enabled false, global.team platform. Tạo prod.yaml ngoài chart với guard.enabled true và guard.minAvailable 1. Xem helm template với và không có -f prod.yaml. Parent phải truyền được team khác qua --set global.team=sre.\n\n**Verify** — Không tạo PDB mặc định. Prod có PDB đúng team, nhận override và có thể tắt.",
+      "question": "**Kiểm soát subchart qua parent values**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Trong `web/values.yaml`, thêm hai nhánh YAML lồng nhau. Dưới guard đặt enabled false. Dưới global đặt team platform.\n\n**2.** Tạo `/tmp/exam/prod.yaml` với guard.enabled true và guard.minAvailable bằng số 1, dùng key lồng nhau. Không chỉnh template policy.\n\n**3.** So sánh `helm template demo web` và `helm template demo web -f prod.yaml`.\n\n**Tự kiểm tra** — Chỉ prod tạo PDB có team platform và minAvailable 1. Thử thêm `--set global.team=sre` để đổi team, rồi thử riêng `--set guard.enabled=false` để tắt PDB.\n\n**Phỏng vấn** — Trong subchart, vì sao có thể dùng trực tiếp .Values.minAvailable?",
       "concepts": [
         "Helm",
         "Values files",
@@ -52,7 +52,7 @@
       "id": "3",
       "namespace": "shop",
       "machineHostname": "ckad9999",
-      "question": "**Rebuild từ lock và kiểm tra ngân sách gián đoạn**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `shop`.\n\nLưu checksum bằng `sha256sum web/Chart.lock > lock.sha256`. Di chuyển gói dependency ra ngoài web/charts rồi chạy helm dependency build web. Xác nhận lock giữ nguyên, package web ở /tmp/exam. Cài gói web-1.0.0.tgz thành release orders trong shop với prod.yaml và --set replicas=2. Đợi 2 Pod Ready và xem PDB.\n\n**Verify** — Checksum khớp, gói có subchart và release orders cho gián đoạn 1 Pod.",
+      "question": "**Rebuild từ lock và kiểm tra ngân sách gián đoạn**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `shop`.\n\n**1.** Chạy `sha256sum web/Chart.lock > lock.sha256` trước khi di chuyển gói policy ra ngoài web/charts. Giữ nguyên thư mục policy.\n\n**2.** Chạy `helm dependency build web` rồi `sha256sum -c lock.sha256`. Khi báo OK, chạy `helm package web`.\n\n**3.** Cài `web-1.0.0.tgz` thành release `orders` trong shop, dùng `-f prod.yaml --set replicas=2 --wait`.\n\n**Tự kiểm tra** — `kubectl -n shop get deploy,pdb` phải có 2 Pod orders Ready và ALLOWED DISRUPTIONS bằng 1. Giữ lock.sha256 và cả hai gói để chấm.\n\n**Phỏng vấn** — Khi nào CI cần dependency build thay vì dependency update?",
       "concepts": [
         "Helm",
         "Helm dependency",

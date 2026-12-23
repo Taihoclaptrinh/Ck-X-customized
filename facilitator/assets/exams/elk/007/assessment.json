@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Phân biệt backpressure và lỗi vĩnh viễn**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nĐọc `incident.txt` và mapping /broken/_mapping. Viết decisions.json dạng object khóa 429, 400 và overflow. Chọn giá trị tương ứng trong retry-backoff, quarantine, block, retry-forever và drop. Yêu cầu bảo toàn log, không quay vòng lỗi 400.\n\n**Verify** — Ba quyết định đúng cho tình huống mẫu.",
+      "question": "**Phân biệt backpressure và lỗi vĩnh viễn**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Đọc `cat incident.txt` và `./api GET /broken/_mapping`. Phân biệt lúc quá tải, lúc dữ liệu sai kiểu và lúc buffer đầy.\n\n**2.** Tạo `decisions.json` là object có ba key chuỗi 429, 400 và overflow. Mỗi key nhận một chuỗi trong retry-backoff, quarantine, block, retry-forever hoặc drop. Giữ log và tránh lặp lại lỗi 400 mãi.\n\n**Tự kiểm tra** — Chạy `jq . decisions.json`. Đối chiếu từng lựa chọn với khả năng thành công nếu gửi lại cùng dữ liệu.\n\n**Phỏng vấn** — Khi nào retry làm sự cố trầm trọng hơn?",
       "concepts": [
         "Mapping",
         "Bulk API"
@@ -27,7 +27,7 @@
       "id": "2",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Tách bản ghi sai kiểu trước khi retry**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nGiữ nguyên index broken. Đọc buffer.jsonl, ghi dòng status không phải số sang index quarantine bằng ID gốc. Giữ nguyên toàn bộ JSON để điều tra.\n\n**Verify** — Chỉ dòng lỗi được cách ly, giữ dữ liệu gốc.",
+      "question": "**Tách bản ghi sai kiểu trước khi retry**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Đọc `cat buffer.jsonl`. Tìm dòng có status không phải số. Giữ nguyên JSON gồm cả id, không sửa mapping hay xóa dữ liệu broken.\n\n**2.** Dùng PUT /quarantine/_doc/ID với ID lấy từ trường id. Truyền nguyên dòng làm body rồi chạy `./api POST /quarantine/_refresh`.\n\n**Tự kiểm tra** — Xem `./api GET /quarantine/_search`. Cần đúng một document có _id khớp id gốc và status vẫn là timeout.\n\n**Phỏng vấn** — Tại sao giữ nguyên event lỗi thay vì đổi status thành 0?",
       "concepts": [
         "Index API",
         "Mapping"
@@ -50,7 +50,7 @@
       "id": "3",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Replay có thể chạy lại nhiều lần**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nViết và chạy `bash replay.sh` hai lần để đưa các dòng hợp lệ vào recovered. Dùng ID gốc làm document ID, giữ cả field id và status. Refresh rồi đối soát với nguồn.\n\n**Verify** — Hai ID hợp lệ đúng nội dung, nguồn broken còn nguyên.",
+      "question": "**Replay có thể chạy lại nhiều lần**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Tạo `replay.sh` trong /tmp/exam. Đọc từng dòng buffer.jsonl, chỉ lấy status dạng số. Dùng PUT /recovered/_doc/ID với ID gốc và giữ nguyên cả id, status trong body.\n\n**2.** Cuối script refresh index recovered. Chạy `bash replay.sh` hai lần.\n\n**Tự kiểm tra** — `./api GET /recovered/_search` chỉ có hai ID a và c sau cả hai lần. `./api GET /broken/_doc/1` vẫn có status 200.\n\n**Phỏng vấn** — Nếu tiến trình dừng giữa chừng, điều gì giúp replay an toàn?",
       "concepts": [
         "Index API"
       ],

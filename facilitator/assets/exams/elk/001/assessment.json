@@ -4,7 +4,7 @@
       "id": "1",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Định nghĩa mapping trước khi ingest**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nXem `cat events.jsonl`. Tạo index `orders` với 1 shard, 0 replica. Khai báo service kiểu keyword, status kiểu integer và latency kiểu long. Dùng `./api PUT /orders @index.json` sau khi soạn JSON.\n\n**Verify** — Mapping và cấu hình shard đúng.",
+      "question": "**Định nghĩa mapping trước khi ingest**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Đọc `cat events.jsonl` để xác định kiểu dữ liệu. Soạn `index.json` là body JSON của Create Index. Trong settings đặt 1 primary shard và 0 replica cho cluster một node.\n\n**2.** Trong mappings.properties đặt service kiểu keyword, status kiểu integer và latency kiểu long. Tạo index bằng `./api PUT /orders @index.json`. Ký hiệu @ yêu cầu helper đọc file.\n\n**Tự kiểm tra** — Chạy `./api GET /orders`, đối chiếu settings.index và mappings.properties trước khi nạp dữ liệu.\n\n**Phỏng vấn** — Vì sao trường service dùng để nhóm nên là keyword?",
       "concepts": [
         "Mapping"
       ],
@@ -26,7 +26,7 @@
       "id": "2",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Nạp lại log mà không tăng số document**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nGhi từng dòng events.jsonl vào `/orders/_doc/ID` bằng PUT, ID từ 1 đến 4 theo thứ tự. Nạp hai lần và kiểm tra `./api GET /orders/_count` sau refresh.\n\n**Verify** — Bốn ID và nội dung khớp dữ liệu gốc.",
+      "question": "**Nạp lại log mà không tăng số document**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Mỗi dòng của `events.jsonl` là một document. Đọc lần lượt 4 dòng và dùng PUT với ID từ 1 đến 4 theo đúng thứ tự. Ví dụ dòng đầu dùng `./api PUT /orders/_doc/1 \"$(sed -n '1p' events.jsonl)\"`.\n\n**2.** Lặp lại đủ bốn lần ghi với cùng ID. Chạy `./api POST /orders/_refresh`.\n\n**Tự kiểm tra** — `./api GET /orders/_count` phải trả count 4. Kiểm tra _source của từng ID so với dòng gốc.\n\n**Phỏng vấn** — Nếu dùng POST và để Elasticsearch tự tạo ID, replay sẽ ra sao?",
       "concepts": [
         "Index API"
       ],
@@ -48,7 +48,7 @@
       "id": "3",
       "namespace": "logs",
       "machineHostname": "ckad9999",
-      "question": "**Phân biệt 5xx và lỗi phía client**\n\nChạy `cd /tmp/exam` trên jumphost. Namespace đích là `logs`.\n\nLưu body tìm kiếm vào `errors.json`. Dùng range status từ 500 đến dưới 600, sort latency giảm dần. Thử `./api POST /orders/_search @errors.json`.\n\n**Verify** — Có range và sort, trả đúng ID 3 rồi 2.",
+      "question": "**Phân biệt 5xx và lỗi phía client**\n\nChạy `cd /tmp/exam` trên `ckad9999`. Namespace ứng dụng là `logs`.\n\n**1.** Tạo `errors.json` chứa body truy vấn Search. Dưới query.range.status dùng gte 500 và lt 600. Đặt sort cùng cấp query, theo latency giảm dần.\n\n**2.** Chạy `./api POST /orders/_search @errors.json`. Giữ file để Verify chạy lại.\n\n**Tự kiểm tra** — Đọc hits.hits. Mong đợi đúng hai document, ID 3 trước ID 2, không có lỗi 4xx.\n\n**Phỏng vấn** — Tại sao chỉ dùng gte 500 chưa mô tả chính xác dải 5xx?",
       "concepts": [
         "Query DSL"
       ],

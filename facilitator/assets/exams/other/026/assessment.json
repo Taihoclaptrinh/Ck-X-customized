@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "priority",
       "machineHostname": "ckad9999",
-      "question": "**Xếp thứ tự**\n\n**Mục tiêu cấp cluster**\nTạo hai PriorityClass không globalDefault. queued giá trị -50, Never. urgent giá trị -10, PreemptLowerPriority. So sánh với offline.\n\n**Bắt đầu**\nXem `kubectl get priorityclass offline -o yaml`. PriorityClass là tài nguyên toàn cluster. Các giá trị âm vẫn có thể so sánh với nhau.\n\n**Tự kiểm tra**\nSo sánh value và preemptionPolicy bằng `kubectl get priorityclass offline queued urgent -o yaml`. Giữ nguyên Pod low.",
+      "question": "**Xếp thứ tự**\n\n**Mục tiêu cấp cluster**\n• Tạo hai PriorityClass không globalDefault. queued giá trị -50, Never. urgent giá trị -10, PreemptLowerPriority.\n• So sánh với offline.\n\n**Cách thực hiện**\nPriorityClass thuộc phạm vi cluster. Đặt value và preemptionPolicy ngay dưới cấp gốc, không bọc trong spec. Chỉ Pod ở các câu tiếp theo mới thuộc namespace priority.\n\nXem `kubectl get priorityclass offline -o yaml`. PriorityClass là tài nguyên toàn cluster. Các giá trị âm vẫn có thể so sánh với nhau.\n\n**Tự kiểm tra**\nSo sánh value và preemptionPolicy bằng `kubectl get priorityclass offline queued urgent -o yaml`. Giữ nguyên Pod low.\n\n**Phỏng vấn** — Priority âm nào cao hơn giữa -10 và -50?",
+      "afterVerify": {"path": "PriorityClass → thứ tự hàng đợi → quyền preempt", "explanation": "Giá trị cao hơn được xét trước. preemptionPolicy quyết định Pod có thể đẩy workload khác ra hay phải chờ."},
       "concepts": [
         "preemption",
         "scheduling"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "priority",
       "machineHostname": "ckad9999",
-      "question": "**Xác định lý do Pending**\n\n**Mục tiêu trong namespace `priority`**\nApply waiting.yaml vào priority. Giữ nodeSelector và hostPort. Xem describe, lưu ConfigMap queue có key reason lấy từ condition PodScheduled=False của waiting.\n\n**Bắt đầu**\nDùng `kubectl -n priority apply -f /tmp/exam/waiting.yaml`. Xem `kubectl -n priority describe pod waiting` để hiểu vì sao chưa có node phù hợp.\n\n**Tự kiểm tra**\nĐọc `kubectl -n priority get pod waiting -o json | jq .status.conditions`. Lưu trường reason của condition, không dùng message của Event. Pending là kết quả mong đợi.",
+      "question": "**Xác định lý do Pending**\n\n**Yêu cầu trong `priority`**\n• Apply waiting.yaml vào priority.\n• Giữ nodeSelector và hostPort.\n• Xem describe, lưu ConfigMap queue có key reason lấy từ condition PodScheduled=False của waiting.\n\n**Cách thực hiện**\nDùng `kubectl -n priority apply -f /tmp/exam/waiting.yaml`. Xem `kubectl -n priority describe pod waiting` để hiểu vì sao chưa có node phù hợp.\n\n**Tự kiểm tra**\nĐọc `kubectl -n priority get pod waiting -o json | jq .status.conditions`. Lưu trường reason của condition, không dùng message của Event. Pending là kết quả mong đợi.\n\n**Phỏng vấn** — Vì sao thêm CPU có thể không giải quyết được xung đột?",
+      "afterVerify": {"path": "waiting → scheduler kiểm tra hostPort → Pending", "explanation": "Pod có thể đứng trước trong hàng đợi nhưng không được phép đẩy Pod đang giữ cổng. Xem reason của condition, không chép cả message."},
       "concepts": [
         "preemption",
         "troubleshooting"
@@ -56,7 +58,8 @@
       "id": "3",
       "namespace": "priority",
       "machineHostname": "ckad9999",
-      "question": "**Quan sát preemption**\n\n**Mục tiêu trong namespace `priority`**\nApply urgent.yaml. Đợi urgent Ready, kiểm tra low đã biến mất và waiting vẫn Pending. Xem events có reason Preempted hoặc Preempting.\n\n**Bắt đầu**\nMở `kubectl -n priority get pods -w` trước khi chạy `kubectl -n priority apply -f /tmp/exam/urgent.yaml`. Không xóa low thủ công.\n\n**Tự kiểm tra**\nĐối chiếu `kubectl -n priority get events --sort-by=.lastTimestamp` với trạng thái ba Pod. Tìm bằng chứng scheduler thu hồi slot.",
+      "question": "**Quan sát preemption**\n\n**Yêu cầu trong `priority`**\n• Apply urgent.yaml.\n• Đợi urgent Ready, kiểm tra low đã biến mất và waiting vẫn Pending.\n• Xem events có reason Preempted hoặc Preempting.\n\n**Cách thực hiện**\nMở `kubectl -n priority get pods -w` trước khi chạy `kubectl -n priority apply -f /tmp/exam/urgent.yaml`. Không xóa low thủ công.\n\n**Tự kiểm tra**\nĐối chiếu `kubectl -n priority get events --sort-by=.lastTimestamp` với trạng thái ba Pod. Tìm bằng chứng scheduler thu hồi slot.\n\n**Phỏng vấn** — Tại sao waiting vẫn chưa chạy sau khi low biến mất?",
+      "afterVerify": {"path": "urgent → chọn nạn nhân → giải phóng cổng → Ready", "explanation": "Preemption chỉ có ích nếu việc loại Pod ưu tiên thấp giải quyết được ràng buộc scheduling. Cần chờ nạn nhân dừng."},
       "concepts": [
         "preemption",
         "scheduling"

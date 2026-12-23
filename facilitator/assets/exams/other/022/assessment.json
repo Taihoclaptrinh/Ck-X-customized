@@ -4,7 +4,8 @@
       "id": "1",
       "namespace": "owners",
       "machineHostname": "ckad9999",
-      "question": "**Xóa dây chuyền**\n\n**Mục tiêu trong namespace `owners`**\nXóa Deployment old bằng foreground propagation. Đợi ReplicaSet ban đầu và Pod app=old biến mất.\n\n**Bắt đầu**\nGhi lại tên RS từ `cat /tmp/exam/old`. Xem cây tài nguyên với `kubectl -n owners get deploy,rs,pods -l app=old`. Dùng tùy chọn cascade khi xóa Deployment old.\n\n**Tự kiểm tra**\nChạy lại lệnh liệt kê. Đợi cả ba loại biến mất. Không dùng force hoặc xóa đối tượng keep.",
+      "question": "**Xóa dây chuyền**\n\n**Yêu cầu trong `owners`**\n• Xóa Deployment old bằng foreground propagation.\n• Đợi ReplicaSet ban đầu và Pod app=old biến mất.\n\n**Cách thực hiện**\nGhi lại tên RS từ `cat /tmp/exam/old`. Xem cây tài nguyên với `kubectl -n owners get deploy,rs,pods -l app=old`. Dùng tùy chọn cascade khi xóa Deployment old.\n\n**Tự kiểm tra**\nChạy lại lệnh liệt kê. Đợi cả ba loại biến mất. Không dùng force hoặc xóa đối tượng keep.\n\n**Phỏng vấn** — Vì sao một Deployment có thể còn ở trạng thái Terminating?",
+      "afterVerify": {"path": "Xóa foreground → dọn đối tượng phụ thuộc → gỡ owner", "explanation": "Garbage collector lần theo ownerReferences. Foreground giữ owner trong lúc các phụ thuộc chặn xóa đang được dọn."},
       "concepts": [
         "gc",
         "deployments"
@@ -30,7 +31,8 @@
       "id": "2",
       "namespace": "owners",
       "machineHostname": "ckad9999",
-      "question": "**Bàn giao workload**\n\n**Mục tiêu trong namespace `owners`**\nXóa Deployment keep bằng orphan. Giữ ReplicaSet gốc không còn owner và scale chính ReplicaSet lên 2 Pod Ready.\n\n**Bắt đầu**\nGhi lại `cat /tmp/exam/keep` trước khi xóa Deployment keep. Chọn cascade giữ lại con rồi scale đúng ReplicaSet đó.\n\n**Tự kiểm tra**\nĐọc `kubectl -n owners get rs -l app=keep -o yaml`. Kiểm tra ownerReferences và readyReplicas.",
+      "question": "**Bàn giao workload**\n\n**Yêu cầu trong `owners`**\n• Xóa Deployment keep bằng orphan.\n• Giữ ReplicaSet gốc không còn owner và scale chính ReplicaSet lên 2 Pod Ready.\n\n**Cách thực hiện**\nGhi lại `cat /tmp/exam/keep` trước khi xóa Deployment keep. Chọn cascade giữ lại con rồi scale đúng ReplicaSet đó.\n\n**Tự kiểm tra**\nĐọc `kubectl -n owners get rs -l app=keep -o yaml`. Kiểm tra ownerReferences và readyReplicas.\n\n**Phỏng vấn** — Nếu xóa một Pod lúc này thì ai tạo lại?",
+      "afterVerify": {"path": "Orphan → ReplicaSet độc lập → duy trì hai Pod", "explanation": "Orphan chỉ cắt liên kết với Deployment. ReplicaSet vẫn có selector và vòng reconcile của chính nó."},
       "concepts": [
         "gc",
         "deployments"
@@ -56,7 +58,8 @@
       "id": "3",
       "namespace": "owners",
       "machineHostname": "ckad9999",
-      "question": "**Hoàn tất cleanup trước khi xóa**\n\n**Mục tiêu trong namespace `owners`**\nConfigMap invoice đã có deletionTimestamp. Đóng vai controller training.ckx.io/archive, sao chép nguyên data sang ConfigMap archive rồi gỡ đúng finalizer của mình. Quan sát đối tượng biến mất.\n\n**Bắt đầu**\nĐọc `kubectl -n owners get cm invoice -o yaml`. Tạo archive với tên mới và chỉ sao chép data. Giữ finalizer cho đến khi đối chiếu xong.\n\n**Tự kiểm tra**\nXem `kubectl -n owners get cm archive -o yaml` trước khi bỏ finalizer training.ckx.io/archive trên invoice. Sau đó invoice phải biến mất.",
+      "question": "**Hoàn tất cleanup trước khi xóa**\n\n**Yêu cầu trong `owners`**\n• ConfigMap invoice đã có deletionTimestamp.\n• Đóng vai controller training.ckx.io/archive, sao chép nguyên data sang ConfigMap archive rồi gỡ đúng finalizer của mình.\n• Quan sát đối tượng biến mất.\n\n**Cách thực hiện**\nChỉ sao chép phần data. Không mang theo UID, resourceVersion, deletionTimestamp hay finalizers của invoice sang archive. Đọc lại archive trước khi gỡ finalizer.\n\nĐọc `kubectl -n owners get cm invoice -o yaml`. Tạo archive với tên mới và chỉ sao chép data. Giữ finalizer cho đến khi đối chiếu xong.\n\n**Tự kiểm tra**\nXem `kubectl -n owners get cm archive -o yaml` trước khi bỏ finalizer training.ckx.io/archive trên invoice. Sau đó invoice phải biến mất.\n\n**Phỏng vấn** — Nếu bước sao lưu lỗi, controller nên xử lý thế nào?",
+      "afterVerify": {"path": "deletionTimestamp → sao lưu → gỡ finalizer → xóa", "explanation": "Finalizer giữ đối tượng trong lúc cleanup. Chỉ gỡ khóa thuộc controller của mình khi đã đối chiếu bản sao."},
       "concepts": [
         "finalizers",
         "configmaps"
