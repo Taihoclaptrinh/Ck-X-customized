@@ -101,6 +101,66 @@
         "examDurationInMinutes": 90
       },
       {
+        "id": "linux-001",
+        "assetPath": "assets/exams/foundations/linux-001",
+        "name": "Linux 01 • Worker đã thoát nhưng vẫn còn PID",
+        "category": "Other",
+        "description": "Đã dừng xử lý đơn nhưng bảng tiến trình vẫn còn một worker. Nếu cứ gửi SIGKILL thì có giải phóng được PID này không? Vẽ cây tiến trình → Hạ ưu tiên rồi dừng mềm → Thu gom và đối chiếu.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "linux-002",
+        "assetPath": "assets/exams/foundations/linux-002",
+        "name": "Linux 02 • Áp lực RAM và giới hạn cgroup",
+        "category": "Other",
+        "description": "Ba máy đều báo free thấp. Hãy quyết định máy nào cần xử lý trước và liệu tăng RAM node có cứu được một container vừa chết. Đọc đúng số → Phân biệt swap cũ và thrashing → Xác định phạm vi OOM.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "linux-003",
+        "assetPath": "assets/exams/foundations/linux-003",
+        "name": "Linux 03 • Xóa file nhưng df không giảm",
+        "category": "Other",
+        "description": "Producer ghi log báo hết chỗ. Xóa file xong, du giảm nhưng df gần như đứng yên. Phân loại sự cố → Tìm nơi giữ file → Cho writer mở lại log.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "linux-004",
+        "assetPath": "assets/exams/foundations/linux-004",
+        "name": "Linux 04 • Quyền traverse, ACL và SGID",
+        "category": "Other",
+        "description": "Agent cần đọc một file cấu hình đã biết tên. Nhóm vận hành muốn cùng sửa dữ liệu, tài khoản guest không được đọc. Khoanh vùng EACCES → Cấp quyền tối thiểu → Chia sẻ file mới.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "linux-005",
+        "assetPath": "assets/exams/foundations/linux-005",
+        "name": "Linux 05 • Systemd sau reboot",
+        "category": "Other",
+        "description": "API khởi động trước khi file cấu hình sẵn sàng. Chạy lại bằng tay thì thành công. Dựng timeline → Sửa dependency → Kiểm tra restart.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "linux-006",
+        "assetPath": "assets/exams/foundations/linux-006",
+        "name": "Linux 06 • Too many open files",
+        "category": "Other",
+        "description": "Đến request thứ 30, API không mở được file mới. Restart chỉ giúp một lúc. Đo đúng process → Tìm syscall lỗi → Sửa vòng đời FD.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
         "id": "onprem-001",
         "assetPath": "assets/exams/onprem/001",
         "name": "On-prem 01 • Linux • Load cao, CPU rảnh",
@@ -147,6 +207,106 @@
         "category": "Other",
         "description": "Frontend không kết nối được API. Sau khi phục hồi, cần giới hạn cả hai chiều mà vẫn cho phép DNS.",
         "warmUpTimeInSeconds": 300,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "network-002",
+        "assetPath": "assets/exams/foundations/network-002",
+        "name": "Network 02 • Subnet, ARP và đường đi tới checkout",
+        "category": "Other",
+        "description": "A phải gọi được checkout trên B qua cùng bridge. Sơ đồ chuẩn là 192.168.1.0/24. A dùng .10, B dùng .20, gateway .1. Chỉ được đổi cấu hình IP trên A. Vẽ lại mạng → Theo dấu lần gọi đầu tiên → Khôi phục đường trực tiếp.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "network-003",
+        "assetPath": "assets/exams/foundations/network-003",
+        "name": "Network 03 • SYN tới đích nhưng thiếu đường về",
+        "category": "Other",
+        "description": "Client A gọi B qua router R. SYN tới B nhưng không có phản hồi về A. Không được dùng NAT. So hai chiều → Chứng minh nơi mất gói → Sửa đường về.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "network-004",
+        "assetPath": "assets/exams/foundations/network-004",
+        "name": "Network 04 • TCP, UDP và vòng đời socket",
+        "category": "Other",
+        "description": "API TCP chạy trên 8080. Client từ máy khác nhận connection refused. Dịch vụ UDP echo dùng cùng số cổng vẫn hoạt động. Tách giao thức → Mở đúng interface → Ai đóng trước?.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "network-005",
+        "assetPath": "assets/exams/foundations/network-005",
+        "name": "Network 05 • DNS, NSS và TTL",
+        "category": "Other",
+        "description": "API đã chuyển từ .19 sang .20. Nhóm DNS bảo bản ghi đã đúng nhưng ứng dụng vẫn đi tới địa chỉ cũ. Tách DNS khỏi NSS → Khôi phục ứng dụng → Theo dõi TTL.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "network-006",
+        "assetPath": "assets/exams/foundations/network-006",
+        "name": "Network 06 • HTTP Host, route và keep-alive",
+        "category": "Other",
+        "description": "Proxy trả 404 cho checkout mặc dù backend trả 200. Sau khi sửa route, client mở quá nhiều kết nối. Xác định ai trả lỗi → Sửa route → Chứng minh reuse.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "network-007",
+        "assetPath": "assets/exams/foundations/network-007",
+        "name": "Network 07 • TLS, SNI và CA",
+        "category": "Other",
+        "description": "Khi client dùng tên checkout.shop.test, server trả chứng chỉ mặc định. Team đề xuất tắt xác minh TLS. So chứng chỉ → Phân biệt trust và hostname → Sửa chọn certificate.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Medium",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "network-008",
+        "assetPath": "assets/exams/foundations/network-008",
+        "name": "Network 08 • Firewall giữa hai LAN",
+        "category": "Other",
+        "description": "Router R gọi được B:8080. A đi qua R lại timeout. Guest cùng LAN A phải tiếp tục bị chặn. Tìm chain → Cho đúng một luồng → Thử sai có đối chứng.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "network-009",
+        "assetPath": "assets/exams/foundations/network-009",
+        "name": "Network 09 • DNAT, SNAT và conntrack",
+        "category": "Other",
+        "description": "Client ngoài mạng gọi VIP:8080. Backend chỉ nghe 80 và không có route tới mạng client. Cần xử lý cả hai chiều. Ghi tuple ban đầu → Đổi đích → Đổi nguồn có giới hạn.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "network-010",
+        "assetPath": "assets/exams/foundations/network-010",
+        "name": "Network 10 • Tự dựng mạng cho hai container",
+        "category": "Other",
+        "description": "Hai tiến trình cần có IP riêng, cùng nghe port 8080 và liên lạc qua bridge. Không dùng Docker để dựng topology bên trong bài. Tạo hai network stack → Nối bridge → Gửi request và gây lỗi.",
+        "warmUpTimeInSeconds": 180,
+        "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "network-011",
+        "assetPath": "assets/exams/foundations/network-011",
+        "name": "Network 11 • HTTPS treo khi tải file lớn",
+        "category": "Other",
+        "description": "Client mở được /health qua HTTPS nhưng tải /report bị timeout. Mục tiêu là tìm đúng đoạn mạng và phục hồi mà vẫn giữ firewall. Loại từng tầng → Đo PMTU → Sửa tối thiểu.",
+        "warmUpTimeInSeconds": 180,
         "difficulty": "Hard",
         "examDurationInMinutes": 120
       },
@@ -488,6 +648,16 @@
         "description": "Một lần sửa tay khiến cluster lệch khỏi Git. Cần giới hạn phạm vi triển khai và khôi phục trạng thái mong muốn.",
         "warmUpTimeInSeconds": 300,
         "difficulty": "Hard",
+        "examDurationInMinutes": 120
+      },
+      {
+        "id": "gitops-002",
+        "assetPath": "assets/exams/other/033",
+        "name": "GitOps 02 • Argo CD tự quản lý, cert-manager và Keycloak",
+        "category": "Other",
+        "description": "Rà soát cấu hình trước khi sync. Sửa App of Apps, Certificate, OIDC và RBAC bằng Git và Kustomize trên hồ sơ mô phỏng.",
+        "warmUpTimeInSeconds": 120,
+        "difficulty": "Medium",
         "examDurationInMinutes": 120
       },
       {

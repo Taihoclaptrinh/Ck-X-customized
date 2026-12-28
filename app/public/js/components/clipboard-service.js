@@ -71,6 +71,55 @@ export function setupCopyButton(button, getText, emptyHint) {
     });
 }
 
+export function setupPasteDialog(vncFrame, getTerminal) {
+    const dialog = document.getElementById('pasteDialog');
+    const field = document.getElementById('pasteText');
+    const hint = document.getElementById('pasteHint');
+    const send = document.getElementById('sendPaste');
+    const desktop = document.getElementById('pasteVncBtn');
+    let toDesktop;
+
+    function open(useDesktop) {
+        toDesktop = useDesktop;
+        hint.textContent = toDesktop
+            ? 'Sau khi gửi, nhấn Shift+Insert trong terminal của Desktop.'
+            : 'Trong vi, nhấn i trước khi dán. Dòng mới có thể chạy lệnh ở shell.';
+        send.textContent = toDesktop ? 'Gửi vào clipboard Desktop' : 'Dán vào Terminal';
+        dialog.showModal();
+    }
+
+    desktop.onclick = () => open(true);
+    document.getElementById('pasteTerminalBtn').onclick = () => open(false);
+    document.getElementById('cancelPaste').onclick = () => dialog.close();
+    dialog.onclose = () => field.value = '';
+    dialog.querySelector('form').onsubmit = event => {
+        event.preventDefault();
+        if (toDesktop) {
+            const doc = vncFrame.contentDocument;
+            const clipboard = doc?.getElementById('noVNC_clipboard_text');
+            if (!clipboard || !doc.documentElement.classList.contains('noVNC_connected')) {
+                hint.textContent = 'Desktop chưa kết nối. Hãy thử lại khi kết nối xong.';
+                return;
+            }
+            clipboard.value = field.value;
+            clipboard.dispatchEvent(new Event('change'));
+            dialog.close();
+            doc.querySelector('canvas')?.focus();
+            desktop.textContent = 'Nhấn Shift+Insert';
+            setTimeout(() => desktop.textContent = 'Dán từ máy', 5000);
+        } else {
+            const terminal = getTerminal();
+            if (!terminal) {
+                hint.textContent = 'Terminal chưa sẵn sàng.';
+                return;
+            }
+            terminal.paste(field.value);
+            dialog.close();
+            terminal.focus();
+        }
+    };
+}
+
 export {
     setupInlineCodeCopy
 };

@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux acl"
+      ],
+      "question": "**Khoanh vùng EACCES**\n\nAgent cần đọc một file cấu hình đã biết tên. Nhóm vận hành muốn cùng sửa dữ liệu, tài khoản guest không được đọc.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nThư mục conf có app.ini. Dùng UID số 2101 cho agent, 2102 và 2103 cho ops, 2104 cho guest. Chạy thử dưới UID bằng `./lab setpriv --reuid=2101 --regid=2101 --clear-groups cat conf/app.ini`. Ops dùng GID 2200. Chỉ sửa trong /tmp/exam.\n\n**Thực hành**\nXem `namei -l conf/app.ini` và `getfacl -n conf conf/app.ini`. Agent cần đi qua thư mục nhưng không liệt kê được, chỉ đọc file đã biết tên.\n\n**Nộp kết quả** — Sửa `q1.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. dir và file là mode ACL tối thiểu cho agent dạng rwx, dùng dấu - cho quyền không cấp.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q1.txt. Chạy `cat q1.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Có quyền đọc file nhưng thiếu x trên thư mục cha thì lệnh cat có thành công không?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q1.txt",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "UID và group → quyền traverse từng thư mục → ACL và mask → quyền trên file",
+        "explanation": "Quyền x cho phép tra cứu tên. Đọc danh sách cần r trên thư mục."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux acl"
+      ],
+      "question": "**Cấp quyền tối thiểu**\n\nTiếp tục từ Q1, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nThư mục conf có app.ini. Dùng UID số 2101 cho agent, 2102 và 2103 cho ops, 2104 cho guest. Chạy thử dưới UID bằng `./lab setpriv --reuid=2101 --regid=2101 --clear-groups cat conf/app.ini`. Ops dùng GID 2200. Chỉ sửa trong /tmp/exam.\n\n**Thực hành**\nDùng `setfacl -m` cấp ACL riêng UID 2101 trên conf và app.ini. Giữ owner root, group và other không có quyền. Thử đọc và liệt kê với agent, đọc với guest.\n\n**Tự kiểm tra** — Chỉ agent đọc được checkout qua tên đã biết, không ghi, không liệt kê.\n\n**Phỏng vấn** — ACL mask ảnh hưởng ra sao đến quyền ghi của một named user?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Chỉ agent đọc được checkout qua tên đã biết, không ghi, không liệt kê",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "UID và group → quyền traverse từng thư mục → ACL và mask → quyền trên file",
+        "explanation": "ACL cấp quyền cho một UID và bị giới hạn bởi mask. Chạy thử bằng root sẽ bỏ qua nhiều kiểm tra."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux acl"
+      ],
+      "question": "**Chia sẻ file mới**\n\nTiếp tục từ Q2, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nThư mục conf có app.ini. Dùng UID số 2101 cho agent, 2102 và 2103 cho ops, 2104 cho guest. Chạy thử dưới UID bằng `./lab setpriv --reuid=2101 --regid=2101 --clear-groups cat conf/app.ini`. Ops dùng GID 2200. Chỉ sửa trong /tmp/exam.\n\n**Thực hành**\nĐặt group 2200 và mode 2770 cho shared. Từ UID 2102, GID 2200 dùng umask 0007 tạo shared/order với nội dung ok. Cho 2103 cùng GID sửa được. Guest bị chặn. Kiểm tra bằng `stat shared shared/order`.\n\n**Tự kiểm tra** — SGID, group, owner và quyền thực tế của file đúng 0660.\n\n**Phỏng vấn** — SGID trên thư mục khác SUID trên executable thế nào?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "SGID, group, owner và quyền thực tế của file đúng 0660",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 40
+        }
+      ],
+      "afterVerify": {
+        "path": "UID và group → quyền traverse từng thư mục → ACL và mask → quyền trên file",
+        "explanation": "Mode khởi điểm 0666 kết hợp umask 0007 cho 0660. SGID thư mục giúp file mới kế thừa group. SUID trên executable phù hợp có thể đổi effective UID khi chạy. ACL mask giới hạn quyền hiệu lực của named user và group. Không tạo binary SUID trong bài."
+      }
+    }
+  ]
+}

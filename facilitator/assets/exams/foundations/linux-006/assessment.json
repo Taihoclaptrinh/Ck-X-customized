@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux fd"
+      ],
+      "question": "**Đo đúng process**\n\nĐến request thứ 30, API không mở được file mới. Restart chỉ giúp một lúc.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nChạy `./lab python3 worker.py`. Mỗi lần là process thử mới với soft limit 32. File data chứa payload, worker cố tình giữ tham chiếu. Không đổi harness, chỉ sửa hàm read_one.\n\n**Thực hành**\nSo `ulimit -n` với giới hạn đặt trong worker.py. So số FD in ra ở lượt 0 và 12, kể cả khi worker kết thúc lỗi.\n\n**Nộp kết quả** — Sửa `q1.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. limit là soft limit của worker, delta là số FD tăng.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q1.txt. Chạy `cat q1.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Vì sao tăng ulimit trong shell mới không sửa được process đang chạy?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q1.txt",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "openat → kernel cấp FD → ứng dụng giữ tham chiếu → đạt RLIMIT_NOFILE → EMFILE",
+        "explanation": "Mỗi lượt đọc giữ thêm một file mở. Shell có giới hạn riêng."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux fd"
+      ],
+      "question": "**Tìm syscall lỗi**\n\nTiếp tục từ Q1, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nChạy `./lab python3 worker.py`. Mỗi lần là process thử mới với soft limit 32. File data chứa payload, worker cố tình giữ tham chiếu. Không đổi harness, chỉ sửa hàm read_one.\n\n**Thực hành**\nChạy `./lab strace -e trace=openat,close python3 worker.py 2>trace.txt`. Tìm syscall lỗi cuối liên quan file data bằng `grep data trace.txt | tail`.\n\n**Nộp kết quả** — Sửa `q2.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. call là tên syscall, errno là mã lỗi chữ hoa, scope chọn process/system.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q2.txt. Chạy `cat q2.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Nếu thấy nhiều socket trong /proc/PID/fd, làm sao phân biệt tải cao với leak?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q2.txt",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "openat → kernel cấp FD → ứng dụng giữ tham chiếu → đạt RLIMIT_NOFILE → EMFILE",
+        "explanation": "EMFILE là giới hạn FD của tiến trình. ENFILE chỉ tình huống bảng file hệ thống."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux fd"
+      ],
+      "question": "**Sửa vòng đời FD**\n\nTiếp tục từ Q2, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nChạy `./lab python3 worker.py`. Mỗi lần là process thử mới với soft limit 32. File data chứa payload, worker cố tình giữ tham chiếu. Không đổi harness, chỉ sửa hàm read_one.\n\n**Thực hành**\nSửa read_one(path) trong worker.py để đọc nội dung, bỏ khoảng trắng hai đầu và đóng file. Dùng `./lab python3 worker.py` chạy 100 lượt. Giữ lỗi FileNotFoundError với đường dẫn thiếu.\n\n**Tự kiểm tra** — Đọc đúng nhiều file, giữ limit 32, FD không tăng quá một, không nuốt lỗi file thiếu.\n\n**Phỏng vấn** — Socket có tiêu tốn FD không?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đọc đúng nhiều file, giữ limit 32, FD không tăng quá một, không nuốt lỗi file thiếu",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 40
+        }
+      ],
+      "afterVerify": {
+        "path": "openat → kernel cấp FD → ứng dụng giữ tham chiếu → đạt RLIMIT_NOFILE → EMFILE",
+        "explanation": "with đóng file khi rời khối, kể cả khi xảy ra exception. Có. Dùng with open(...) trong phạm vi xử lý từng request, xử lý lỗi mỗi lượt. Theo dõi FD theo thời gian và số kết nối, tránh suy ra leak chỉ từ số FD cao."
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "lab": "gitops-002",
+  "workerNodes": 1,
+  "answers": "assets/exams/other/033/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "GitOps 02 • Argo CD tự quản lý, cert-manager và Keycloak",
+    "problem": "Đổi tên miền Argo CD. Rà soát bản cấu hình trong Git trước khi cho phép sync.",
+    "flow": [
+      "Lần từ Application cha đến cấu hình của chính Argo CD.",
+      "Đối chiếu Certificate với máy chủ kết thúc TLS.",
+      "Ghép realm và OIDC client với Argo CD.",
+      "Giới hạn nhóm Keycloak chỉ được xem Application của shop."
+    ],
+    "takeaway": "Thực hành Git và Kustomize trên dữ liệu mô phỏng. Verify chấm commit cục bộ. Không cần cài dịch vụ hay cung cấp tài khoản."
+  }
+}

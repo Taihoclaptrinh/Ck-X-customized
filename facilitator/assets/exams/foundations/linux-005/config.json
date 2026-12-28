@@ -1,0 +1,20 @@
+{
+  "lab": "linux-005",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/linux-005/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Linux 05 • Systemd sau reboot",
+    "problem": "API khởi động trước khi file cấu hình sẵn sàng. Chạy lại bằng tay thì thành công.",
+    "flow": [
+      "Dựng timeline",
+      "Sửa dependency",
+      "Kiểm tra restart"
+    ],
+    "takeaway": "Boot target → dependency và ordering → ExecStart → exit code → chính sách restart"
+  }
+}

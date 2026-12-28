@@ -8,8 +8,6 @@ yarn.lock
 .npm/
 
 # Environment variables
-.env
-.env.*
 !.env.example
 
 # Docker related
@@ -29,7 +27,6 @@ logs/
 
 # IDE and editors
 .idea/
-.vscode/
 *.swp
 *.swo
 .DS_Store
@@ -71,3 +68,4 @@ kubeconfig
 *.pfx
 id_rsa
 id_ed25519
+config.bat

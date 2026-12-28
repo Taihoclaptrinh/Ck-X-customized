@@ -1,0 +1,4 @@
+node free_MiB available_MiB cached_MiB swap_used_MiB
+A 100 3072 3000 0
+B 100 150 90 3890
+C 750 4096 3400 1024

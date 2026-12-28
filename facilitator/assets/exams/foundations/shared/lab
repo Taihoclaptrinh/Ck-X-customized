@@ -1,0 +1,14 @@
+#!/bin/bash
+set -euo pipefail
+cd /tmp/exam
+pid=$(cat .pid)
+[[ $pid =~ ^[0-9]+$ && $(cat .ready) == "$(cat .session)" ]]
+# Never fall back to the jumphost when a namespace is gone or its PID got reused.
+[[ $(readlink /proc/"$pid"/ns/net) != "$(readlink /proc/self/ns/net)" ]]
+grep -Fzxq -- "$(cat .session)" /proc/"$pid"/cmdline
+case "${1:-}" in
+    a|b|r|gw|guest|r1|r2|blue|red) set -- ip netns exec "$@" ;;
+    '') echo "Dùng ./lab LỆNH hoặc ./lab TÊN_MÁY LỆNH" >&2; exit 2 ;;
+esac
+unset http_proxy https_proxy HTTP_PROXY HTTPS_PROXY ALL_PROXY all_proxy
+exec nsenter -t "$pid" -m -n -p --wd -- "$@"

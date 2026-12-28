@@ -157,10 +157,24 @@
             </form>
         </dialog>
 
+        <dialog id="pasteDialog" aria-labelledby="pasteTitle">
+            <form method="dialog">
+                <label id="pasteTitle" for="pasteText" class="fw-bold">Dán từ máy bằng Ctrl+V</label>
+                <textarea id="pasteText" class="form-control my-2 font-monospace" rows="10" cols="60"
+                          autofocus required spellcheck="false" wrap="off"></textarea>
+                <p id="pasteHint"></p>
+                <div class="d-flex gap-2 justify-content-end">
+                    <button class="btn btn-secondary" type="button" id="cancelPaste">Hủy</button>
+                    <button class="btn btn-primary" id="sendPaste">Dán</button>
+                </div>
+            </form>
+        </dialog>
+
         <!-- VNC Panel (Right) -->
         <div class="vnc-panel" id="vncPanel">
             <div class="terminal-container">
                 <div class="terminal-controls">
+                    <button class="btn btn-sm btn-dark" id="pasteVncBtn" aria-live="polite">Dán từ máy</button>
                     <button class="btn btn-sm btn-dark" id="copyVncBtn" title="Bôi đen trong terminal, nhấn Ctrl+Shift+C rồi bấm để sao chép ra máy" aria-live="polite">Copy ra máy</button>
                     <button class="btn btn-sm btn-outline-secondary me-2" id="reconnectVncBtn" title="Reconnect to session">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-repeat" viewBox="0 0 16 16">
@@ -181,6 +195,7 @@
             <!-- SSH Terminal Container (initially hidden) -->
             <div class="ssh-terminal-container" id="sshTerminalContainer" style="display: none;">
                 <div class="terminal-controls">
+                    <button class="btn btn-sm btn-dark" id="pasteTerminalBtn">Dán từ máy</button>
                     <button class="btn btn-sm btn-dark" id="copyTerminalBtn" title="Sao chép phần chữ đã bôi đen trong terminal" aria-live="polite">Copy ra máy</button>
                     <button class="btn btn-sm btn-outline-secondary" id="fullscreenTerminalBtn">
                         <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrows-fullscreen" viewBox="0 0 16 16">

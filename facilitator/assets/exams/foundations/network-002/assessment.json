@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "ip route"
+      ],
+      "question": "**Vẽ lại mạng**\n\nA phải gọi được checkout trên B qua cùng bridge. Sơ đồ chuẩn là 192.168.1.0/24. A dùng .10, B dùng .20, gateway .1. Chỉ được đổi cấu hình IP trên A.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nMáy a, b và gw nối cùng br0. Gateway không forward. Chạy `./lab a ip -br addr` rồi so với b. Chỉ sửa a ở Q3.\n\n**Thực hành**\nĐọc `./lab a ip addr`, `./lab a ip route get 192.168.1.20`. Từ prefix của a, tính phạm vi địa chỉ. Ghi mạng hiện tại của a, broadcast và next hop.\n\n**Nộp kết quả** — Sửa `q1.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. network dạng CIDR, broadcast và via dùng IPv4.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q1.txt. Chạy `cat q1.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Cùng bridge có đảm bảo hai IP luôn liên lạc trực tiếp không?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q1.txt",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "A chọn route → xác định next hop → ARP để tìm MAC → bridge chuyển frame → B nhận TCP → trả HTTP",
+        "explanation": "/28 chỉ gồm .0 đến .15. Dù hai máy chung bridge, a coi .20 là đích ngoài subnet."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "ip route"
+      ],
+      "question": "**Theo dấu lần gọi đầu tiên**\n\nTiếp tục từ Q1, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nMáy a, b và gw nối cùng br0. Gateway không forward. Chạy `./lab a ip -br addr` rồi so với b. Chỉ sửa a ở Q3.\n\n**Thực hành**\nXem `./lab b ss -lnt`. Mở terminal khác tại /tmp/exam chạy `./lab a timeout 12 tcpdump -neli eth0 arp`. Ở terminal đầu chạy `./lab a ip neigh flush dev eth0`, `./lab a curl -m 2 http://192.168.1.20:8080/` rồi `./lab a ip neigh`. Điền neighbor là IP được hỏi MAC, mac chữ thường và port của HTTP vào `q2.txt`.\n\n**Tự kiểm tra** — Bộ IP và MAC của next hop ban đầu cùng cổng HTTP khớp phiên hiện tại. Chạy `cat q2.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Vì sao lần gọi thứ hai có thể không thấy ARP Request?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Bộ IP và MAC của next hop ban đầu cùng cổng HTTP khớp phiên hiện tại",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "A chọn route → xác định next hop → ARP để tìm MAC → bridge chuyển frame → B nhận TCP → trả HTTP",
+        "explanation": "Client ARP cho next hop được chọn. Gateway không chuyển tiếp nên HTTP timeout dù server đang LISTEN."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "ip route"
+      ],
+      "question": "**Khôi phục đường trực tiếp**\n\nTiếp tục từ Q2, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nMáy a, b và gw nối cùng br0. Gateway không forward. Chạy `./lab a ip -br addr` rồi so với b. Chỉ sửa a ở Q3.\n\n**Thực hành**\nTrên a, dùng `./lab a ip addr del` và `./lab a ip addr add` sửa prefix eth0 về /24. Giữ .10 và khôi phục default qua .1 nếu bị mất. Xem route get, thử lại curl và đọc neighbor.\n\n**Tự kiểm tra** — Đích .20 đi trực tiếp, còn gateway .1, body checkout-ok và MAC đúng b.\n\n**Phỏng vấn** — Vì sao gateway vẫn có thể nằm trong bảng neighbor sau khi sửa? Nếu gọi một IP ngoài LAN, frame đầu tiên gửi đến MAC nào?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đích .20 đi trực tiếp, còn gateway .1, body checkout-ok và MAC đúng b",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 40
+        }
+      ],
+      "afterVerify": {
+        "path": "A chọn route → xác định next hop → ARP để tìm MAC → bridge chuyển frame → B nhận TCP → trả HTTP",
+        "explanation": "Bridge chuyển frame trực tiếp tới b khi a biết MAC đích. A ban đầu là /28, mạng .0 đến .15 nên .20 phải đi qua .1. Xóa địa chỉ có thể làm mất default route. Khôi phục nó sau khi thêm /24. Neighbor cũ có thể còn cache. Đi ngoài LAN dùng MAC của next hop trên đường đã chọn. ip neigh cho thấy kết quả phân giải, không phải bản ghi từng gói ARP."
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "lab": "network-003",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/network-003/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Network 03 • SYN tới đích nhưng thiếu đường về",
+    "problem": "Client A gọi B qua router R. SYN tới B nhưng không có phản hồi về A. Không được dùng NAT.",
+    "flow": [
+      "So hai chiều",
+      "Chứng minh nơi mất gói",
+      "Sửa đường về"
+    ],
+    "takeaway": "Tra route phía gửi → R forward → đích tra route trả về độc lập → TCP kết nối"
+  }
+}

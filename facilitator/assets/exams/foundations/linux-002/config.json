@@ -1,0 +1,20 @@
+{
+  "lab": "linux-002",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/linux-002/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Linux 02 • Áp lực RAM và giới hạn cgroup",
+    "problem": "Ba máy đều báo free thấp. Hãy quyết định máy nào cần xử lý trước và liệu tăng RAM node có cứu được một container vừa chết.",
+    "flow": [
+      "Đọc đúng số",
+      "Phân biệt swap cũ và thrashing",
+      "Xác định phạm vi OOM"
+    ],
+    "takeaway": "Yêu cầu cấp phát → reclaim cache hoặc swap → áp lực bộ nhớ → có thể OOM trong cgroup"
+  }
+}

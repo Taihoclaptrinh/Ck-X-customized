@@ -1,0 +1,9 @@
+#!/bin/bash
+set -eu
+dig @192.168.1.53 cache.shop.test +noall +answer
+sed -i '/cache.shop.test/s/1.19/1.20/' zone
+kill -HUP "$(cat dns.pid)"
+sleep .2
+for server in 192.168.1.20 192.168.1.53; do
+    dig @"$server" cache.shop.test +noall +answer
+done

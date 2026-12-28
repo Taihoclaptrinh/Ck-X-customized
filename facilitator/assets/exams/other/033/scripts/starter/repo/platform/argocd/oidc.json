@@ -1,0 +1,7 @@
+{
+  "name": "Keycloak",
+  "issuer": "https://sso.shop.test/realms/master",
+  "clientID": "old-ui",
+  "clientSecret": "$oidc.keycloak.clientSecret",
+  "requestedScopes": ["openid", "profile", "email", "groups"]
+}

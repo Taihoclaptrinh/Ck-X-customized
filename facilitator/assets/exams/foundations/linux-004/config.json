@@ -1,0 +1,20 @@
+{
+  "lab": "linux-004",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/linux-004/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Linux 04 • Quyền traverse, ACL và SGID",
+    "problem": "Agent cần đọc một file cấu hình đã biết tên. Nhóm vận hành muốn cùng sửa dữ liệu, tài khoản guest không được đọc.",
+    "flow": [
+      "Khoanh vùng EACCES",
+      "Cấp quyền tối thiểu",
+      "Chia sẻ file mới"
+    ],
+    "takeaway": "UID và group → quyền traverse từng thư mục → ACL và mask → quyền trên file"
+  }
+}

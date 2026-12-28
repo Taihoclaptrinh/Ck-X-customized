@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "ip route"
+      ],
+      "question": "**So hai chiều**\n\nClient A gọi B qua router R. SYN tới B nhưng không có phản hồi về A. Không được dùng NAT.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nA 10.10.1.10/24 → R .1 mỗi LAN → B 10.10.2.20/24. HTTP 8080 mở trên cả hai. Không dùng NAT. Chỉ sửa route trên b ở Q3.\n\n**Thực hành**\nSo `./lab a ip route get 10.10.2.20` với `./lab b ip route get 10.10.1.10`. Xem bảng route của b.\n\n**Nộp kết quả** — Sửa `q1.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. out và back là IP next hop chiều đi và về, prefix là CIDR cụ thể thắng default ở b.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q1.txt. Chạy `cat q1.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Vì sao cần kiểm tra ip route get ở cả hai đầu?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q1.txt",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "Tra route phía gửi → R forward → đích tra route trả về độc lập → TCP kết nối",
+        "explanation": "Route cụ thể hơn được xét trước default. Hai chiều ra quyết định độc lập."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "ip route"
+      ],
+      "question": "**Chứng minh nơi mất gói**\n\nTiếp tục từ Q1, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nA 10.10.1.10/24 → R .1 mỗi LAN → B 10.10.2.20/24. HTTP 8080 mở trên cả hai. Không dùng NAT. Chỉ sửa route trên b ở Q3.\n\n**Thực hành**\nTừ terminal khác chạy `./lab b timeout 15 tcpdump -nli eth0 \"arp or tcp port 8080\"`. Gọi `./lab a curl -m 2 http://10.10.2.20:8080/`. So `./lab b ip neigh` và `./lab b ss -lnt`.\n\n**Nộp kết quả** — Sửa `q2.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. syn và listener chọn yes/no nếu thấy SYN đến và server listen. arp là IP b hỏi nhưng không được trả lời.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q2.txt. Chạy `cat q2.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Nếu B đang hỏi MAC mà không nhận trả lời, SYN-ACK có xuất hiện trên dây không?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q2.txt",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Tra route phía gửi → R forward → đích tra route trả về độc lập → TCP kết nối",
+        "explanation": "B nhận SYN. Thiếu MAC của next hop chiều về khiến phản hồi không tới A."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "ip route"
+      ],
+      "question": "**Sửa đường về**\n\nTiếp tục từ Q2, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nA 10.10.1.10/24 → R .1 mỗi LAN → B 10.10.2.20/24. HTTP 8080 mở trên cả hai. Không dùng NAT. Chỉ sửa route trên b ở Q3.\n\n**Thực hành**\nThay route 10.10.1.0/24 trên b qua router r bằng `./lab b ip route replace`. Giữ default. Gọi curl cả hai chiều qua 8080.\n\n**Tự kiểm tra** — B chọn .1 cho cả prefix và default, hai HTTP trả checkout-ok và client-ok.\n\n**Phỏng vấn** — Route /24 metric 500 có thua default metric 10 không?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "B chọn .1 cho cả prefix và default, hai HTTP trả checkout-ok và client-ok",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 40
+        }
+      ],
+      "afterVerify": {
+        "path": "Tra route phía gửi → R forward → đích tra route trả về độc lập → TCP kết nối",
+        "explanation": "Server có thể xử lý HTTP sau khi cả hai đầu hoàn tất TCP handshake. Trong cùng bảng, với hai route unicast hợp lệ, prefix dài hơn thắng. Dùng ip route replace 10.10.1.0/24 via 10.10.2.1 trên B. Luôn kiểm tra cả đường trả về."
+      }
+    }
+  ]
+}

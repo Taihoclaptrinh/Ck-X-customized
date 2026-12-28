@@ -1,0 +1,20 @@
+{
+  "lab": "network-006",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/network-006/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Network 06 • HTTP Host, route và keep-alive",
+    "problem": "Proxy trả 404 cho checkout mặc dù backend trả 200. Sau khi sửa route, client mở quá nhiều kết nối.",
+    "flow": [
+      "Xác định ai trả lỗi",
+      "Sửa route",
+      "Chứng minh reuse"
+    ],
+    "takeaway": "TCP → Host chọn virtual host → method và path → upstream → status, headers, body"
+  }
+}

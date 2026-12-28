@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux process"
+      ],
+      "question": "**Vẽ cây tiến trình**\n\nĐã dừng xử lý đơn nhưng bảng tiến trình vẫn còn một worker. Nếu cứ gửi SIGKILL thì có giải phóng được PID này không?\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nSupervisor sinh hai child. Một worker xử lý TERM, một child đã exit. Dùng PID nhìn thấy bên trong ./lab. Không gửi tín hiệu tới PID 1.\n\n**Thực hành**\nXem `./lab ps -eo pid,ppid,stat,ni,args`. So PPid và State của từng child bằng `./lab cat /proc/PID/status` (thay PID bằng số). Điền ba PID vào `q1.txt`.\n\n**Tự kiểm tra** — Ba PID trùng cây process ban đầu. Chạy `cat q1.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Vì sao worker và zombie có thể có cùng PPID nhưng chỉ một tiến trình còn xử lý tín hiệu?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Ba PID trùng cây process ban đầu",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "fork → child chạy → exit → parent gọi wait → kernel giải phóng mục trong bảng process",
+        "explanation": "Hai child cùng PPID. Z là tiến trình đã trả mã thoát, parent chưa gọi wait."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux process"
+      ],
+      "question": "**Hạ ưu tiên rồi dừng mềm**\n\nTiếp tục từ Q1, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nSupervisor sinh hai child. Một worker xử lý TERM, một child đã exit. Dùng PID nhìn thấy bên trong ./lab. Không gửi tín hiệu tới PID 1.\n\n**Thực hành**\nDùng `./lab renice` để đặt nice của worker sống thành 10. Xem lại bằng ps rồi gửi TERM bằng `./lab kill`. Đọc `cat flush`.\n\n**Tự kiểm tra** — Worker ban đầu ghi đúng PID, nice 10 và TERM. Supervisor còn sống.\n\n**Phỏng vấn** — Tăng nice từ 0 lên 10 thay đổi điều gì khi CPU đang nhàn rỗi?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Worker ban đầu ghi đúng PID, nice 10 và TERM. Supervisor còn sống",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "fork → child chạy → exit → parent gọi wait → kernel giải phóng mục trong bảng process",
+        "explanation": "Handler TERM ghi dấu trước khi thoát. SIGKILL làm mất cơ hội flush."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux process"
+      ],
+      "question": "**Thu gom và đối chiếu**\n\nTiếp tục từ Q2, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nSupervisor sinh hai child. Một worker xử lý TERM, một child đã exit. Dùng PID nhìn thấy bên trong ./lab. Không gửi tín hiệu tới PID 1.\n\n**Thực hành**\nGửi USR1 cho supervisor bằng `./lab kill` đúng một lần sau Q2 để gọi wait và tạo orphan mẫu. Đợi 1 giây, so `cat orphan` với PID của init và đọc lại ps.\n\n**Tự kiểm tra** — Hai child cũ đã được thu gom, supervisor sống, orphan đã được PID 1 nhận.\n\n**Phỏng vấn** — Zombie có đang lấy CPU không? Vì sao kill -9 không dọn được nó?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Hai child cũ đã được thu gom, supervisor sống, orphan đã được PID 1 nhận",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 40
+        }
+      ],
+      "afterVerify": {
+        "path": "fork → child chạy → exit → parent gọi wait → kernel giải phóng mục trong bảng process",
+        "explanation": "USR1 yêu cầu supervisor gọi wait. Orphan mẫu quan sát PPID mới sau khi parent trung gian thoát. Child đã exit, kernel giữ trạng thái để parent đọc. Parent gọi waitpid để thu gom. Orphan còn sống có thể được init hoặc subreaper nhận. Nice chỉ điều chỉnh mức ưu tiên CPU tương đối."
+      }
+    }
+  ]
+}

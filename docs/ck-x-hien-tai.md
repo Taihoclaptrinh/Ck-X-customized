@@ -1,6 +1,6 @@
 # CK-X local — Sổ tay học và vận hành
 
-Cập nhật ngày **22/12/2026** trên nhánh `master`. Tài liệu mô tả bản đang dùng trong workspace, gồm cả thay đổi chưa commit. Mốc so sánh là `fef44a7`.
+Cập nhật ngày **28/12/2026** trên nhánh `main`. Tài liệu mô tả bản đang dùng trong workspace, gồm cả thay đổi chưa commit. Mốc so sánh là `fef44a7`.
 
 [Mở CK-X](http://localhost:30080/) · [Danh mục lab](#danh-muc) · [Học tiếp](#hoc-tiep) · [Giữ phiên](#giu-phien) · [Xử lý lỗi](#xu-ly-loi) · [Mã nguồn](#ma-nguon)
 
@@ -52,7 +52,7 @@ git diff --cached --no-color | gitleaks stdin --redact
 
 ## Tiến độ tại ngày cập nhật
 
-CK-X có **65 lab, 290 câu, 648 tiêu chí Verify**. So với mốc gốc, đã bổ sung **58 lab, 179 câu**. Trạng thái phiên thay đổi theo thời điểm. Kiểm tra bằng các lệnh ở phần vận hành.
+CK-X có **82 lab, 342 câu, 700 tiêu chí Verify**. So với mốc gốc, đã bổ sung **75 lab, 231 câu**. Trạng thái phiên thay đổi theo thời điểm. Kiểm tra bằng các lệnh ở phần vận hành.
 
 [Lộ trình Linux và Kubernetes on-prem](#onprem) gồm 12 lab Hard, 36 câu, 72 tiêu chí Verify.
 
@@ -113,7 +113,7 @@ kubectl get --raw /api/v1/namespaces/metrics/services/collector:http/proxy/metri
 | CKA | 6 | 45 | 4 |
 | CKAD | 2 | 41 | 0 |
 | CKS | 1 | 12 | 0 |
-| Other | 56 | 192 | 54 |
+| Other | 73 | 244 | 71 |
 
 Tên lab mở trực tiếp file đề bài. **Gốc** nghĩa là ID đã có ở mốc so sánh, kể cả khi nội dung đã được chỉnh sửa. Cột worker chỉ tính node agent, mỗi lab còn có một server k3d. Bài có 2 worker cần thêm tài nguyên. Mức độ lấy từ danh mục CK-X.
 
@@ -141,6 +141,37 @@ Tên lab mở trực tiếp file đề bài. **Gốc** nghĩa là ID đã có �
 | `sidecar-001` | [Native Sidecars • Startup and shutdown](../facilitator/assets/exams/other/015/assessment.json) | Thêm | 3 | 1 | Hard | Native sidecar, startupProbe và vòng đời Job. |
 | `otel-001` | [OpenTelemetry Collector & Prometheus](../facilitator/assets/exams/other/008/assessment.json) | Thêm | 3 | 1 | Hard | Sửa scrape target, thêm nhãn, kiểm tra PromQL và cảnh báo. |
 | `pressure-001` | [Resources • OOM, throttling and eviction](../facilitator/assets/exams/other/025/assessment.json) | Thêm | 3 | 1 | Hard | Đọc hồ sơ OOMKilled, tính tỷ lệ throttling, phân biệt eviction và restart. |
+
+<a id="linux-network"></a>
+
+### Other — Linux 01–06 và Network 02–11
+
+Mở [CK-X](http://localhost:30080/) → **Start Practice → Other**. Chọn **Network 02 • Subnet, ARP và đường đi tới checkout** để học IP và gateway trước khi quay lại Network 01 về Kubernetes. Linux 02 và 05 dùng hồ sơ mô phỏng. Linux 03 kèm hai mẫu đối chiếu. Các bài còn lại dùng tiến trình, file hoặc mạng trong jumphost. Mỗi lab gồm ba câu 25, 35 và 40 điểm, thời lượng danh mục 120 phút. Giữ kết quả đến khi chấm cuối.
+
+Trong terminal `ckad9999`, chạy `cd /tmp/exam`, `cat README.md`, `./lab true`. Mở terminal thứ hai tại cùng thư mục để bắt gói. Ví dụ trong Network 02 dùng `./lab a ip route`, `./lab b ss -lnt`. Chỉ điền các file qN.txt khi đề yêu cầu. Bấm Verify sau từng câu. Không cần chạy script thử nghiệm độc lập trong docs.
+
+`./lab` dùng namespace mạng, PID và mount riêng. File bài làm trong /tmp/exam dùng chung với bộ chấm. Đây là môi trường học privileged, vẫn có thể tác động đến file ngoài bài. Luôn đặt `./lab` trước lệnh thay đổi mạng, mount hoặc tín hiệu. Khi kết thúc phiên, cleanup xóa thư mục bài, process quản lý thoát và thu hồi sandbox. Nếu không vào được namespace, xem `cat setup.txt` và kiểm tra jumphost đã được build với các gói mới. Chỉ rebuild sau khi đã lưu bài và kết thúc phiên.
+
+| ID | Bài | Ba bước thực hành |
+|---|---|---|
+| `linux-001` | [Linux 01 • Worker đã thoát nhưng vẫn còn PID](../facilitator/assets/exams/foundations/linux-001/assessment.json) | Vẽ cây tiến trình → Hạ ưu tiên rồi dừng mềm → Thu gom và đối chiếu |
+| `linux-002` | [Linux 02 • Áp lực RAM và giới hạn cgroup](../facilitator/assets/exams/foundations/linux-002/assessment.json) | Đọc đúng số → Phân biệt swap cũ và thrashing → Xác định phạm vi OOM |
+| `linux-003` | [Linux 03 • Xóa file nhưng df không giảm](../facilitator/assets/exams/foundations/linux-003/assessment.json) | Phân loại sự cố → Tìm nơi giữ file → Cho writer mở lại log |
+| `linux-004` | [Linux 04 • Quyền traverse, ACL và SGID](../facilitator/assets/exams/foundations/linux-004/assessment.json) | Khoanh vùng EACCES → Cấp quyền tối thiểu → Chia sẻ file mới |
+| `linux-005` | [Linux 05 • Systemd sau reboot](../facilitator/assets/exams/foundations/linux-005/assessment.json) | Dựng timeline → Sửa dependency → Kiểm tra restart |
+| `linux-006` | [Linux 06 • Too many open files](../facilitator/assets/exams/foundations/linux-006/assessment.json) | Đo đúng process → Tìm syscall lỗi → Sửa vòng đời FD |
+| `network-002` | [Network 02 • Subnet, ARP và đường đi tới checkout](../facilitator/assets/exams/foundations/network-002/assessment.json) | Vẽ lại mạng → Theo dấu lần gọi đầu tiên → Khôi phục đường trực tiếp |
+| `network-003` | [Network 03 • SYN tới đích nhưng thiếu đường về](../facilitator/assets/exams/foundations/network-003/assessment.json) | So hai chiều → Chứng minh nơi mất gói → Sửa đường về |
+| `network-004` | [Network 04 • TCP, UDP và vòng đời socket](../facilitator/assets/exams/foundations/network-004/assessment.json) | Tách giao thức → Mở đúng interface → Ai đóng trước? |
+| `network-005` | [Network 05 • DNS, NSS và TTL](../facilitator/assets/exams/foundations/network-005/assessment.json) | Tách DNS khỏi NSS → Khôi phục ứng dụng → Theo dõi TTL |
+| `network-006` | [Network 06 • HTTP Host, route và keep-alive](../facilitator/assets/exams/foundations/network-006/assessment.json) | Xác định ai trả lỗi → Sửa route → Chứng minh reuse |
+| `network-007` | [Network 07 • TLS, SNI và CA](../facilitator/assets/exams/foundations/network-007/assessment.json) | So chứng chỉ → Phân biệt trust và hostname → Sửa chọn certificate |
+| `network-008` | [Network 08 • Firewall giữa hai LAN](../facilitator/assets/exams/foundations/network-008/assessment.json) | Tìm chain → Cho đúng một luồng → Thử sai có đối chứng |
+| `network-009` | [Network 09 • DNAT, SNAT và conntrack](../facilitator/assets/exams/foundations/network-009/assessment.json) | Ghi tuple ban đầu → Đổi đích → Đổi nguồn có giới hạn |
+| `network-010` | [Network 10 • Tự dựng mạng cho hai container](../facilitator/assets/exams/foundations/network-010/assessment.json) | Tạo hai network stack → Nối bridge → Gửi request và gây lỗi |
+| `network-011` | [Network 11 • HTTPS treo khi tải file lớn](../facilitator/assets/exams/foundations/network-011/assessment.json) | Loại từng tầng → Đo PMTU → Sửa tối thiểu |
+
+**Kiểm thử** · Chạy `bash facilitator/tests/foundations.sh` trên stack thử đã build. Có thể thêm một hoặc nhiều ID để thu hẹp phạm vi. Script lấy tar đang phục vụ, khởi động mỗi bài trong namespace riêng với /tmp mới, thử trạng thái ban đầu, chạy đáp án, thử báo cáo sai, chấm lại cuối bài và kiểm tra thu hồi namespace. Không gọi Verify trên phiên học. Xem [biên bản](linux-network/verification.md).
 
 ### Other — Networking, proxy và service mesh
 
@@ -182,10 +213,11 @@ Tên lab mở trực tiếp file đề bài. **Gốc** nghĩa là ID đã có �
 | `csi-001` | [CSI • Snapshot and recovery](../facilitator/assets/exams/other/010/assessment.json) | Thêm | 3 | 1 | Hard | Cấp volume theo node, chụp snapshot và khôi phục dữ liệu sang PVC mới. |
 | `operator-001` | [Operator & CRD • Certificate lifecycle](../facilitator/assets/exams/other/011/assessment.json) | Thêm | 3 | 1 | Hard | Dùng cert-manager để quan sát CRD, Issuer, Certificate và vòng tái cấp. |
 | `gitops-001` | [GitOps • Argo CD reconciliation](../facilitator/assets/exams/other/009/assessment.json) | Thêm | 3 | 1 | Hard | AppProject giới hạn quyền, Application sync, selfHeal và prune bằng Argo CD Core. |
+| `gitops-002` | [GitOps 02 • Argo CD tự quản lý, cert-manager và Keycloak](../facilitator/assets/exams/other/033/assessment.json) | Thêm | 4 | 1 | Medium | Kiểm tra Git trước khi triển khai. App of Apps, Certificate, OIDC và RBAC với dữ liệu mô phỏng. |
 
 ### Học và chấm bài trong Other
 
-44 lab trong Other có 156 câu. Mỗi câu có tài liệu, bước tự kiểm tra và câu hỏi phỏng vấn để tự trả lời. Sau khi Verify đạt, mở phần giải thích để xem luồng xử lý. Điểm chỉ dựa trên tiêu chí kỹ thuật.
+73 lab trong Other có 244 câu. Mỗi câu có tài liệu, bước tự kiểm tra và câu hỏi phỏng vấn để tự trả lời. Sau khi Verify đạt, mở phần giải thích để xem luồng xử lý. Điểm chỉ dựa trên tiêu chí kỹ thuật.
 
 - Docker Q2 giữ cổng 8080, Q11 dùng 8081 để hai bài có thể chạy cùng lúc. Q13 dùng docker cp khi container đã thoát.
 - Istio 04 cần Verify Q1 khi catalog đã chuyển sang 1-32. Bằng chứng được lưu theo UID namespace để có thể chấm lại sau khi Q2 đưa catalog về 1-31.
@@ -429,7 +461,7 @@ curl -sS "$api/exams/current" | jq '{id,status,lab:.info.assetPath,message}'
 
 ### Giới hạn cần nhớ
 
-- Các con số trong danh mục cho biết tài nguyên đã đăng ký và tiêu chí có trong repo. Chưa chạy trọn 290 câu trên cluster thật. Lab dùng chart, CRD hoặc image bên ngoài có thể phụ thuộc mạng và phiên bản.
+- Các con số trong danh mục cho biết tài nguyên đã đăng ký và tiêu chí có trong repo. Chưa chạy trọn 342 câu trên cluster thật. Lab dùng chart, CRD hoặc image bên ngoài có thể phụ thuộc mạng và phiên bản.
 - `dataplane-001` đọc trace, không cài Cilium. `pressure-001` dùng số liệu sự cố mẫu cùng workload thật. `control-001` Q3 và `runtime-001` Q3 dùng hồ sơ mô phỏng. `csi-001` dùng hostpath để học snapshot nội bộ.
 - Docker Q5 kiểm tra file bằng `dockerd --validate`. Q16 mô phỏng lệnh Docker Content Trust. Với bài cần daemon thật, kiểm tra `docker info` trong terminal lab trước. Đã từng gặp tình trạng daemon trên jumphost không phản hồi dù Docker bên trong `kind-cluster` vẫn hoạt động.
 - K3s phục vụ thực hành thao tác và xử lý lỗi. Môi trường hiện tại không bao phủ toàn bộ vận hành kubeadm, HA control plane hoặc điều kiện thi chính thức.

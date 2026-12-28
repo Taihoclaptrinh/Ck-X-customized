@@ -1,0 +1,6 @@
+#!/bin/bash
+set -eu
+case "$1" in red|blue) ;; *) exit 1 ;; esac
+mkdir -p "$1"
+echo "$1" >"$1/index.html"
+nohup python3 -m http.server 8080 --directory "$1" </dev/null >"$1.txt" 2>&1 &

@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux fd"
+      ],
+      "question": "**Phân loại sự cố**\n\nProducer ghi log báo hết chỗ. Xóa file xong, du giảm nhưng df gần như đứng yên.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\n./lab thấy thư mục disk là tmpfs 32 MiB riêng. writer.py giữ một FD. cases.txt là hai mẫu giả lập khác, dùng để đối chiếu. Dùng ./lab cho mọi lệnh trên disk.\n\n**Thực hành**\nSo `./lab df -B1 disk`, `./lab du -B1 disk`, `./lab df -i disk` và `cat cases.txt`.\n\n**Nộp kết quả** — Sửa `q1.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. Điền live, X, Y bằng một trong các giá trị inode, latency, deleted-open.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q1.txt. Chạy `cat q1.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Khi nào df còn nhiều dung lượng mà ứng dụng vẫn không tạo được file?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q1.txt",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "Đường dẫn → inode → file descriptor → block được thu hồi khi hết liên kết và tham chiếu mở",
+        "explanation": "du chỉ duyệt tên còn truy cập được. df tính cả block đang được FD giữ."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux fd"
+      ],
+      "question": "**Tìm nơi giữ file**\n\nTiếp tục từ Q1, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\n./lab thấy thư mục disk là tmpfs 32 MiB riêng. writer.py giữ một FD. cases.txt là hai mẫu giả lập khác, dùng để đối chiếu. Dùng ./lab cho mọi lệnh trên disk.\n\n**Thực hành**\nDùng `./lab ls -l /proc/$(cat writer.pid)/fd`. Với FD deleted, dùng `./lab stat -L /proc/PID/fd/N` thay PID và N. Điền fd, inode và bytes vào `q2.txt`.\n\n**Tự kiểm tra** — Đúng FD, inode, số byte của file bị xóa ban đầu. Chạy `cat q2.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Nếu hai process cùng mở file, đóng một FD có đủ để trả dung lượng không?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đúng FD, inode, số byte của file bị xóa ban đầu",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Đường dẫn → inode → file descriptor → block được thu hồi khi hết liên kết và tham chiếu mở",
+        "explanation": "stat -L theo symlink trong /proc đến inode dù không còn đường dẫn gốc."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux fd"
+      ],
+      "question": "**Cho writer mở lại log**\n\nTiếp tục từ Q2, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\n./lab thấy thư mục disk là tmpfs 32 MiB riêng. writer.py giữ một FD. cases.txt là hai mẫu giả lập khác, dùng để đối chiếu. Dùng ./lab cho mọi lệnh trên disk.\n\n**Thực hành**\nGửi HUP đến writer bằng `./lab kill` để mở lại log. Xem `./lab cat disk/checkout.log` và `./lab df -B1 disk`.\n\n**Tự kiểm tra** — Writer giữ PID, log mới có reopened và tmpfs dùng dưới 1 MiB.\n\n**Phỏng vấn** — Nếu logrotate chỉ rename file mà ứng dụng không reopen thì sao?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Writer giữ PID, log mới có reopened và tmpfs dùng dưới 1 MiB",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 40
+        }
+      ],
+      "afterVerify": {
+        "path": "Đường dẫn → inode → file descriptor → block được thu hồi khi hết liên kết và tham chiếu mở",
+        "explanation": "Writer đóng tham chiếu cuối, kernel có thể trả bộ nhớ cho tmpfs. FD vẫn trỏ tới inode cũ. Ứng dụng có thể tiếp tục ghi vào file đã đổi tên. Dùng tín hiệu reopen ứng dụng hỗ trợ và xác nhận inode mới."
+      }
+    }
+  ]
+}

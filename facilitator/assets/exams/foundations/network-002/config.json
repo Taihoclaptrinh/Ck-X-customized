@@ -1,0 +1,20 @@
+{
+  "lab": "network-002",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/network-002/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Network 02 • Subnet, ARP và đường đi tới checkout",
+    "problem": "A phải gọi được checkout trên B qua cùng bridge. Sơ đồ chuẩn là 192.168.1.0/24. A dùng .10, B dùng .20, gateway .1. Chỉ được đổi cấu hình IP trên A.",
+    "flow": [
+      "Vẽ lại mạng",
+      "Theo dấu lần gọi đầu tiên",
+      "Khôi phục đường trực tiếp"
+    ],
+    "takeaway": "A chọn route → xác định next hop → ARP để tìm MAC → bridge chuyển frame → B nhận TCP → trả HTTP"
+  }
+}

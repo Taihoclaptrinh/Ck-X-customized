@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux netns"
+      ],
+      "question": "**Tạo hai network stack**\n\nHai tiến trình cần có IP riêng, cùng nghe port 8080 và liên lạc qua bridge. Không dùng Docker để dựng topology bên trong bài.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nChưa có red hay blue. Dùng `./lab ip` cho namespace ngoài của bài. Khi tạo xong, dùng `./lab red` hoặc `./lab blue` cho lệnh bên trong. Không sử dụng Docker hay NAT.\n\n**Thực hành**\nDùng `./lab ip netns add` tạo red và blue. Bật lo ở cả hai. So `./lab red readlink /proc/self/ns/net` với blue. Xem `./lab ip netns list`.\n\n**Tự kiểm tra** — Hai namespace có inode riêng và loopback UP.\n\n**Phỏng vấn** — Vì sao bật lo bên red không làm thay đổi lo của blue?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Hai namespace có inode riêng và loopback UP",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "Process → socket trong netns → eth0 → veth peer → bridge học MAC → peer bên kia → socket đích",
+        "explanation": "Mỗi namespace có loopback, bảng route và tập socket riêng."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux netns"
+      ],
+      "question": "**Nối bridge**\n\nTiếp tục từ Q1, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nChưa có red hay blue. Dùng `./lab ip` cho namespace ngoài của bài. Khi tạo xong, dùng `./lab red` hoặc `./lab blue` cho lệnh bên trong. Không sử dụng Docker hay NAT.\n\n**Thực hành**\nTạo bridge br-lab, hai cặp veth. Đầu ngoài vr nối eth0 trong red, vb nối eth0 trong blue. Gắn vr và vb vào bridge. Bật các link, đặt eth0 của red 10.44.0.10/24, blue 10.44.0.20/24. Kiểm tra `./lab bridge link` và ping giữa hai máy.\n\n**Tự kiểm tra** — Bridge UP, hai port và peer đúng, IP /24 và ping thông.\n\n**Phỏng vấn** — Nếu hai máy cùng subnet thì bridge học địa chỉ từ trường nào của Ethernet frame?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Bridge UP, hai port và peer đúng, IP /24 và ping thông",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Process → socket trong netns → eth0 → veth peer → bridge học MAC → peer bên kia → socket đích",
+        "explanation": "Bridge học MAC của hai veth. Xem bảng FDB sau khi có traffic."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux netns"
+      ],
+      "question": "**Gửi request và gây lỗi**\n\nTiếp tục từ Q2, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nChưa có red hay blue. Dùng `./lab ip` cho namespace ngoài của bài. Khi tạo xong, dùng `./lab red` hoặc `./lab blue` cho lệnh bên trong. Không sử dụng Docker hay NAT.\n\n**Thực hành**\nChạy `./lab red bash serve red` và `./lab blue bash serve blue` một lần. Từ red curl localhost:8080 và 10.44.0.20:8080. Hạ vb bằng `./lab ip link set vb down`, chạy `bash outage` lưu bằng chứng. Bật lại vb và xem `./lab bridge fdb show`.\n\n**Tự kiểm tra** — Có bằng chứng ngắt link, hai HTTP cùng cổng hoạt động trở lại đúng hướng.\n\n**Phỏng vấn** — Hai container trong cùng Pod có thể cùng bind 0.0.0.0:8080/TCP như ở đây không?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Có bằng chứng ngắt link, hai HTTP cùng cổng hoạt động trở lại đúng hướng",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 40
+        }
+      ],
+      "afterVerify": {
+        "path": "Process → socket trong netns → eth0 → veth peer → bridge học MAC → peer bên kia → socket đích",
+        "explanation": "Hạ vb chỉ làm mất đường tới blue. Socket loopback của red vẫn phục vụ. Thông thường chúng chia sẻ network namespace nên bind thứ hai xung đột nếu không có cơ chế chia sẻ socket. Ở đây red và blue có network stack riêng. Bridge chuyển frame theo MAC, router không cần tham gia cùng subnet."
+      }
+    }
+  ]
+}

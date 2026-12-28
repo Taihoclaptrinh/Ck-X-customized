@@ -1,0 +1,15 @@
+{
+  "apiVersion": "argoproj.io/v1alpha1",
+  "kind": "Application",
+  "metadata": {"name": "argocd-self", "namespace": "argocd"},
+  "spec": {
+    "project": "platform",
+    "source": {
+      "repoURL": "https://git.example.invalid/platform.git",
+      "targetRevision": "main",
+      "path": "platform/old"
+    },
+    "destination": {"server": "https://kubernetes.default.svc", "namespace": "shop"},
+    "syncPolicy": {"syncOptions": ["ServerSideApply=false"]}
+  }
+}

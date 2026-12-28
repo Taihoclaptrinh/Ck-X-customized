@@ -1,0 +1,20 @@
+{
+  "lab": "network-007",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/network-007/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Network 07 • TLS, SNI và CA",
+    "problem": "Khi client dùng tên checkout.shop.test, server trả chứng chỉ mặc định. Team đề xuất tắt xác minh TLS.",
+    "flow": [
+      "So chứng chỉ",
+      "Phân biệt trust và hostname",
+      "Sửa chọn certificate"
+    ],
+    "takeaway": "TCP → ClientHello có SNI → server chọn certificate → client kiểm tra chain và tên → HTTP"
+  }
+}

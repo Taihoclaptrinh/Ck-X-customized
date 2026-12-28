@@ -69,6 +69,16 @@ function getStudyLinks(concepts = []) {
         return unique.length ? unique.slice(0, 3) : [{ label: 'Kubernetes Documentation', url: 'https://kubernetes.io/docs/' }];
     };
 
+    add(has(/^linux process$/), 'waitpid', 'https://man7.org/linux/man-pages/man2/waitpid.2.html');
+    add(has(/^linux fd$/), 'File descriptors', 'https://man7.org/linux/man-pages/man5/proc_pid_fd.5.html');
+    add(has(/^linux acl$/), 'Linux ACL', 'https://man7.org/linux/man-pages/man5/acl.5.html');
+    add(has(/^linux socket$/), 'TCP', 'https://man7.org/linux/man-pages/man7/tcp.7.html');
+    add(has(/^linux resolver$/), 'Name Service Switch', 'https://man7.org/linux/man-pages/man5/nsswitch.conf.5.html');
+    add(has(/^linux http$/), 'NGINX proxy_pass', 'https://nginx.org/en/docs/http/ngx_http_proxy_module.html#proxy_pass');
+    add(has(/^linux tls$/), 'NGINX HTTPS', 'https://nginx.org/en/docs/http/configuring_https_servers.html');
+    add(has(/^linux firewall$/), 'iptables', 'https://man7.org/linux/man-pages/man8/iptables.8.html');
+    add(has(/^linux netns$/), 'ip netns', 'https://man7.org/linux/man-pages/man8/ip-netns.8.html');
+    add(has(/^linux mtu$/), 'IPv4 PMTU', 'https://www.rfc-editor.org/rfc/rfc1191');
     add(has(/^cgroup v2$/), 'Linux cgroup v2', 'https://docs.kernel.org/admin-guide/cgroup-v2.html');
     add(has(/^systemd$/), 'systemd.unit', 'https://man7.org/linux/man-pages/man5/systemd.unit.5.html');
     add(has(/^fstab$/), 'fstab', 'https://man7.org/linux/man-pages/man5/fstab.5.html');
@@ -103,6 +113,11 @@ function getStudyLinks(concepts = []) {
     add(has(/^opentelemetry$/), 'Collector pipelines', 'https://opentelemetry.io/docs/collector/configuration/');
     add(has(/^prometheus$/), 'Prometheus recording rules', 'https://prometheus.io/docs/prometheus/latest/configuration/recording_rules/');
     add(has(/^argo cd$/), 'Argo CD sync', 'https://github.com/argoproj/argo-cd/blob/v3.6.7/docs/user-guide/auto_sync.md');
+    add(has(/^app of apps$/), 'App of Apps', 'https://argo-cd.readthedocs.io/en/stable/operator-manual/cluster-bootstrapping/');
+    add(has(/^self managed argo cd$/), 'Self-managed Argo CD', 'https://argo-cd.readthedocs.io/en/stable/operator-manual/declarative-setup/#manage-argo-cd-using-argo-cd');
+    add(has(/^argo cd tls$/), 'Argo CD TLS', 'https://argo-cd.readthedocs.io/en/stable/operator-manual/tls/');
+    add(has(/^keycloak$/), 'Keycloak OIDC', 'https://argo-cd.readthedocs.io/en/stable/operator-manual/user-management/keycloak/');
+    add(has(/^argo cd rbac$/), 'Argo CD RBAC', 'https://argo-cd.readthedocs.io/en/stable/operator-manual/rbac/');
     add(has(/^argo cd$/) && has(/^helm$/), 'Argo CD and Helm', 'https://github.com/argoproj/argo-cd/blob/v3.6.7/docs/user-guide/helm.md');
     add(has(/^csi$/), 'CSI snapshots', 'https://kubernetes.io/docs/concepts/storage/volume-snapshots/');
     add(has(/^cert manager$/), 'Certificate lifecycle', 'https://cert-manager.io/docs/usage/certificate/');

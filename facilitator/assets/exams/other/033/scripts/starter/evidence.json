@@ -1,0 +1,23 @@
+{
+  "bootstrap": {
+    "namespace": "argocd",
+    "server": "https://kubernetes.default.svc",
+    "managedConfigPath": "platform/argocd",
+    "tlsEndpoint": "argocd-server",
+    "tlsSecret": "argocd-server-tls",
+    "url": "https://argocd.shop.test"
+  },
+  "root": {
+    "kind": "Application",
+    "metadata": {"name": "root", "namespace": "argocd"},
+    "spec": {"source": {"repoURL": "https://git.example.invalid/platform.git", "targetRevision": "main", "path": "apps"}},
+    "status": {"resources": [{"kind": "Application", "name": "argocd-self", "namespace": "argocd"}]}
+  },
+  "issuer": {"kind": "Issuer", "namespace": "argocd", "name": "shop-ca", "ready": true},
+  "discovery": {
+    "issuer": "https://sso.shop.test/realms/shop",
+    "authorization_endpoint": "https://sso.shop.test/realms/shop/protocol/openid-connect/auth"
+  },
+  "client": {"clientId": "argocd", "redirectUris": ["https://argocd.shop.test/auth/callback"]},
+  "claims": {"groups": ["/shop-viewers"]}
+}

@@ -1,0 +1,20 @@
+{
+  "lab": "linux-006",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/linux-006/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Linux 06 • Too many open files",
+    "problem": "Đến request thứ 30, API không mở được file mới. Restart chỉ giúp một lúc.",
+    "flow": [
+      "Đo đúng process",
+      "Tìm syscall lỗi",
+      "Sửa vòng đời FD"
+    ],
+    "takeaway": "openat → kernel cấp FD → ứng dụng giữ tham chiếu → đạt RLIMIT_NOFILE → EMFILE"
+  }
+}

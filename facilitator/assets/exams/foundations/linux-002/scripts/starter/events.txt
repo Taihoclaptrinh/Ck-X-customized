@@ -1,0 +1,6 @@
+C checkout /sys/fs/cgroup/memory.max 536870912
+t=1 memory.events oom_kill 2
+t=2 memory.events oom_kill 3
+kernel: Memory cgroup out of memory: Killed process 731 (checkout)
+RSS_MiB under load: 310 430 502
+idle samples: unavailable

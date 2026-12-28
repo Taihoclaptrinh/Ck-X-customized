@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux socket"
+      ],
+      "question": "**Tách giao thức**\n\nAPI TCP chạy trên 8080. Client từ máy khác nhận connection refused. Dịch vụ UDP echo dùng cùng số cổng vẫn hoạt động.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nA .10 và B .20 trong 192.168.1.0/24. TCP ban đầu bind loopback trên b. UDP echo chạy cổng 8080 LAN. Các script client, restart và udp chạy qua ./lab.\n\n**Thực hành**\nĐọc `./lab b ss -lntu`. So `./lab a python3 udp-client.py` và `./lab a curl -m 2 http://192.168.1.20:8080/`.\n\n**Nộp kết quả** — Sửa `q1.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. tcp và udp là IP bind ban đầu, echo chọn yes/no nếu nhận lại đúng payload.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q1.txt. Chạy `cat q1.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Làm sao chứng minh UDP server có phản hồi khi giao thức không có handshake?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q1.txt",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "bind → listen → SYN → SYN-ACK → ACK → accept → dữ liệu → FIN",
+        "explanation": "TCP và UDP có không gian port riêng. TCP bind loopback không nhận SYN tới IP LAN."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux socket"
+      ],
+      "question": "**Mở đúng interface**\n\nTiếp tục từ Q1, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nA .10 và B .20 trong 192.168.1.0/24. TCP ban đầu bind loopback trên b. UDP echo chạy cổng 8080 LAN. Các script client, restart và udp chạy qua ./lab.\n\n**Thực hành**\nĐổi file `bind` thành đúng IP LAN của b. Chạy `./lab b bash restart`. Dùng `./lab b timeout 15 tcpdump -ni eth0 tcp port 8080` ở terminal khác trong lúc curl. Giữ UDP.\n\n**Tự kiểm tra** — TCP chỉ bind IP LAN, trả checkout-ok, UDP echo đúng nonce.\n\n**Phỏng vấn** — Bind 0.0.0.0 khác bind IP của eth0 về phạm vi truy cập ra sao?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "TCP chỉ bind IP LAN, trả checkout-ok, UDP echo đúng nonce",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "bind → listen → SYN → SYN-ACK → ACK → accept → dữ liệu → FIN",
+        "explanation": "Sau SYN, SYN-ACK và ACK, server có thể accept socket kết nối."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux socket"
+      ],
+      "question": "**Ai đóng trước?**\n\nTiếp tục từ Q2, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nA .10 và B .20 trong 192.168.1.0/24. TCP ban đầu bind loopback trên b. UDP echo chạy cổng 8080 LAN. Các script client, restart và udp chạy qua ./lab.\n\n**Thực hành**\nGọi `./lab a curl http://192.168.1.20:8080/hold` giữ 6 giây. Dùng `./lab b ss -tan` khi đang chờ và ngay sau khi nhận EOF. Đối chiếu tcpdump với FIN đầu tiên.\n\n**Nộp kết quả** — Sửa `q3.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. during là trạng thái kết nối trong ss, first là a/b gửi FIN trước, after là trạng thái chờ của bên đó, dùng tên viết hoa như ss.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q3.txt. Chạy `cat q3.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Tại sao TCP và UDP có thể dùng cùng port 8080?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q3.txt",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 40
+        }
+      ],
+      "afterVerify": {
+        "path": "bind → listen → SYN → SYN-ACK → ACK → accept → dữ liệu → FIN",
+        "explanation": "HTTP/1.0 của lab kết thúc body bằng cách đóng kết nối từ server. Kernel phân biệt giao thức và địa chỉ socket. Bind LAN cho TCP riêng. Khi đóng tuần tự, bên chủ động đóng thường đi qua TIME-WAIT để xử lý segment cũ và ACK cuối."
+      }
+    }
+  ]
+}

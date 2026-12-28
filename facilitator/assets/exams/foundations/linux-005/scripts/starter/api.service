@@ -1,0 +1,6 @@
+[Unit]
+Description=Checkout API
+[Service]
+User=shop
+ExecStart=/usr/local/bin/api
+Restart=no

@@ -1,0 +1,97 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "machineHostname": "ckad9999",
+      "namespace": "argocd",
+      "concepts": [
+        "App of Apps",
+        "Self-managed Argo CD",
+        "Kustomize"
+      ],
+      "question": "**App of Apps và Argo CD tự quản lý**\n\nĐổi tên miền quản trị sang argocd.shop.test. Một bộ Argo CD đã được cài trong namespace argocd. Application cha root đọc thư mục apps nhưng app con đang trỏ sai chỗ. Bạn cần sửa bản khai trước khi sync.\n\n**Môi trường** — Dữ liệu sự cố trong `/tmp/exam/evidence.json` là mô phỏng. Dùng Git cục bộ và Kustomize thật. Không apply, push hay đăng nhập. Cả bốn câu chấm file đã commit trên nhánh main. Giữ các kết quả trước đó.\n\n**1. Quan sát** — Chạy `cd /tmp/exam/repo`, `jq '{root,bootstrap}' ../evidence.json` và `cat apps/argocd-self.json`. So sánh Application trong root.status.resources với metadata của app con. Phân biệt nơi lưu Application với đích triển khai.\n\n**2. Sửa** — Trong `apps/argocd-self.json`, đặt `spec.source.path` theo bootstrap.managedConfigPath và `spec.destination.namespace` theo bootstrap.namespace. Đặt `spec.syncPolicy.syncOptions` thành mảng chỉ có chuỗi `ServerSideApply=true`. Giữ nguyên các trường khác, kể cả project, repoURL và revision. Chỉ phần cấu hình của bản cài nằm trong repo này.\n\n**3. Tự kiểm tra** — Chạy `kubectl kustomize platform/argocd`. Tìm hai ConfigMap và một Certificate. Xem `git diff` rồi chạy `git commit -m 'Point to Argo CD' -- apps/argocd-self.json`. Đọc lại bằng `git show main:apps/argocd-self.json`.\n\n**Phỏng vấn** — Vì sao nhìn thấy hai Application vẫn có thể chỉ có một bộ Argo CD?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "App con trỏ đúng nguồn, đích và sử dụng server-side apply trong Git",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "root → apps/argocd-self.json → platform/argocd → cấu hình của chính Argo CD",
+        "explanation": "App cha quản lý khai báo Application con. App con quản lý cấu hình của bộ Argo CD đang xử lý nó. Người vận hành phải cài controller ban đầu. Việc có hai Application không cho biết số bộ controller. Bản khai sửa xong vẫn cần được review trước khi triển khai."
+      }
+    },
+    {
+      "id": "2",
+      "machineHostname": "ckad9999",
+      "namespace": "argocd",
+      "concepts": [
+        "cert-manager",
+        "Argo CD TLS"
+      ],
+      "question": "**cert-manager cấp chứng chỉ cho argocd-server**\n\nTLS kết thúc tại argocd-server. Issuer của đội đã Ready nhưng bản khai vẫn yêu cầu chứng chỉ cho tên cũ. Làm tiếp trong `cd /tmp/exam/repo`. Đây là kiểm tra cấu hình trước triển khai, không có chứng chỉ thật được cấp.\n\n**1. Quan sát** — Chạy `jq '{bootstrap,issuer}' ../evidence.json` và `cat platform/argocd/certificate.json`. Xác định tên DNS từ URL, tên Secret server đọc và phạm vi của bên cấp.\n\n**2. Sửa** — Trong `platform/argocd/certificate.json`, sửa `spec.issuerRef.kind` khớp loại bên cấp trong hồ sơ, `spec.dnsNames` chỉ chứa hostname của Argo CD, `spec.secretName` khớp bootstrap.tlsSecret. Giữ các trường khác, kể cả rotationPolicy. Không tạo hoặc ghi khóa riêng vào repo.\n\n**3. Tự kiểm tra** — Chạy `kubectl kustomize platform/argocd` và tìm Certificate trong argocd. Tên DNS không có https hay đường dẫn. Chạy `git commit -m 'Fix serving certificate' -- platform/argocd/certificate.json` rồi `git show main:platform/argocd/certificate.json`.\n\n**Phỏng vấn** — Nếu TLS kết thúc ở Ingress, cần kiểm tra thêm Secret nào?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Certificate trên main chọn đúng Issuer, SAN và Secret mà Argo CD đọc",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "Certificate → CertificateRequest → Issuer shop-ca → Secret argocd-server-tls → argocd-server",
+        "explanation": "Issuer có phạm vi namespace. cert-manager lưu cặp chứng chỉ và khóa trong Secret theo secretName. argocd-server có thể nạp lại Secret này. Khi triển khai thật cần kiểm tra thêm tình trạng cấp, SAN của cert được phục vụ và CA mà máy khách tin cậy."
+      }
+    },
+    {
+      "id": "3",
+      "machineHostname": "ckad9999",
+      "namespace": "argocd",
+      "concepts": [
+        "Keycloak",
+        "Argo CD TLS"
+      ],
+      "question": "**Keycloak và OIDC cho Argo CD**\n\nGiả sử HTTPS đã hoạt động. Cấu hình OIDC vẫn dùng realm cũ. Argo CD kết nối trực tiếp với Keycloak bằng client có xác thực. Bạn chỉ sửa cấu hình Argo CD trong Git, không dùng tài khoản thật.\n\n**1. Quan sát** — Chạy `cd /tmp/exam/repo`, `jq '{discovery,client}' ../evidence.json` và `cat platform/argocd/oidc.json`. Kiểm tra callback đã đăng ký bằng URL công khai trong kustomization.yaml nối với `/auth/callback`.\n\n**2. Sửa** — Trong `platform/argocd/oidc.json`, sửa `issuer` theo discovery.issuer và `clientID` theo client.clientId. Giữ nguyên các trường khác. clientSecret là tham chiếu tới một key trong Secret đã được quản trị riêng. Không điền giá trị thật.\n\n**3. Tự kiểm tra** — Trong `kubectl kustomize platform/argocd`, xem key `oidc.config` của argocd-cm. So sánh issuer với URL của realm, phân biệt với authorization_endpoint. Chạy `git commit -m 'Use shop realm' -- platform/argocd/oidc.json` và `git show main:platform/argocd/oidc.json`.\n\n**Phỏng vấn** — Nếu Keycloak báo invalid_redirect_uri thì nên so hai giá trị nào?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "OIDC trên main dùng đúng realm và client, giữ tham chiếu Secret và các scope",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "Trình duyệt → Keycloak → callback của Argo CD → đổi code lấy token → kiểm tra danh tính",
+        "explanation": "Issuer định danh realm. Client ID định danh Argo CD trong realm đó. Sau khi xác thực, Keycloak đưa trình duyệt về callback đã đăng ký. Argo CD đổi code và kiểm tra token trước khi đánh giá quyền. Bài chỉ kiểm tra bản khai."
+      }
+    },
+    {
+      "id": "4",
+      "machineHostname": "ckad9999",
+      "namespace": "argocd",
+      "concepts": [
+        "Keycloak",
+        "Argo CD RBAC"
+      ],
+      "question": "**Đăng nhập được nhưng ai có quyền Sync?**\n\nTrong tình huống mô phỏng, tài khoản nhóm xem đã đăng nhập nhưng không thấy ứng dụng. Policy cũ còn cho phép sync quá rộng. Cần giới hạn đúng nhóm, đúng project và đúng hành động.\n\n**1. Quan sát** — Chạy `cd /tmp/exam/repo`, `jq .claims ../evidence.json` và `cat platform/argocd/policy.csv`. So từng ký tự trong tên nhóm. Argo CD đọc groups và role mặc định không cấp quyền nào trong ví dụ này.\n\n**2. Sửa** — File `platform/argocd/policy.csv` chỉ có hai quy tắc. Dòng p theo thứ tự p, role, resource, action, object, effect. Cho `role:shop-reader` quyền `get` trên `applications` thuộc mọi ứng dụng của riêng project shop. Mẫu object là tên project, dấu gạch chéo rồi dấu sao. Dòng g theo thứ tự g, nhóm chính xác trong claims.groups, role. Không thêm quyền sync hoặc role khác.\n\n**3. Tự kiểm tra** — Chạy `kubectl kustomize platform/argocd`. Xem policy.csv trong argocd-rbac-cm. Chạy `git commit -m 'Limit shop viewers' -- platform/argocd/policy.csv` và `git show main:platform/argocd/policy.csv`. Giữ cả bốn file đến khi chấm cuối. Verify kiểm tra hai quy tắc, không gọi Keycloak.\n\n**Phỏng vấn** — Một người đăng nhập được và xem được app nhưng không thể Sync. Cần phân biệt lỗi đăng nhập, RBAC của Argo CD và quyền của controller bằng cách nào?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Chỉ ánh xạ đúng nhóm và cấp quyền xem ứng dụng trong project shop",
+          "verificationScriptFile": "q4_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "Claim groups → dòng g gắn nhóm với role → dòng p cấp applications/get trong project shop",
+        "explanation": "Dấu gạch chéo đầu nhóm là một phần của claim trong hồ sơ. Keycloak xác thực người dùng. Argo CD RBAC phân quyền trên Application. AppProject và quyền Kubernetes của controller tiếp tục giới hạn tác vụ triển khai. Ở môi trường thật còn phải tính các role khác và quyền mặc định."
+      }
+    }
+  ]
+}

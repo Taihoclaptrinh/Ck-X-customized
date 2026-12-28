@@ -1,0 +1,3 @@
+#!/bin/bash
+set -eu
+curl -fsS -m 3 --cacert ca.pem --resolve checkout.shop.test:443:10.2.0.20 "https://checkout.shop.test/$1"

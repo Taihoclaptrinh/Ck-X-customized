@@ -1,0 +1,20 @@
+{
+  "lab": "network-011",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/network-011/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Network 11 • HTTPS treo khi tải file lớn",
+    "problem": "Client mở được /health qua HTTPS nhưng tải /report bị timeout. Mục tiêu là tìm đúng đoạn mạng và phục hồi mà vẫn giữ firewall.",
+    "flow": [
+      "Loại từng tầng",
+      "Đo PMTU",
+      "Sửa tối thiểu"
+    ],
+    "takeaway": "DNS → TCP → TLS → HTTP → gói DF quá lớn → ICMP type 3 code 4 → nguồn giảm kích thước"
+  }
+}

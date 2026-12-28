@@ -1,0 +1,20 @@
+{
+  "lab": "linux-003",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/linux-003/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Linux 03 • Xóa file nhưng df không giảm",
+    "problem": "Producer ghi log báo hết chỗ. Xóa file xong, du giảm nhưng df gần như đứng yên.",
+    "flow": [
+      "Phân loại sự cố",
+      "Tìm nơi giữ file",
+      "Cho writer mở lại log"
+    ],
+    "takeaway": "Đường dẫn → inode → file descriptor → block được thu hồi khi hết liên kết và tham chiếu mở"
+  }
+}

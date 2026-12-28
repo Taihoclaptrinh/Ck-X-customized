@@ -1,0 +1,2 @@
+X: df -h 25% used, df -i 100% used, await 1ms
+Y: df -h 32% used, df -i 40% used, await 630ms, aqu-sz 60

@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux tls"
+      ],
+      "question": "**So chứng chỉ**\n\nKhi client dùng tên checkout.shop.test, server trả chứng chỉ mặc định. Team đề xuất tắt xác minh TLS.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nB 192.168.1.20:443 có admin và checkout dưới shop.test. Dùng CA tạm ca.pem. Chỉ sửa proxy.conf. Không in key. Sau mỗi lần sửa proxy.conf chạy `./lab b nginx -p /tmp/exam/ -c proxy.conf -t` rồi `./lab b nginx -p /tmp/exam/ -c proxy.conf -s reload`. Xem `tail access.txt` (connection, host, method, URI, status, upstream_status).\n\n**Thực hành**\nChạy `./lab a openssl s_client -connect 192.168.1.20:443 -servername checkout.shop.test </dev/null 2>/dev/null | openssl x509 -noout -issuer -dates -ext subjectAltName`. So với SNI admin.shop.test.\n\n**Nộp kết quả** — Sửa `q1.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. san là FQDN trả về cho checkout, issuer là CN của CA, same chọn yes/no nếu cả hai nhận cùng tên.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q1.txt. Chạy `cat q1.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Client gửi tên cần truy cập cho server TLS ở bước nào?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q1.txt",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "TCP → ClientHello có SNI → server chọn certificate → client kiểm tra chain và tên → HTTP",
+        "explanation": "Nginx chọn sai cặp chứng chỉ ở virtual host checkout."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux tls"
+      ],
+      "question": "**Phân biệt trust và hostname**\n\nTiếp tục từ Q1, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nB 192.168.1.20:443 có admin và checkout dưới shop.test. Dùng CA tạm ca.pem. Chỉ sửa proxy.conf. Không in key. Sau mỗi lần sửa proxy.conf chạy `./lab b nginx -p /tmp/exam/ -c proxy.conf -t` rồi `./lab b nginx -p /tmp/exam/ -c proxy.conf -s reload`. Xem `tail access.txt` (connection, host, method, URI, status, upstream_status).\n\n**Thực hành**\nChạy `./lab a curl --resolve checkout.shop.test:443:192.168.1.20 https://checkout.shop.test/`, sau đó thêm `--cacert ca.pem`. Chưa sửa proxy.\n\n**Nộp kết quả** — Sửa `q2.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. first và second dùng trust hoặc hostname theo lỗi mỗi lần. phase chọn tls/http cho tầng thất bại.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q2.txt. Chạy `cat q2.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Vì sao curl -k có thể che cả lỗi trust và lỗi hostname?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q2.txt",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "TCP → ClientHello có SNI → server chọn certificate → client kiểm tra chain và tên → HTTP",
+        "explanation": "CA tin cậy giải quyết chain. Client vẫn so khớp tên URL với SAN trước khi gửi HTTP."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux tls"
+      ],
+      "question": "**Sửa chọn certificate**\n\nTiếp tục từ Q2, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nB 192.168.1.20:443 có admin và checkout dưới shop.test. Dùng CA tạm ca.pem. Chỉ sửa proxy.conf. Không in key. Sau mỗi lần sửa proxy.conf chạy `./lab b nginx -p /tmp/exam/ -c proxy.conf -t` rồi `./lab b nginx -p /tmp/exam/ -c proxy.conf -s reload`. Xem `tail access.txt` (connection, host, method, URI, status, upstream_status).\n\n**Thực hành**\nSửa ssl_certificate và ssl_certificate_key của checkout sang checkout.pem và checkout.key, giữ admin. Nạp lại. Dùng curl --resolve và --cacert cho cả hai và unknown.shop.test.\n\n**Tự kiểm tra** — Hai site trả đúng nội dung, tên lạ thất bại với curl 60.\n\n**Phỏng vấn** — Vì sao sửa HTTP Host không giải quyết được lỗi TLS?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Hai site trả đúng nội dung, tên lạ thất bại với curl 60",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 40
+        }
+      ],
+      "afterVerify": {
+        "path": "TCP → ClientHello có SNI → server chọn certificate → client kiểm tra chain và tên → HTTP",
+        "explanation": "SNI được gửi trong ClientHello. Mỗi site cần cert và private key tương ứng. Server cần chọn chứng chỉ trong handshake, trước khi đọc HTTP Host. --resolve giữ tên URL cho SNI và hostname verification, chỉ thay địa chỉ kết nối."
+      }
+    }
+  ]
+}

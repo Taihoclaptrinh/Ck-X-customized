@@ -1,0 +1,6 @@
+#!/bin/bash
+set -euo pipefail
+export KUBECONFIG=/home/candidate/.kube/kubeconfig
+Q=2
+source /tmp/exam-assets/scripts/shared/check.sh
+report mtu=1400 payload=1372 icmp=3/4

@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "systemd"
+      ],
+      "question": "**Dựng timeline**\n\nAPI khởi động trước khi file cấu hình sẵn sàng. Chạy lại bằng tay thì thành công.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nMô phỏng trên boot.txt và hai file unit trong /tmp/exam. Không chạy systemctl trên jumphost. prepare.service tạo /run/shop.ini khi hoàn thành.\n\n**Thực hành**\nXem `cat boot.txt api.service prepare.service`. Đọc thời điểm lỗi và thời điểm cấu hình sẵn sàng.\n\n**Nộp kết quả** — Sửa `q1.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. error và ready là giây chính xác có hai chữ số thập phân, errno là tên lỗi viết hoa.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q1.txt. Chạy `cat q1.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Tại sao restart thủ công thành công có thể che giấu race khi boot?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q1.txt",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "Boot target → dependency và ordering → ExecStart → exit code → chính sách restart",
+        "explanation": "API đọc file trước khi prepare hoàn tất. Restart tay có thể che mất race."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "systemd"
+      ],
+      "question": "**Sửa dependency**\n\nTiếp tục từ Q1, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nMô phỏng trên boot.txt và hai file unit trong /tmp/exam. Không chạy systemctl trên jumphost. prepare.service tạo /run/shop.ini khi hoàn thành.\n\n**Thực hành**\nSửa api.service. Trong [Unit] thêm cả yêu cầu bắt buộc và thứ tự sau prepare.service. Giữ User, ExecStart và các section. Dùng mỗi directive một lần.\n\n**Tự kiểm tra** — Requires và After cùng trỏ prepare.service, dịch vụ vẫn chạy dưới shop.\n\n**Phỏng vấn** — Nếu prepare chạy nền và trả thành công trước khi tạo file thì After đã đủ chưa?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Requires và After cùng trỏ prepare.service, dịch vụ vẫn chạy dưới shop",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Boot target → dependency và ordering → ExecStart → exit code → chính sách restart",
+        "explanation": "Requires yêu cầu dependency. After điều khiển thứ tự."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "systemd"
+      ],
+      "question": "**Kiểm tra restart**\n\nTiếp tục từ Q2, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nMô phỏng trên boot.txt và hai file unit trong /tmp/exam. Không chạy systemctl trên jumphost. prepare.service tạo /run/shop.ini khi hoàn thành.\n\n**Thực hành**\nTrong [Service] sửa Restart để chỉ thử lại khi lỗi và thêm RestartSec đúng 5s. Điền `q3.txt` với exit0 và exit1 chọn restart hoặc stop khi chương trình tự thoát. Đọc lại `cat api.service`.\n\n**Tự kiểm tra** — Chính sách restart đúng và dự đoán đúng hai exit code. Chạy `cat q3.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — After có tự kéo prepare vào transaction không?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Chính sách restart đúng và dự đoán đúng hai exit code",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 40
+        }
+      ],
+      "afterVerify": {
+        "path": "Boot target → dependency và ordering → ExecStart → exit code → chính sách restart",
+        "explanation": "Đây là kiểm tra unit tĩnh. Trên VM cần daemon-reload, thử restart và đọc journalctl -u api -b. After quy định thứ tự khi cả hai cùng được lên lịch. Requires kéo dependency vào. Với oneshot này, hoàn tất thành công mới đảm bảo file đã được tạo. Trên jumphost PID 1 là bash."
+      }
+    }
+  ]
+}

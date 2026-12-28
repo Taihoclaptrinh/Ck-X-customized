@@ -1,0 +1,70 @@
+{
+  "questions": [
+    {
+      "id": "1",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux resolver"
+      ],
+      "question": "**Tách DNS khỏi NSS**\n\nAPI đã chuyển từ .19 sang .20. Nhóm DNS bảo bản ghi đã đúng nhưng ứng dụng vẫn đi tới địa chỉ cũ.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nMáy a dùng hosts trước DNS. Server .53 cache record từ .20, cùng mạng 192.168.1.0/24. File hosts ở /tmp/exam được mount riêng vào sandbox. Sau khi sửa chạy `cp hosts hosts.active` để nạp lại cấu hình.\n\n**Thực hành**\nSo `./lab a getent ahostsv4 api.shop.test` và `./lab a dig +short @192.168.1.53 api.shop.test`. Xem `cat hosts` và dòng hosts trong nsswitch.conf.\n\n**Nộp kết quả** — Sửa `q1.txt`, điền mỗi giá trị sau dấu bằng, giữ nguyên tên khóa. getent và dig là hai IPv4 ban đầu, source chọn files/dns cho nguồn getent ưu tiên.\n\n**Tự kiểm tra** — Đủ và đúng các trường trong q1.txt. Chạy `cat q1.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Vì sao dig và getent có thể trả hai địa chỉ khác nhau?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Đủ và đúng các trường trong q1.txt",
+          "verificationScriptFile": "q1_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 25
+        }
+      ],
+      "afterVerify": {
+        "path": "Ứng dụng → getaddrinfo → NSS → hosts hoặc resolver → cache → authoritative server",
+        "explanation": "getent dùng NSS. dig hỏi máy chủ DNS trực tiếp nên bỏ qua entry cũ trong hosts."
+      }
+    },
+    {
+      "id": "2",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux resolver"
+      ],
+      "question": "**Khôi phục ứng dụng**\n\nTiếp tục từ Q1, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nMáy a dùng hosts trước DNS. Server .53 cache record từ .20, cùng mạng 192.168.1.0/24. File hosts ở /tmp/exam được mount riêng vào sandbox. Sau khi sửa chạy `cp hosts hosts.active` để nạp lại cấu hình.\n\n**Thực hành**\nXóa riêng dòng api.shop.test trong hosts, nạp lại như trên, giữ localhost. Thử `./lab a curl -m 2 http://api.shop.test:8080/` và getent.\n\n**Tự kiểm tra** — Không override, DNS .53, localhost còn nguyên, getent và HTTP đúng.\n\n**Phỏng vấn** — Vì sao thay địa chỉ cũ trong hosts bằng IP mới vẫn tiềm ẩn lỗi lần sau?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Không override, DNS .53, localhost còn nguyên, getent và HTTP đúng",
+          "verificationScriptFile": "q2_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 35
+        }
+      ],
+      "afterVerify": {
+        "path": "Ứng dụng → getaddrinfo → NSS → hosts hoặc resolver → cache → authoritative server",
+        "explanation": "Bỏ alias cũ để ứng dụng theo DNS khi có thay đổi mới."
+      }
+    },
+    {
+      "id": "3",
+      "namespace": "local",
+      "machineHostname": "ckad9999",
+      "concepts": [
+        "linux resolver"
+      ],
+      "question": "**Theo dõi TTL**\n\nTiếp tục từ Q2, giữ kết quả các câu trước.\n\nLàm tuần tự trên ckad9999. Chạy `cd /tmp/exam`. Giữ các file và kết quả đến cuối bài. Mọi lệnh tác động tiến trình, mount hoặc mạng phải qua `./lab`. Tên máy đứng sau ./lab, ví dụ `./lab a ip route`. Nếu thiếu dữ liệu, kiểm tra `cat setup.txt` và `./lab true` trước khi sửa.\n\nMáy a dùng hosts trước DNS. Server .53 cache record từ .20, cùng mạng 192.168.1.0/24. File hosts ở /tmp/exam được mount riêng vào sandbox. Sau khi sửa chạy `cp hosts hosts.active` để nạp lại cấu hình.\n\n**Thực hành**\nChạy `./lab a bash flip` một lần để hỏi cache, đổi zone gốc rồi hỏi gốc và cache ngay sau đó. Sau 11 giây chạy `./lab a dig @192.168.1.53 cache.shop.test +noall +answer`. Điền before, origin, final là IP cũ, IP gốc mới và IP cache sau TTL trong `q3.txt`.\n\n**Tự kiểm tra** — Ghi đúng ba IP, cache và gốc thực sự trả record mới. Chạy `cat q3.txt` và đối chiếu bằng chứng.\n\n**Phỏng vấn** — Vì sao sửa DNS rồi ứng dụng vẫn dùng IP cũ?",
+      "verification": [
+        {
+          "id": "1",
+          "description": "Ghi đúng ba IP, cache và gốc thực sự trả record mới",
+          "verificationScriptFile": "q3_s1.sh",
+          "expectedOutput": "0",
+          "weightage": 40
+        }
+      ],
+      "afterVerify": {
+        "path": "Ứng dụng → getaddrinfo → NSS → hosts hoặc resolver → cache → authoritative server",
+        "explanation": "Bài dùng TTL 10 giây. Resolver có thể trả record cũ đến khi cache hết hạn. getent đi theo NSS của máy. dig hỏi DNS trực tiếp. Sau khi bỏ override, còn phải xét TTL, cache riêng của ứng dụng và kết nối HTTP được tái sử dụng."
+      }
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "lab": "network-009",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/network-009/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Network 09 • DNAT, SNAT và conntrack",
+    "problem": "Client ngoài mạng gọi VIP:8080. Backend chỉ nghe 80 và không có route tới mạng client. Cần xử lý cả hai chiều.",
+    "flow": [
+      "Ghi tuple ban đầu",
+      "Đổi đích",
+      "Đổi nguồn có giới hạn"
+    ],
+    "takeaway": "PREROUTING DNAT → route → FORWARD → POSTROUTING SNAT → conntrack ánh xạ chiều về"
+  }
+}

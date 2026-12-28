@@ -1,0 +1,5 @@
+#!/bin/bash
+set -eu
+if [[ -s http.pid ]]; then kill "$(cat http.pid)" || true; fi
+nohup python3 tcp.py </dev/null >tcp.txt 2>&1 &
+echo $! >http.pid

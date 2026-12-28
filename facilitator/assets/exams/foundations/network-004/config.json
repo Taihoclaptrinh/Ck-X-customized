@@ -1,0 +1,20 @@
+{
+  "lab": "network-004",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/network-004/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Network 04 • TCP, UDP và vòng đời socket",
+    "problem": "API TCP chạy trên 8080. Client từ máy khác nhận connection refused. Dịch vụ UDP echo dùng cùng số cổng vẫn hoạt động.",
+    "flow": [
+      "Tách giao thức",
+      "Mở đúng interface",
+      "Ai đóng trước?"
+    ],
+    "takeaway": "bind → listen → SYN → SYN-ACK → ACK → accept → dữ liệu → FIN"
+  }
+}

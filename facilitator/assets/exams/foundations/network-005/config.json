@@ -1,0 +1,20 @@
+{
+  "lab": "network-005",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/network-005/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Network 05 • DNS, NSS và TTL",
+    "problem": "API đã chuyển từ .19 sang .20. Nhóm DNS bảo bản ghi đã đúng nhưng ứng dụng vẫn đi tới địa chỉ cũ.",
+    "flow": [
+      "Tách DNS khỏi NSS",
+      "Khôi phục ứng dụng",
+      "Theo dõi TTL"
+    ],
+    "takeaway": "Ứng dụng → getaddrinfo → NSS → hosts hoặc resolver → cache → authoritative server"
+  }
+}

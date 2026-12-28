@@ -1,0 +1,8 @@
+#!/bin/bash
+set -euo pipefail
+url=http://192.168.1.20:8080/health
+for header in keep-alive close; do
+    curl -m 3 --http1.1 -fsS -H 'Host: shop.test' -H "Connection: $header" "$url" "$url"
+done
+sleep .1
+tail -4 access.txt | tee reuse.txt

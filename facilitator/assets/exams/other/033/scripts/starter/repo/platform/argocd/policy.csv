@@ -1,0 +1,2 @@
+p, role:shop-reader, applications, sync, */*, allow
+g, shop-viewers, role:shop-reader

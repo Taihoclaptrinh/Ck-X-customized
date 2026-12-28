@@ -1,0 +1,203 @@
+<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CK-X · Linux và Networking</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:20px 16px 60px;max-width:900px;font:17px/1.6 system-ui,sans-serif;background:#f3f5f1;color:#152f35;overflow-wrap:anywhere}
+header,article,aside{padding:clamp(16px,4vw,36px);border-radius:16px;margin:14px 0;background:white;border:1px solid #dbe3df}
+header,pre{background:#10383b;color:#f1fffa}header b{color:#84edd2}h1,h2,h3{line-height:1.28;margin:.5em 0}h1{font-size:clamp(32px,6vw,52px)}h2{font-size:26px}h3{font-size:19px;margin-top:26px}p{margin:10px 0}a,summary,b{color:#006355}a{font-weight:600;text-underline-offset:3px}nav{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:5px}nav a{background:white;border-radius:8px;padding:9px 13px;font-size:15px;text-decoration:none}nav a:hover{background:#dff3ed}summary{cursor:pointer;font-weight:700;padding:10px 0}details{border-top:1px solid #cfdad9;margin-top:14px}pre{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:10px;padding:14px;font:15px/1.65 monospace}.flow{background:#e6f5f1;padding:12px;border-left:4px solid #098474}.check{color:#475d61;font-size:16px}small{font-weight:bold;color:#8a4c0b}article>a{display:inline-block;margin-top:18px}
+@media print{article{break-before:page}body{background:white}details>*{display:block}article>a{display:none}}
+</style><header><b>CK-X &nbsp; / &nbsp; PRACTICE · OTHER</b><h1>Linux &amp; Networking</h1>16 bài thực hành · 48 câu · 120 phút mỗi bài<p>Học cách lần theo một request từ tiến trình Linux đến đường truyền, tìm nơi xảy ra lỗi và chứng minh bản sửa.</p></header>
+<aside><b>Bắt đầu với <a href="#N02">Network 02</a></b><p>Cả 16 bài đã có trong <a href="http://localhost:30080/">CK-X → Start Practice → Other</a> trên máy chạy CK-X. Bản này là đề cương tự học, một số file mẫu và lệnh khác với bài chấm. Khi làm bài, dùng đúng đề trên web và lệnh <code>./lab</code> ở /tmp/exam. Script Network 02 trong tài liệu chỉ dành cho thực hành riêng ngoài phiên chấm.</p>
+<p>Đã học On-prem 01? Hãy đi N02 → N03 → N04 → N05 → N06 → N07. Quay lại L06 khi gặp socket, L03 khi đọc I/O. Sau N08–N11, nối tiếp Network 01, Packets 01, Dataplane 01 và On-prem 06 trong CK-X.</p>
+<details><summary>Cách tính điểm và ghi bằng chứng</summary><p>Mỗi bài độc lập. Trong bài, giữ kết quả Q1 → Q2 → Q3. Dành 10 phút đọc đề, 25 phút Q1, 35 phút Q2, 35 phút Q3 và 15 phút giải thích. Tổng 100 điểm. Phần phỏng vấn không tính điểm.</p><p>Trước mỗi thay đổi, ghi giả thuyết và dự đoán. Mỗi câu lưu riêng đầu ra tại work/qN.txt trong thiết kế, kèm tên máy, thời điểm, lệnh, exit code và kết luận. Với Network 02, tự ghi ngoài terminal trước khi exit.</p><pre>Máy và thời điểm
+Giả thuyết
+Lệnh và kết quả trước
+Một thay đổi
+Kết quả sau và phép thử đối chứng
+Điều gì sẽ bác bỏ kết luận?</pre><p>Quy ước triển khai CK-X dự kiến dùng linux-001…006 và network-002…011. Setup phải kiểm tra công cụ, tạo trạng thái ban đầu một lần. Validator đọc bằng chứng lịch sử cho trạng thái đã qua, dùng probe mới cho kết quả cuối. Sau Q3 chấm lại cả ba câu. Thu hồi sandbox riêng sau bài.</p></details>
+<details><summary>Phạm vi an toàn</summary><p>Chỉ chạy lệnh thay đổi route, firewall, quyền hoặc tiến trình trong môi trường riêng đã tạo cho từng bài. Không áp dụng trên máy chính, qua SSH tới server thật hoặc trong network namespace mặc định. Nếu thiếu công cụ, dừng tại bước chuẩn bị. Không dùng dữ liệu sản xuất hay private key thật.</p></details></aside><h2 id="index">Chọn bài</h2><nav>
+<a href="#L01">L01 · Vì sao worker không biến mất?</a>
+<a href="#L02">L02 · Ít RAM trống có đồng nghĩa thiếu RAM?</a>
+<a href="#L03">L03 · Đã xóa log mà dung lượng chưa về</a>
+<a href="#L04">L04 · Đọc được file nhưng không đi qua được thư mục</a>
+<a href="#L05">L05 · Dịch vụ chỉ lỗi sau reboot</a>
+<a href="#L06">L06 · API báo Too many open files</a>
+<a href="#N02">N02 · Hai máy cùng LAN nhưng HTTP bị timeout</a>
+<a href="#N03">N03 · Request đi được, response không về</a>
+<a href="#N04">N04 · Service báo Running nhưng kết nối bị từ chối</a>
+<a href="#N05">N05 · dig đúng nhưng ứng dụng gọi nhầm IP</a>
+<a href="#N06">N06 · Hai request tới cùng IP lại nhận hai kết quả</a>
+<a href="#N07">N07 · HTTPS đúng IP nhưng sai chứng chỉ</a>
+<a href="#N08">N08 · Router gọi được API nhưng client bị chặn</a>
+<a href="#N09">N09 · Sau NAT, backend nhìn thấy IP nào?</a>
+<a href="#N10">N10 · Tự dựng mạng cho hai container</a>
+<a href="#N11">N11 · Health check xanh, tải file lớn lại treo</a>
+</nav>
+<article id="L01"><small>Linux 01 &nbsp; / &nbsp; Thiết kế</small><h2>Vì sao worker không biến mất?</h2><p>Đã dừng xử lý đơn nhưng bảng tiến trình vẫn còn một worker. Nếu cứ gửi SIGKILL thì có giải phóng được PID này không?</p><p class="flow">fork → child chạy → exit → parent gọi wait → kernel giải phóng mục trong bảng process</p><p><b>Môi trường</b> · PID namespace riêng có init thu gom orphan. supervisor.py giữ một child đã exit và một worker sống. Worker ghi dấu khi nhận TERM. Có lệnh labctl reap và labctl orphan để điều khiển tiến trình mẫu.</p>
+<h3>Q1 · Vẽ cây tiến trình · 25đ</h3><p>Dùng ps -eo pid,ppid,stat,ni,args và /proc/PID/status. Ghi PID, PPID và trạng thái của hai child.</p>
+<p class="check"><b>Tự kiểm tra</b> · Ghép đúng parent với từng child và chỉ ra Z. Loại cách đếm mọi process có chữ worker.</p>
+<h3>Q2 · Hạ ưu tiên rồi dừng mềm · 35đ</h3><p>Tăng nice của worker đang sống lên 10. Lưu ps rồi gửi TERM đúng PID. Kiểm tra log shutdown.</p>
+<p class="check"><b>Tự kiểm tra</b> · Cùng PID có NI=10 trước khi thoát và có bản ghi flush. SIGKILL hoặc giết supervisor đều trượt.</p>
+<h3>Q3 · Thu gom và đối chiếu · 40đ</h3><p>Gọi labctl reap. Chạy labctl orphan và so PPID trước, sau khi parent mẫu thoát.</p>
+<p class="check"><b>Tự kiểm tra</b> · Zombie cũ biến mất, supervisor vẫn sống, orphan được reparent. Loại restart toàn bộ bài.</p>
+<h3>Phỏng vấn</h3><p>Zombie có đang lấy CPU không? Vì sao kill -9 không dọn được nó?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>Child đã exit, kernel giữ trạng thái để parent đọc. Parent gọi waitpid để thu gom. Orphan còn sống có thể được init hoặc subreaper nhận. Nice chỉ điều chỉnh mức ưu tiên CPU tương đối.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="L02"><small>Linux 02 &nbsp; / &nbsp; Thiết kế</small><h2>Ít RAM trống có đồng nghĩa thiếu RAM?</h2><p>Ba máy đều báo free thấp. Hãy quyết định máy nào cần xử lý trước và liệu tăng RAM node có cứu được một container vừa chết.</p><p class="flow">Yêu cầu cấp phát → reclaim cache hoặc swap → áp lực bộ nhớ → có thể OOM trong cgroup</p><p><b>Môi trường</b> · Dữ liệu mô phỏng trong fixtures/{A,B,C}/ gồm meminfo, vmstat, memory.pressure, memory.events và chuỗi RSS. A có 100 MiB free, 3 GiB available. B còn 150 MiB available, si/so và PSI tăng liên tục. C còn 4 GiB available, container đạt giới hạn 512 MiB.</p>
+<h3>Q1 · Đọc đúng số · 25đ</h3><p>So MemFree, MemAvailable và Cached. Đọc các dòng theo khoảng thời gian của vmstat, bỏ dòng trung bình từ lúc boot.</p>
+<p class="check"><b>Tự kiểm tra</b> · Ghi đúng A còn nhiều bộ nhớ có thể cấp phát và B đang chịu áp lực. Loại chọn theo free.</p>
+<h3>Q2 · Phân biệt swap cũ và thrashing · 35đ</h3><p>So si, so, PSI và độ trễ trong cùng ba khoảng. Chỉ ra hai tín hiệu cùng tăng trên B.</p>
+<p class="check"><b>Tự kiểm tra</b> · Có mốc thời gian và hai tín hiệu liên quan. SwapUsed lớn đơn lẻ chưa đủ.</p>
+<h3>Q3 · Xác định phạm vi OOM · 40đ</h3><p>Đối chiếu memory.max, chênh lệch oom_kill và RSS sau từng đợt tải trên C. Chọn phép đo tiếp theo để kiểm tra giả thuyết leak.</p>
+<p class="check"><b>Tự kiểm tra</b> · Đúng giới hạn và delta sự kiện kèm log cgroup OOM. Loại kết luận leak chỉ từ một mẫu RSS.</p>
+<h3>Phỏng vấn</h3><p>Vì sao node còn RAM mà container vẫn bị kill?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>Giới hạn bộ nhớ được áp dụng ở cgroup. Với B, kiểm tra working set và tốc độ tăng trước khi nâng RAM. Với C, đo heap sau khi tải giảm, kiểm tra cache và giới hạn. Không tạo OOM thật.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="L03"><small>Linux 03 &nbsp; / &nbsp; Thiết kế</small><h2>Đã xóa log mà dung lượng chưa về</h2><p>Producer ghi log báo hết chỗ. Xóa file xong, du giảm nhưng df gần như đứng yên.</p><p class="flow">Đường dẫn → inode → file descriptor → block được thu hồi khi hết liên kết và tham chiếu mở</p><p><b>Môi trường</b> · Thư mục tmpfs riêng 32 MiB chứa file 8 MiB đã unlink, writer còn mở FD. Hai bộ số liệu mẫu df -i và iostat mô tả hết inode và nghẽn I/O. Không làm đầy ổ thật.</p>
+<h3>Q1 · Phân loại sự cố · 25đ</h3><p>So df -B1, du -B1, df -i trên /work. Đọc thêm await và hàng đợi trong iostat mẫu.</p>
+<p class="check"><b>Tự kiểm tra</b> · Tách đúng ba ca theo bytes, inode và độ trễ. Loại quy tất cả cho dung lượng.</p>
+<h3>Q2 · Tìm nơi giữ file · 35đ</h3><p>Dùng ls -l /proc/PID/fd và stat -L /proc/PID/fd/N. Lưu PID, FD, inode và size.</p>
+<p class="check"><b>Tự kiểm tra</b> · Khớp inode của log đã xóa. Loại chọn file đang hiển thị trong du.</p>
+<h3>Q3 · Cho writer mở lại log · 40đ</h3><p>Gửi HUP theo hợp đồng của writer mẫu. Ghi thử một dòng bằng labctl write, kiểm tra inode mới và df.</p>
+<p class="check"><b>Tự kiểm tra</b> · PID giữ nguyên, FD cũ được nhả, thu hồi ít nhất 7 MiB và dòng mới đọc được. Loại kill writer.</p>
+<h3>Phỏng vấn</h3><p>Nếu logrotate chỉ rename file mà ứng dụng không reopen thì sao?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>FD vẫn trỏ tới inode cũ. Ứng dụng có thể tiếp tục ghi vào file đã đổi tên. Dùng tín hiệu reopen ứng dụng hỗ trợ và xác nhận inode mới.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="L04"><small>Linux 04 &nbsp; / &nbsp; Thiết kế</small><h2>Đọc được file nhưng không đi qua được thư mục</h2><p>Agent cần đọc một file cấu hình đã biết tên. Nhóm vận hành muốn cùng sửa dữ liệu, tài khoản guest không được đọc.</p><p class="flow">UID và group → quyền traverse từng thư mục → ACL và mask → quyền trên file</p><p><b>Môi trường</b> · Cần acl và util-linux. Các user agent, ops1, ops2, guest không có đặc quyền. /work/conf/app.ini thuộc owner riêng. /work/shared dành cho group ops. Có file mẫu SUID chỉ để quan sát mode.</p>
+<h3>Q1 · Khoanh vùng EACCES · 25đ</h3><p>Chạy namei -l /work/conf/app.ini, getfacl và thử đọc dưới user agent. Ghi component đầu tiên thiếu quyền.</p>
+<p class="check"><b>Tự kiểm tra</b> · Đúng thư mục chặn traverse và quyền hiệu lực. Kết quả đọc bằng root không được tính.</p>
+<h3>Q2 · Cấp quyền tối thiểu · 35đ</h3><p>Dùng setfacl cho agent đi qua conf và đọc app.ini. Cấm liệt kê, ghi và cấm guest đọc.</p>
+<p class="check"><b>Tự kiểm tra</b> · Agent đọc được nội dung nhưng ls và ghi thất bại. Guest bị từ chối. Loại chmod 777.</p>
+<h3>Q3 · Chia sẻ file mới · 40đ</h3><p>Gán group ops, bật SGID cho shared và tạo file với umask 0007 bằng ops1. Thử sửa bằng ops2. Đọc mode SUID trên file mẫu.</p>
+<p class="check"><b>Tự kiểm tra</b> · Group được kế thừa, file mới 0660 với mode yêu cầu 0666, guest bị chặn. Loại chown thủ công sau khi tạo.</p>
+<h3>Phỏng vấn</h3><p>SGID trên thư mục khác SUID trên executable thế nào?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>SGID thư mục giúp file mới kế thừa group. SUID trên executable phù hợp có thể đổi effective UID khi chạy. ACL mask giới hạn quyền hiệu lực của named user và group. Không tạo binary SUID trong bài.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="L05"><small>Linux 05 &nbsp; / &nbsp; Thiết kế</small><h2>Dịch vụ chỉ lỗi sau reboot</h2><p>API khởi động trước khi file cấu hình sẵn sàng. Chạy lại bằng tay thì thành công.</p><p class="flow">Boot target → dependency và ordering → ExecStart → exit code → chính sách restart</p><p><b>Môi trường</b> · Mô phỏng bằng fixtures/boot.log, status.txt, api.service và prepare.service. Prepare là oneshot tạo file trước khi thoát thành công. Chỉnh bản sao unit trong work/. Thực hành systemctl thật chỉ trên VM systemd riêng.</p>
+<h3>Q1 · Dựng timeline · 25đ</h3><p>Đọc log theo timestamp monotonic. Đánh dấu lần start API, lỗi ENOENT và thời điểm prepare hoàn tất.</p>
+<p class="check"><b>Tự kiểm tra</b> · Đúng thứ tự ba sự kiện và tên file. Loại kết luận hỏng network khi không có bằng chứng.</p>
+<h3>Q2 · Sửa dependency · 35đ</h3><p>Trong [Unit] yêu cầu prepare.service và buộc API chạy sau nó. Giữ ExecStart và User.</p>
+<p class="check"><b>Tự kiểm tra</b> · Có Requires và After đúng unit. Loại dùng riêng After hoặc thêm sleep.</p>
+<h3>Q3 · Kiểm tra restart · 40đ</h3><p>Đặt Restart=on-failure và RestartSec=5s. Dự đoán kết quả khi exit 0 và exit 1. Trên VM dùng daemon-reload, restart và journalctl -u api -b.</p>
+<p class="check"><b>Tự kiểm tra</b> · Đúng chính sách và hai dự đoán. Phân biệt chấm unit tĩnh với bằng chứng boot thật.</p>
+<h3>Phỏng vấn</h3><p>After có tự kéo prepare vào transaction không?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>After quy định thứ tự khi cả hai cùng được lên lịch. Requires kéo dependency vào. Với oneshot này, hoàn tất thành công mới đảm bảo file đã được tạo. Trên jumphost PID 1 là bash.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="L06"><small>Linux 06 &nbsp; / &nbsp; Thiết kế</small><h2>API báo Too many open files</h2><p>Đến request thứ 30, API không mở được file mới. Restart chỉ giúp một lúc.</p><p class="flow">openat → kernel cấp FD → ứng dụng giữ tham chiếu → đạt RLIMIT_NOFILE → EMFILE</p><p><b>Môi trường</b> · Worker Python riêng có soft limit 32, fixture lặp đọc file mà quên đóng. Giới hạn chỉ đặt cho worker. Cần strace trong sandbox cho phép trace tiến trình con.</p>
+<h3>Q1 · Đo đúng process · 25đ</h3><p>So ulimit -n của shell với /proc/PID/limits. Đếm /proc/PID/fd trước và sau 12 request.</p>
+<p class="check"><b>Tự kiểm tra</b> · Ghi đúng soft limit của worker và delta FD. Loại suy từ shell.</p>
+<h3>Q2 · Tìm syscall lỗi · 35đ</h3><p>Chạy bản sao worker dưới strace -e trace=openat,close. Ghép FD trả về với close và xác định errno cuối.</p>
+<p class="check"><b>Tự kiểm tra</b> · Chỉ ra file mở lặp và EMFILE. Loại nhầm ENFILE toàn hệ thống.</p>
+<h3>Q3 · Sửa vòng đời FD · 40đ</h3><p>Sửa work/worker.py để đóng file kể cả khi có exception. Chạy 100 request, gồm một file mẫu lỗi.</p>
+<p class="check"><b>Tự kiểm tra</b> · 99 lần thành công, một lỗi dữ liệu dự kiến, FD cuối lệch tối đa 1 và limit giữ nguyên. Loại chỉ nâng limit.</p>
+<h3>Phỏng vấn</h3><p>Socket có tiêu tốn FD không?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>Có. Dùng with open(...) trong phạm vi xử lý từng request, xử lý lỗi mỗi lượt. Theo dõi FD theo thời gian và số kết nối, tránh suy ra leak chỉ từ số FD cao.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="N02"><small>Network 02 &nbsp; / &nbsp; Có script thực hành</small><h2>Hai máy cùng LAN nhưng HTTP bị timeout</h2><p>A phải gọi được checkout trên B qua cùng bridge. Sơ đồ chuẩn là 192.168.1.0/24. A dùng .10, B dùng .20, gateway .1. Chỉ được đổi cấu hình IP trên A.</p><p class="flow">A chọn route → xác định next hop → ARP để tìm MAC → bridge chuyển frame → B nhận TCP → trả HTTP</p><p><b>Môi trường</b> · Bản chạy kèm theo tạo ba network namespace, ba cặp veth và br0. B phục vụ HTTP 8080. Gateway không forward. a và b là hai hàm chạy lệnh trong đúng máy. Chỉ verify kết quả cuối, Q1 và Q2 tự đối chiếu.</p>
+<h3>Chạy từ terminal máy có CK-X</h3><pre>cd /home/chitailam/project/CK-X
+bash docs/linux-network/network-02.sh</pre><p>Docker Compose cần có jumphost đang chạy. Chờ dấu nhắc Network02 &gt;. Dùng các lệnh dưới đây bên trong dấu nhắc này. Script tách network, PID và mount, vẫn dùng chung các file khác của jumphost. Gõ exit để dọn, chạy lại để làm mới. Không ghi điểm Redis.</p><pre>A .10 ── v-a ┐
+B .20 ── v-b ├── br0
+GW .1 ─ v-gw ┘</pre>
+<h3>Q1 · Vẽ lại mạng · 25đ</h3><p>Chạy a ip -br addr, b ip -br addr, a ip route và a ip route get 192.168.1.20. Tính địa chỉ mạng và broadcast theo prefix thực tế của A.</p>
+<pre>a ip -br addr
+b ip -br addr
+a ip route
+a ip route get 192.168.1.20</pre>
+<p class="check"><b>Tự kiểm tra</b> · Ghi hai prefix, phạm vi A và next hop mà kernel chọn. Cùng ba octet đầu chưa đủ để kết luận.</p>
+<h3>Q2 · Theo dấu lần gọi đầu tiên · 35đ</h3><p>Chạy b ss -lnt, a ip neigh, probe rồi a ip neigh. So MAC với ip -n gw link show eth0 và b ip link show eth0. Dự đoán entry nào xuất hiện.</p>
+<pre>b ss -lnt
+a ip neigh
+probe
+a ip neigh
+ip -n gw link show eth0
+b ip link show eth0</pre>
+<p class="check"><b>Tự kiểm tra</b> · B đang LISTEN. A học MAC gateway thay vì MAC B. Timeout với listener đang mở giúp thu hẹp phạm vi. Không suy ra firewall chỉ từ timeout.</p>
+<h3>Q3 · Khôi phục đường trực tiếp · 40đ</h3><p>Giữ IP của A và default gateway, sửa prefix theo LAN chuẩn. Kiểm tra a ip route get 192.168.1.20, probe, a ip neigh rồi verify.</p>
+<pre>a ip route get 192.168.1.20
+probe
+a ip neigh
+verify</pre>
+<p class="check"><b>Tự kiểm tra</b> · Route trực tiếp qua eth0, source .10, gateway .1 còn nguyên, body checkout-ok, MAC .20 trùng B. Chỉ thêm host route sẽ trượt.</p>
+<h3>Phỏng vấn</h3><p>Vì sao gateway vẫn có thể nằm trong bảng neighbor sau khi sửa? Nếu gọi một IP ngoài LAN, frame đầu tiên gửi đến MAC nào?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>A ban đầu là /28, mạng .0 đến .15 nên .20 phải đi qua .1. Xóa địa chỉ có thể làm mất default route. Khôi phục nó sau khi thêm /24. Neighbor cũ có thể còn cache. Đi ngoài LAN dùng MAC của next hop trên đường đã chọn. ip neigh cho thấy kết quả phân giải, không phải bản ghi từng gói ARP.</p>
+<pre>a ip addr del 192.168.1.10/28 dev eth0
+a ip addr add 192.168.1.10/24 dev eth0
+a ip route replace default via 192.168.1.1
+a ip route get 192.168.1.20
+probe
+a ip neigh
+verify</pre><p>Ban đầu route có via 192.168.1.1, probe chờ khoảng 2 giây rồi timeout. Sau sửa, route có dev eth0 src 192.168.1.10 và không còn via. Body là checkout-ok. Địa chỉ MAC được sinh mỗi lần. Nếu lỡ đổi sai cấu hình, exit và chạy lại script.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="N03"><small>Network 03 &nbsp; / &nbsp; Thiết kế</small><h2>Request đi được, response không về</h2><p>Client A gọi B qua router R. SYN tới B nhưng không có phản hồi về A. Không được dùng NAT.</p><p class="flow">Tra route phía gửi → R forward → đích tra route trả về độc lập → TCP kết nối</p><p><b>Môi trường</b> · A 10.10.1.10/24 → R .1 ở mỗi LAN → B 10.10.2.20/24. R đã forward. B có default qua .1 nhưng một route cụ thể hơn trỏ nhầm .254. Cần iproute2 và tcpdump.</p>
+<h3>Q1 · So hai chiều · 25đ</h3><p>Tại A tra ip route get 10.10.2.20, tại B tra ip route get 10.10.1.10. Ghi next hop và interface từng phía.</p>
+<p class="check"><b>Tự kiểm tra</b> · Đúng cả hai next hop. Loại suy đường về từ bảng route của A.</p>
+<h3>Q2 · Chứng minh nơi mất gói · 35đ</h3><p>Bắt tcpdump -ni eth0 -c 8 &quot;arp or tcp port 8080&quot; ở B có timeout. Tạo request từ A. So ip neigh với route cụ thể.</p>
+<p class="check"><b>Tự kiểm tra</b> · Có SYN đến B và dấu hiệu phân giải next hop sai. Không yêu cầu thấy SYN-ACK trên dây khi ARP chưa xong.</p>
+<h3>Q3 · Sửa đường về · 40đ</h3><p>Thay route 10.10.1.0/24 trên B đi qua 10.10.2.1. Giữ default, kiểm tra HTTP từ A và thử kết nối ngược tới dịch vụ A.</p>
+<p class="check"><b>Tự kiểm tra</b> · Hai chiều thành công, đúng route /24 và default. Loại xóa default hoặc thêm route /32 chỉ cho A.</p>
+<h3>Phỏng vấn</h3><p>Route /24 metric 500 có thua default metric 10 không?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>Trong cùng bảng, với hai route unicast hợp lệ, prefix dài hơn thắng. Dùng ip route replace 10.10.1.0/24 via 10.10.2.1 trên B. Luôn kiểm tra cả đường trả về.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="N04"><small>Network 04 &nbsp; / &nbsp; Thiết kế</small><h2>Service báo Running nhưng kết nối bị từ chối</h2><p>API TCP chạy trên 8080. Client từ máy khác nhận connection refused. Dịch vụ UDP echo dùng cùng số cổng vẫn hoạt động.</p><p class="flow">bind → listen → SYN → SYN-ACK → ACK → accept → dữ liệu → FIN</p><p><b>Môi trường</b> · A .10 và B .20 cùng LAN 192.168.1.0/24. TCP chỉ bind loopback B. UDP bind LAN. Có client giữ phiên, máy B trả lời rồi chủ động đóng theo lệnh. Cần ss và tcpdump.</p>
+<h3>Q1 · Tách giao thức · 25đ</h3><p>Dùng ss -lntp và ss -lunp tại B. Thử TCP từ B qua loopback và từ A qua LAN, thử UDP với payload có nonce.</p>
+<p class="check"><b>Tự kiểm tra</b> · Xác định đúng địa chỉ bind và hai socket. UDP đạt khi nhận đúng echo, không tính chỉ gửi thành công.</p>
+<h3>Q2 · Mở đúng interface · 35đ</h3><p>Sửa bind TCP sang IP LAN của B, giữ port và UDP. Bắt tcpdump -nn -i eth0 tcp port 8080. Dùng client giữ kết nối 15 giây.</p>
+<p class="check"><b>Tự kiểm tra</b> · Có SYN, SYN-ACK, ACK cùng flow và ss báo ESTAB. Loại chỉ curl localhost.</p>
+<h3>Q3 · Ai đóng trước? · 40đ</h3><p>Cho server đóng trước, client đọc EOF rồi đóng. Xem ss -tan ở hai đầu ngay sau đó, đối chiếu FIN đầu tiên.</p>
+<p class="check"><b>Tự kiểm tra</b> · Đúng bên gửi FIN đầu tiên và vị trí TIME-WAIT trong ca đóng tuần tự. Dùng trace đã lưu nếu state hết hạn.</p>
+<h3>Phỏng vấn</h3><p>Tại sao TCP và UDP có thể dùng cùng port 8080?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>Kernel phân biệt giao thức và địa chỉ socket. Bind LAN cho TCP riêng. Khi đóng tuần tự, bên chủ động đóng thường đi qua TIME-WAIT để xử lý segment cũ và ACK cuối.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="N05"><small>Network 05 &nbsp; / &nbsp; Thiết kế</small><h2>dig đúng nhưng ứng dụng gọi nhầm IP</h2><p>API đã chuyển từ .19 sang .20. Nhóm DNS bảo bản ghi đã đúng nhưng ứng dụng vẫn đi tới địa chỉ cũ.</p><p class="flow">Ứng dụng → getaddrinfo → NSS → hosts hoặc resolver → cache → authoritative server</p><p><b>Môi trường</b> · Client riêng có hosts: files dns, /etc/hosts cũ và resolv.conf trỏ resolver .53. DNS lab phục vụ api.shop.test, TTL 30 giây. Có zone, cache riêng và dig. Chỉ sửa file trong client.</p>
+<h3>Q1 · Tách DNS khỏi NSS · 25đ</h3><p>So getent ahostsv4 api.shop.test với dig @192.168.1.53 api.shop.test A +noall +answer. Đọc hosts, nsswitch.conf, resolv.conf.</p>
+<p class="check"><b>Tự kiểm tra</b> · Ghi đúng hai IP và nguồn mỗi kết quả. Loại chỉ lưu dig.</p>
+<h3>Q2 · Khôi phục ứng dụng · 35đ</h3><p>Xóa đúng alias cũ trong hosts, giữ localhost và nameserver. Gọi curl --noproxy &quot;*&quot; http://api.shop.test:8080/ từ client.</p>
+<p class="check"><b>Tự kiểm tra</b> · getent trả .20, body checkout-ok. Không dùng --resolve hoặc thay hosts bằng IP mới.</p>
+<h3>Q3 · Theo dõi TTL · 40đ</h3><p>Prime cache rồi chuyển bản ghi thử cache.shop.test trên authoritative bằng labctl flip. So resolver và authoritative ngay lúc đổi và sau TTL.</p>
+<p class="check"><b>Tự kiểm tra</b> · Có TTL và timestamp trước, sau. Resolver cuối cùng nhận IP mới, không sửa hosts hay xóa cache giữa chừng.</p>
+<h3>Phỏng vấn</h3><p>Vì sao sửa DNS rồi ứng dụng vẫn dùng IP cũ?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>getent đi theo NSS của máy. dig hỏi DNS trực tiếp. Sau khi bỏ override, còn phải xét TTL, cache riêng của ứng dụng và kết nối HTTP được tái sử dụng.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="N06"><small>Network 06 &nbsp; / &nbsp; Thiết kế</small><h2>Hai request tới cùng IP lại nhận hai kết quả</h2><p>Proxy trả 404 cho checkout mặc dù backend trả 200. Sau khi sửa route, client mở quá nhiều kết nối.</p><p class="flow">TCP → Host chọn virtual host → method và path → upstream → status, headers, body</p><p><b>Môi trường</b> · Proxy HTTP/1.1 ở 192.168.1.20:8080, virtual host shop.test. Backend có GET /health và POST /orders. Log ghi host, method, uri, upstream_status và connection ID. Chỉnh work/proxy.conf.</p>
+<h3>Q1 · Xác định ai trả lỗi · 25đ</h3><p>So curl -iv http://192.168.1.20:8080/health với cùng lệnh có -H &quot;Host: shop.test&quot;. Đối chiếu log proxy và backend.</p>
+<p class="check"><b>Tự kiểm tra</b> · Phân biệt 404 mặc định và 404 do upstream nhận sai path. Loại kết luận dựa riêng status.</p>
+<h3>Q2 · Sửa route · 35đ</h3><p>Chuyển /health nguyên vẹn tới backend, giữ Host hợp lệ và route POST /orders. Kiểm tra config rồi reload.</p>
+<p class="check"><b>Tự kiểm tra</b> · GET trả 200 và ready, POST dữ liệu mẫu trả 201. Host lạ vẫn 404. Loại trả 200 tĩnh mọi đường dẫn.</p>
+<h3>Q3 · Chứng minh reuse · 40đ</h3><p>Gọi hai URL /health trong cùng một lệnh curl --http1.1 -v với Host đúng. So connection ID. Lặp với server trả Connection: close.</p>
+<p class="check"><b>Tự kiểm tra</b> · Lần đầu hai request cùng ID, lần sau khác ID. Hai process curl riêng không làm đối chứng cho reuse.</p>
+<h3>Phỏng vấn</h3><p>HTTP 502 khác 504 như thế nào?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>502 thường chỉ proxy không nhận được phản hồi upstream hợp lệ, 504 là chờ upstream quá hạn. Đọc log và thời gian upstream trước khi kết luận. Keep-alive cho phép dùng lại TCP nếu cả hai bên hỗ trợ.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="N07"><small>Network 07 &nbsp; / &nbsp; Thiết kế</small><h2>HTTPS đúng IP nhưng sai chứng chỉ</h2><p>Khi client dùng tên checkout.shop.test, server trả chứng chỉ mặc định. Team đề xuất tắt xác minh TLS.</p><p class="flow">TCP → ClientHello có SNI → server chọn certificate → client kiểm tra chain và tên → HTTP</p><p><b>Môi trường</b> · Proxy TLS trên .20:443 với hai virtual host, CA lab tạm, certificate hợp lệ và file mapping SNI bị sai. Chỉ sửa mapping. Cần openssl và curl. Không xuất private key.</p>
+<h3>Q1 · So chứng chỉ · 25đ</h3><p>Dùng openssl s_client -connect 192.168.1.20:443 -servername checkout.shop.test -showcerts. Đọc SAN, issuer, dates bằng openssl x509. So với tên thứ hai.</p>
+<p class="check"><b>Tự kiểm tra</b> · Khớp fingerprint, SAN và tên yêu cầu. Loại chỉ nhìn CN.</p>
+<h3>Q2 · Phân biệt trust và hostname · 35đ</h3><p>Dùng curl --resolve checkout.shop.test:443:192.168.1.20 https://checkout.shop.test/ rồi thêm --cacert ca.pem. Lưu lỗi còn lại.</p>
+<p class="check"><b>Tự kiểm tra</b> · Chỉ ra CA hợp lệ vẫn có thể sai tên. Loại dùng -k.</p>
+<h3>Q3 · Sửa chọn certificate · 40đ</h3><p>Map checkout và admin về đúng từng cert. Reload rồi thử hai hostname với CA lab và một hostname sai.</p>
+<p class="check"><b>Tự kiểm tra</b> · Hai site đúng body và TLS hợp lệ, tên lạ bị từ chối xác minh. Không thay CA hệ thống.</p>
+<h3>Phỏng vấn</h3><p>Vì sao sửa HTTP Host không giải quyết được lỗi TLS?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>Server cần chọn chứng chỉ trong handshake, trước khi đọc HTTP Host. --resolve giữ tên URL cho SNI và hostname verification, chỉ thay địa chỉ kết nối.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="N08"><small>Network 08 &nbsp; / &nbsp; Thiết kế</small><h2>Router gọi được API nhưng client bị chặn</h2><p>Router R gọi được B:8080. A đi qua R lại timeout. Guest cùng LAN A phải tiếp tục bị chặn.</p><p class="flow">Gói tới router → quyết định route → INPUT nếu đích local hoặc FORWARD nếu đi xuyên → POSTROUTING</p><p><b>Môi trường</b> · Hai LAN như N03, guest 10.10.1.99. Router riêng có ip_forward=1, INPUT, OUTPUT và FORWARD có bộ đếm. Chính sách FORWARD DROP. File work/filter.rules chỉ nạp vào router lab.</p>
+<h3>Q1 · Tìm chain · 25đ</h3><p>Ghi iptables -nvL --line-numbers trước và sau một request từ R rồi từ A. So counter và route.</p>
+<p class="check"><b>Tự kiểm tra</b> · Phân biệt OUTPUT ở R với FORWARD khi A gọi B, đúng counter DROP. Loại sửa INPUT theo phỏng đoán.</p>
+<h3>Q2 · Cho đúng một luồng · 35đ</h3><p>Thêm allow TCP mới từ 10.10.1.10 tới 10.10.2.20:8080 và cho gói thuộc kết nối đã thiết lập qua hai chiều. Giữ default DROP.</p>
+<p class="check"><b>Tự kiểm tra</b> · A nhận đúng body, counter chiều về tăng, chính sách mặc định giữ nguyên. Loại ACCEPT toàn subnet.</p>
+<h3>Q3 · Thử sai có đối chứng · 40đ</h3><p>Guest thử 8080, A thử 9090 đang mở trên B. R gọi cả hai để chứng minh listener sống. Tạo kết nối mới mỗi lượt.</p>
+<p class="check"><b>Tự kiểm tra</b> · Hai client sai bị chặn, hai probe từ R và probe hợp lệ từ A thành công. Loại tắt server để giả lập chặn.</p>
+<h3>Phỏng vấn</h3><p>Tại sao thêm rule đúng nhưng counter vẫn bằng 0?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>Có thể gói bị rule kết thúc phía trước xử lý, sai interface, sai namespace hoặc đi qua chain khác. So thứ tự rule với đường đi thực tế. Chỉ thao tác trên router tạm.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="N09"><small>Network 09 &nbsp; / &nbsp; Thiết kế</small><h2>Sau NAT, backend nhìn thấy IP nào?</h2><p>Client ngoài mạng gọi VIP:8080. Backend chỉ nghe 80 và không có route tới mạng client. Cần xử lý cả hai chiều.</p><p class="flow">PREROUTING DNAT → route → FORWARD → POSTROUTING SNAT → conntrack ánh xạ chiều về</p><p><b>Môi trường</b> · A 198.51.100.10 → R 198.51.100.1 và 10.20.0.1 → B 10.20.0.20. Không có Internet. R cho forward đúng luồng. Cần iptables, tcpdump và conntrack trong namespace riêng.</p>
+<h3>Q1 · Ghi tuple ban đầu · 25đ</h3><p>Thử A gọi 198.51.100.1:8080. Bắt ở hai phía R, ghi protocol, source IP/port và destination IP/port. Thử R gọi B:80.</p>
+<p class="check"><b>Tự kiểm tra</b> · B đang sống, request A chưa đến B. Loại nhầm source port ngẫu nhiên với service port.</p>
+<h3>Q2 · Đổi đích · 35đ</h3><p>Thêm DNAT đúng VIP và cổng sang B:80. Tạo kết nối mới. Đọc source ở B và ip route get 198.51.100.10 trên B.</p>
+<p class="check"><b>Tự kiểm tra</b> · B thấy SYN từ A, đích đã đổi. Chỉ ra đường về thiếu. Loại tuyên bố thành công chỉ vì counter tăng.</p>
+<h3>Q3 · Đổi nguồn có giới hạn · 40đ</h3><p>SNAT đúng flow đã DNAT sang 10.20.0.1. Tạo flow mới, so log B và conntrack -L -p tcp. Thử VIP:8081 làm đối chứng.</p>
+<p class="check"><b>Tự kiểm tra</b> · A nhận body, B thấy R, original và reply tuple khớp. Cổng 8081 không được chuyển. Loại NAT toàn mạng.</p>
+<h3>Phỏng vấn</h3><p>Khi nào có thể giữ IP client? MASQUERADE khác gì SNAT?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>Nếu B có đường về A qua cùng R, có thể chỉ cần DNAT trong mô hình này. SNAT đặt nguồn cụ thể. MASQUERADE lấy IP interface ra, phù hợp khi địa chỉ thay đổi. Dùng flow mới sau khi đổi rule.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="N10"><small>Network 10 &nbsp; / &nbsp; Thiết kế</small><h2>Tự dựng mạng cho hai container</h2><p>Hai tiến trình cần có IP riêng, cùng nghe port 8080 và liên lạc qua bridge. Không dùng Docker để dựng topology bên trong bài.</p><p class="flow">Process → socket trong netns → eth0 → veth peer → bridge học MAC → peer bên kia → socket đích</p><p><b>Môi trường</b> · Sandbox ngoài đã cô lập mount, PID và network. Chỉ trong sandbox tạo red, blue, bridge br-lab, hai cặp veth. HTTP helper trả tên máy. Không cần Internet hay NAT.</p>
+<h3>Q1 · Tạo hai network stack · 25đ</h3><p>Dùng ip netns add cho red và blue, bật lo, kiểm tra ip -n red link. So namespace inode qua ip netns exec NAME readlink /proc/self/ns/net.</p>
+<p class="check"><b>Tự kiểm tra</b> · Hai inode khác nhau, lo UP. Loại hai process chỉ khác thư mục.</p>
+<h3>Q2 · Nối bridge · 35đ</h3><p>Tạo br-lab, cặp vr ↔ eth0 trong red và vb ↔ eth0 trong blue. Gắn vr, vb vào bridge. Bật link, gán 10.44.0.10/24 và .20/24.</p>
+<p class="check"><b>Tự kiểm tra</b> · Đúng peer, port bridge, prefix và route local. Không có IP phụ trong namespace ngoài để giả client.</p>
+<h3>Q3 · Gửi request và gây lỗi · 40đ</h3><p>Chạy HTTP helper trên cả hai ở 8080. Từ red gọi localhost rồi .20. Xem bridge fdb show. Hạ vb, thử lại rồi bật vb và kiểm tra cả hai chiều.</p>
+<p class="check"><b>Tự kiểm tra</b> · Local trả red, remote trả blue. Khi ngắt chỉ remote lỗi. Sau phục hồi cả hai chiều thành công. Lưu log trước khi bật lại.</p>
+<h3>Phỏng vấn</h3><p>Hai container trong cùng Pod có thể cùng bind 0.0.0.0:8080/TCP như ở đây không?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>Thông thường chúng chia sẻ network namespace nên bind thứ hai xung đột nếu không có cơ chế chia sẻ socket. Ở đây red và blue có network stack riêng. Bridge chuyển frame theo MAC, router không cần tham gia cùng subnet.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+<article id="N11"><small>Network 11 &nbsp; / &nbsp; Thiết kế</small><h2>Health check xanh, tải file lớn lại treo</h2><p>Client mở được /health qua HTTPS nhưng tải /report bị timeout. Mục tiêu là tìm đúng đoạn mạng và phục hồi mà vẫn giữ firewall.</p><p class="flow">DNS → TCP → TLS → HTTP → gói DF quá lớn → ICMP type 3 code 4 → nguồn giảm kích thước</p><p><b>Môi trường</b> · A → R1 → R2 → B qua IPv4. Hai LAN MTU 1500, link R1–R2 MTU 1400. Tắt MSS clamping và offload trong mô hình. OUTPUT trên R2 chặn ICMP fragmentation needed gửi về B. Dùng chứng chỉ nhỏ để handshake qua được, có trace mẫu dự phòng.</p>
+<h3>Q1 · Loại từng tầng · 25đ</h3><p>Đối chiếu dig, ss -tin, curl có --cacert với /health và /report. Ghi mã, thời gian và số byte. Thử tải trực tiếp từ subnet B.</p>
+<p class="check"><b>Tự kiểm tra</b> · Có bằng chứng kết nối và TLS thành công với response nhỏ, file lớn ở gần B đúng checksum. Loại đổi DNS vì thấy timeout.</p>
+<h3>Q2 · Đo PMTU · 35đ</h3><p>Từ B chạy ping -4 -M do -s 1372 rồi 1373 tới A. So tcpdump ở hai phía đoạn hẹp, xem cờ DF, retransmission và counter ICMP.</p>
+<p class="check"><b>Tự kiểm tra</b> · Giải thích 1400 − 20 − 8 = 1372 khi IPv4 không options. Có vị trí mất gói và counter chặn, không chỉ suy từ ping.</p>
+<h3>Q3 · Sửa tối thiểu · 40đ</h3><p>Cho ICMP type 3 code 4 từ router báo về B. Giữ MTU đường hẹp và luật chặn khác. Thử kết nối mới tới /report và so sha256sum.</p>
+<p class="check"><b>Tự kiểm tra</b> · Nhận đủ file đúng hash ba lần, health vẫn đạt, cổng cấm vẫn bị chặn. Loại hạ MTU mọi interface hoặc xóa firewall.</p>
+<h3>Phỏng vấn</h3><p>Vì sao packet capture có thể hiển thị segment lớn hơn MTU?</p><details><summary>Đối chiếu lời giải và giải thích</summary><p>GSO, TSO hoặc GRO có thể làm số đo trên host khác packet trên dây. Đối chiếu nhiều điểm bắt. Dùng tracepath và counter cùng với phép thử kích thước. Nếu kernel đã cache PMTU, lặp lại với client sạch.</p>
+</details><a href="#index">↑ Chọn bài khác</a></article>
+</html>

@@ -18,6 +18,8 @@ RUN apt-get update && apt-get install -y \
     vim \
     bash-completion\
     nano \
+    python3 iproute2 iptables procps util-linux acl strace tcpdump ethtool \
+    bind9-dnsutils dnsmasq-base iputils-ping conntrack nginx-light \
     docker.io\
     jq
 
@@ -58,14 +60,16 @@ RUN sed -i 's/#PubkeyAuthentication yes/PubkeyAuthentication no/' /etc/ssh/sshd_
 RUN sed -i 's/#UsePAM yes/UsePAM no/' /etc/ssh/sshd_config
 
 # Completely remove password requirement
-RUN echo "root::0:0:root:/root:/bin/bash" > /etc/passwd
+RUN getent passwd www-data tcpdump > /tmp/lab-users.passwd && \
+    echo "root::0:0:root:/root:/bin/bash" > /etc/passwd
 
 # Create a new user 'candidate' with Docker permissions
 RUN useradd -m candidate
 
 #disable password login for candidate user
 RUN echo "candidate::0:0:candidate:/home/candidate:/bin/bash" > /etc/passwd
-RUN echo "candidate:x:1000:1000:candidate:/home/candidate:/bin/bash" >> /etc/passwd
+RUN echo "candidate:x:1000:1000:candidate:/home/candidate:/bin/bash" >> /etc/passwd && \
+    cat /tmp/lab-users.passwd >> /etc/passwd && rm /tmp/lab-users.passwd
 
 # Set up Minikube cluster on startup
 RUN mkdir -p /home/candidate/.kube /home/candidate/.minikube

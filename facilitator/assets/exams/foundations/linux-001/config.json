@@ -1,0 +1,20 @@
+{
+  "lab": "linux-001",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/linux-001/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Linux 01 • Worker đã thoát nhưng vẫn còn PID",
+    "problem": "Đã dừng xử lý đơn nhưng bảng tiến trình vẫn còn một worker. Nếu cứ gửi SIGKILL thì có giải phóng được PID này không?",
+    "flow": [
+      "Vẽ cây tiến trình",
+      "Hạ ưu tiên rồi dừng mềm",
+      "Thu gom và đối chiếu"
+    ],
+    "takeaway": "fork → child chạy → exit → parent gọi wait → kernel giải phóng mục trong bảng process"
+  }
+}

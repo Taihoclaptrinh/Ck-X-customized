@@ -1,0 +1,20 @@
+{
+  "lab": "network-010",
+  "workerNodes": 1,
+  "answers": "assets/exams/foundations/network-010/answers.md",
+  "questions": "assessment.json",
+  "totalMarks": 100,
+  "lowScore": 40,
+  "mediumScore": 60,
+  "highScore": 90,
+  "learningFlow": {
+    "title": "Network 10 • Tự dựng mạng cho hai container",
+    "problem": "Hai tiến trình cần có IP riêng, cùng nghe port 8080 và liên lạc qua bridge. Không dùng Docker để dựng topology bên trong bài.",
+    "flow": [
+      "Tạo hai network stack",
+      "Nối bridge",
+      "Gửi request và gây lỗi"
+    ],
+    "takeaway": "Process → socket trong netns → eth0 → veth peer → bridge học MAC → peer bên kia → socket đích"
+  }
+}
